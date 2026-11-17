@@ -1,0 +1,286 @@
+//! Read-only parser for Enshrouded 1.0 saves. Nothing in this crate writes files.
+
+pub mod catalog;
+pub mod character;
+pub mod container;
+pub mod progress;
+
+use std::collections::{BTreeMap, HashMap};
+use std::fmt;
+use std::io::{Read, Seek};
+
+use serde::Serialize;
+
+use container::{Container, Format};
+use progress::{Category, Overall};
+
+#[derive(Debug)]
+pub enum SaveError {
+    TooSmall,
+    NotASave,
+    LegacyFormat,
+    WrongKind(String),
+    Layout(String),
+    Decompress(String),
+    Io(std::io::Error),
+}
+
+impl fmt::Display for SaveError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            SaveError::TooSmall => write!(f, "The file is too small to be an Enshrouded save."),
+            SaveError::NotASave => write!(f, "This isn't an Enshrouded 1.0 save (no SV2C header)."),
+            SaveError::LegacyFormat => write!(f, "This is a pre-1.0 (early access) save, which EmberTracker doesn't read."),
+            SaveError::WrongKind(m) => write!(f, "{m}"),
+            SaveError::Layout(m) => write!(f, "Unrecognised save layout: {m}."),
+            SaveError::Decompress(m) => write!(f, "Couldn't decompress section {m}."),
+            SaveError::Io(e) => write!(f, "Couldn't read the file: {e}."),
+        }
+    }
+}
+
+impl std::error::Error for SaveError {}
+
+impl From<std::io::Error> for SaveError {
+    fn from(e: std::io::Error) -> Self {
+        SaveError::Io(e)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SaveKind {
+    Character,
+    World,
+    /// `global.ksd`: account-wide settings, no progress.
+    Global,
+    Legacy,
+    Unknown,
+}
+
+fn kind_from_names<S: AsRef<str>>(names: &[S]) -> SaveKind {
+    let has = |n: &str| names.iter().any(|s| s.as_ref() == n);
+    if has("character_data") || has("player_character") {
+        SaveKind::Character
+    } else if has("user_data") {
+        SaveKind::Global
+    } else {
+        SaveKind::World
+    }
+}
+
+/// Identifies a save from its header and section table only.
+pub fn identify<R: Read + Seek>(r: &mut R) -> SaveKind {
+    let mut magic = [0u8; 4];
+    if r.read_exact(&mut magic).is_err() {
+        return SaveKind::Unknown;
+    }
+    match container::sniff(&magic) {
+        Format::LegacyKsc1 => SaveKind::Legacy,
+        Format::Unknown => SaveKind::Unknown,
+        Format::Sv2c => match container::read_section_names(r) {
+            Ok(names) => kind_from_names(&names),
+            Err(_) => SaveKind::Unknown,
+        },
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CharacterSummary {
+    pub name: Option<String>,
+    pub level: Option<u32>,
+    pub xp: Option<u32>,
+    pub skill_nodes: Option<u32>,
+    pub skill_ranks: Option<u32>,
+    pub knowledge_entries: Option<u32>,
+    pub revision: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SectionGroup {
+    pub name: String,
+    pub count: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorldSummary {
+    pub revision: u32,
+    pub section_count: u32,
+    pub sections: Vec<SectionGroup>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CatalogueInfo {
+    pub source: String,
+    pub game_data: String,
+    pub entries: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Report {
+    pub character: CharacterSummary,
+    pub world: Option<WorldSummary>,
+    pub categories: Vec<Category>,
+    pub overall: Overall,
+    pub warnings: Vec<String>,
+    pub catalogue: CatalogueInfo,
+}
+
+fn checksum_warnings(c: &Container, label: &str, warnings: &mut Vec<String>) {
+    let bad: Vec<&str> = c.sections.iter().filter(|s| !s.hash_ok).map(|s| s.name.as_str()).collect();
+    if !bad.is_empty() {
+        warnings.push(format!(
+            "The {label} save has {} section(s) with a checksum mismatch ({}). The game may have been writing the file; try again after it finishes saving.",
+            bad.len(),
+            bad.iter().take(5).copied().collect::<Vec<_>>().join(", ")
+        ));
+    }
+}
+
+/// Name and level only, for listing saves.
+pub fn character_brief(bytes: &[u8]) -> Result<CharacterSummary, SaveError> {
+    let c = Container::parse(bytes)?;
+    let mut s = CharacterSummary { revision: c.revision, ..Default::default() };
+    if let Some(d) = c.read_named("character_data")? {
+        s.name = character::character_name(&d).ok();
+    }
+    if let Some(d) = c.read_named("player_character")? {
+        s.level = character::player_stats(&d).ok().map(|p| p.level);
+    }
+    Ok(s)
+}
+
+pub fn analyse(character_bytes: &[u8], world_bytes: Option<&[u8]>) -> Result<Report, SaveError> {
+    let c = Container::parse(character_bytes)?;
+    if kind_from_names(&c.sections.iter().map(|s| s.name.as_str()).collect::<Vec<_>>()) != SaveKind::Character {
+        return Err(SaveError::WrongKind("The selected character file isn't a character save.".into()));
+    }
+    let mut warnings = Vec::new();
+    checksum_warnings(&c, "character", &mut warnings);
+    let mut summary = CharacterSummary { revision: c.revision, ..Default::default() };
+
+    match c.read_named("character_data")?.map(|d| character::character_name(&d)) {
+        Some(Ok(name)) => summary.name = Some(name),
+        Some(Err(e)) => warnings.push(format!("Character name: {e}")),
+        None => {}
+    }
+    match c.read_named("player_character")?.map(|d| character::player_stats(&d)) {
+        Some(Ok(p)) => {
+            summary.level = Some(p.level);
+            summary.xp = Some(p.xp);
+            summary.skill_nodes = Some(p.skills.iter().filter(|(_, r)| *r > 0).count() as u32);
+            summary.skill_ranks = Some(p.skills.iter().map(|(_, r)| *r as u32).sum());
+        }
+        Some(Err(e)) => warnings.push(format!("Level and skills: {e}")),
+        None => warnings.push("This save has no player_character section.".into()),
+    }
+    let knowledge: Option<HashMap<u32, u32>> = match c.read_named("player_knowledge")?.map(|d| character::knowledge(&d)) {
+        Some(Ok(k)) => Some(k),
+        Some(Err(e)) => {
+            warnings.push(format!("Knowledge: {e}"));
+            None
+        }
+        None => Some(HashMap::new()),
+    };
+    summary.knowledge_entries = knowledge.as_ref().map(|k| k.len() as u32);
+    let fog = c.read_named("fogofwar")?.and_then(|d| character::fog_revealed(&d));
+
+    let world = match world_bytes.map(Container::parse) {
+        None => None,
+        Some(Err(e)) => {
+            warnings.push(format!("World save: {e}"));
+            None
+        }
+        Some(Ok(w)) => {
+            checksum_warnings(&w, "world", &mut warnings);
+            let names: Vec<&str> = w.sections.iter().map(|s| s.name.as_str()).collect();
+            if kind_from_names(&names) != SaveKind::World {
+                warnings.push("The selected world file isn't a world save.".into());
+            }
+            let mut groups: BTreeMap<String, u32> = BTreeMap::new();
+            for name in names {
+                *groups.entry(section_family(name)).or_default() += 1;
+            }
+            Some(WorldSummary {
+                revision: w.revision,
+                section_count: w.sections.len() as u32,
+                sections: groups.into_iter().map(|(name, count)| SectionGroup { name, count }).collect(),
+            })
+        }
+    };
+
+    let categories = progress::categories(knowledge.as_ref(), fog);
+    let cat = catalog::catalog();
+    Ok(Report {
+        character: summary,
+        world,
+        overall: progress::overall(&categories),
+        categories,
+        warnings,
+        catalogue: CatalogueInfo {
+            source: cat.source.clone(),
+            game_data: cat.game_data.clone(),
+            entries: cat.knowledge.len() as u32,
+        },
+    })
+}
+
+/// Groups numbered sections ("chunk_12", "chunk_13") under one name.
+fn section_family(name: &str) -> String {
+    name.trim_end_matches(|c: char| c.is_ascii_digit() || c == '_' || c == '-').to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use character::testutil as ct;
+    use container::testutil::build_sv2c;
+
+    fn character_save() -> Vec<u8> {
+        let cat = catalog::catalog();
+        let well = cat.rewards.iter().find(|r| r.kind == catalog::RewardKind::Well && r.region != "Starting bonus").unwrap();
+        build_sv2c(&[
+            ("character_data", &ct::character_data("Ashwalker"), true),
+            ("player_character", &ct::player_character(38, 31, 9000, &[(5, 2), (6, 1)]), true),
+            ("player_knowledge", &ct::knowledge(&[(well.id, 1)]), true),
+        ])
+    }
+
+    #[test]
+    fn analyses_a_character_and_world_pair() {
+        let world = build_sv2c(&[("island_header", b"h", false), ("chunk_1", b"a", true), ("chunk_2", b"b", true)]);
+        let r = analyse(&character_save(), Some(&world)).unwrap();
+        assert_eq!(r.character.name.as_deref(), Some("Ashwalker"));
+        assert_eq!(r.character.level, Some(31));
+        assert_eq!(r.character.skill_ranks, Some(3));
+        assert_eq!(r.categories.iter().find(|c| c.id == "wells").unwrap().found, Some(1));
+        let w = r.world.unwrap();
+        assert_eq!(w.section_count, 3);
+        assert!(w.sections.iter().any(|g| g.name == "chunk" && g.count == 2));
+        assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+    }
+
+    #[test]
+    fn rejects_world_as_character_and_identifies_kinds() {
+        let world = build_sv2c(&[("island_header", b"h", false)]);
+        assert!(matches!(analyse(&world, None), Err(SaveError::WrongKind(_))));
+        let global = build_sv2c(&[("user_data", b"u", false)]);
+        let id = |b: &[u8]| identify(&mut std::io::Cursor::new(b.to_vec()));
+        assert_eq!(id(&character_save()), SaveKind::Character);
+        assert_eq!(id(&world), SaveKind::World);
+        assert_eq!(id(&global), SaveKind::Global);
+        assert_eq!(id(b"KSC1 something"), SaveKind::Legacy);
+        assert_eq!(id(b"nope"), SaveKind::Unknown);
+    }
+
+    #[test]
+    fn brief_reads_name_and_level() {
+        let b = character_brief(&character_save()).unwrap();
+        assert_eq!((b.name.as_deref(), b.level), (Some("Ashwalker"), Some(31)));
+    }
+}

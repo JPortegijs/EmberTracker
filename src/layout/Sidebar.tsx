@@ -1,5 +1,6 @@
 import { NavLink } from "react-router";
 import { Flame, Shield } from "lucide-react";
+import { version } from "../../package.json";
 import { OVERVIEW_PATH, sections } from "../routes";
 import { useSaves } from "../state/SavesContext";
 
@@ -26,7 +27,7 @@ export function Sidebar() {
       </NavLink>)}
     </nav>
     <div className="sidebar-bottom">
-      <div className="version"><span className="status-dot" /> LOCAL MODE <span>v0.1.0</span></div>
+      <div className="version"><span className="status-dot" /> LOCAL MODE <span>v{version}</span></div>
       <div className="privacy"><Shield size={14} /> Read-only · your saves stay on this PC</div>
     </div>
   </aside>;

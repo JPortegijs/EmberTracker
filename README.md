@@ -47,7 +47,15 @@ cargo run --example inspect -- "C:\path\to\character0.ksd" "C:\path\to\world0.ks
 
 ## Architecture
 
-- `src/` — React UI (`App.tsx` pages, `components.tsx` category cards, `types.ts` report types).
+- `src/` — React UI with routes `/`, `/collections`, `/progression`, `/exploration` and `/saves` (Vite and Tauri both serve `index.html` for unknown paths):
+  - `App.tsx` router and providers, `routes.ts` navigation sections and page titles
+  - `api/` typed wrappers around the Tauri commands
+  - `state/SavesContext.tsx` scanning, analysis, save selection and the change watcher, shared through `useSaves()`
+  - `layout/` app shell: sidebar, top bar, page heading
+  - `pages/` one component per route
+  - `components/` reusable UI (category cards and rows, badges, progress bars, save file rows, empty state)
+  - `lib/` formatting and `localStorage` helpers, `types/` report types
+  - `styles/` design tokens and base, layout, components and page styles
 - `src-tauri/src/lib.rs` — Tauri commands: `scan_saves` (Steam via registry and default paths, local saves, custom folder), `analyse_saves`, `file_stamps` (change detection).
 - `crates/ember-save/` — standalone, read-only parser:
   - `container.rs` SV2C container, checksums, zstd sections

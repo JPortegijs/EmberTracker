@@ -1,0 +1,36 @@
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 15px;
+  border: 1px solid var(--line-gold);
+  border-radius: 999px;
+  color: var(--sand);
+  font: 700 11px var(--caps);
+  letter-spacing: 1.5px;
+  white-space: nowrap;
+}
+
+.status-pill--error {
+  border-color: #e07a5f66;
+  color: var(--blood);
+}
+
+.status-pill__action {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 4px;
+  padding: 0 0 0 10px;
+  background: none;
+  border: 0;
+  border-left: 1px solid currentColor;
+  color: var(--gold);
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.status-pill__action:hover {
+  color: var(--white);
+}

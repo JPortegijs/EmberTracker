@@ -1,59 +1,75 @@
-import type { CSSProperties } from "react";
+import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
-import { ChevronRight, Compass, FolderSearch, Globe, Sparkles, Trophy, User } from "lucide-react";
+import { ChevronRight, Compass, FolderSearch, Globe, Sparkles, Trophy, User, type LucideIcon } from "lucide-react";
+import { BiomeRow } from "../components/BiomeCard";
 import { CategoryRow } from "../components/CategoryRow";
+import { Ring } from "../components/Ring";
 import { pct } from "../lib/format";
-import { SAVES_PATH, sectionForGroup } from "../routes";
+import { BIOMES_PATH, SAVES_PATH, sectionForGroup } from "../routes";
 import { useSaves } from "../state/SavesContext";
 import type { Group } from "../types/report";
 
 const groupOrder: Group[] = ["progression", "collections", "exploration"];
 
+function QuickStat({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: ReactNode }) {
+  return <div className="quick-stats__item"><Icon className="quick-stats__icon" /><span>{label}</span><b className="quick-stats__value">{value}</b></div>;
+}
+
+function GroupPanel({ title, path, children }: { title: string; path: string; children: ReactNode }) {
+  const navigate = useNavigate();
+  return <section className="panel overview__group">
+    <div className="panel__head panel__head--center overview__group-head" onClick={() => navigate(path)}>
+      <span className="eyebrow overview__group-title">{title.toUpperCase()}</span>
+      <ChevronRight size={16} className="panel__icon overview__group-chevron" />
+    </div>
+    <div className="overview__group-rows">{children}</div>
+  </section>;
+}
+
 export function OverviewPage() {
   const { report } = useSaves();
-  const navigate = useNavigate();
   const overall = report?.overall.percent ?? null;
   const unknownCount = report?.categories.filter(c => c.measure === "unknown").length ?? 0;
   const mapPercent = report?.categories.find(c => c.id === "map")?.percent ?? null;
 
-  return <>
-    <div className="hero-grid">
-      <section className="completion panel">
-        <div className="panel-head"><div><span className="eyebrow">VERIFIED PROGRESS</span><h2>Embervale, uncovered</h2></div><Sparkles size={19} className="muted-icon" /></div>
-        <div className="completion-body">
-          <div className="ring" style={{ "--deg": `${(overall ?? 0) * 3.6}deg` } as CSSProperties}>
-            <div className="ring-inner"><strong>{overall === null ? "—" : overall.toFixed(0)}<small>%</small></strong><span>{report ? "VERIFIED" : "NOT ANALYSED"}</span></div>
-          </div>
-          <div className="completion-copy">
+  return <div className="overview">
+    <div className="overview__hero">
+      <section className="panel completion">
+        <div className="panel__head"><div><span className="eyebrow">VERIFIED PROGRESS</span><h2 className="panel__title">Embervale, uncovered</h2></div><Sparkles size={19} className="panel__icon" /></div>
+        <div className="completion__body">
+          <Ring percent={overall} label={report ? "VERIFIED" : "NOT ANALYSED"} />
+          <div>
             {report ? <>
-              <h3>{report.character.name ?? "Your character"}'s verified progress</h3>
-              <p>Based on {report.overall.included.join(" and ") || "no categories"}, the categories with exact totals. {unknownCount} categories can't be verified from save data yet, so they're left out rather than counted as zero.</p>
+              <h3 className="completion__title">{report.character.name ?? "Your character"}'s verified progress</h3>
+              <p className="completion__text">Based on {report.overall.included.join(" and ") || "no categories"}, the categories with exact totals. {unknownCount} categories can't be verified from save data yet, so they're left out rather than counted as zero.</p>
             </> : <>
-              <h3>Your story starts here.</h3>
-              <p>Connect your character save (and optionally its world save) to calculate real progress. We won't guess at missing data.</p>
+              <h3 className="completion__title">Your story starts here.</h3>
+              <p className="completion__text">Connect your character save (and optionally its world save) to calculate real progress. We won't guess at missing data.</p>
             </>}
-            <Link className="text-button" to={SAVES_PATH}>{report ? "Change save" : "Open save manager"} <ChevronRight size={15} /></Link>
+            <Link className="button button--text" to={SAVES_PATH}>{report ? "Change save" : "Open save manager"} <ChevronRight size={15} /></Link>
           </div>
         </div>
       </section>
-      <section className="panel quick">
-        <div className="panel-head"><div><span className="eyebrow">CHARACTER</span><h2>{report ? report.character.name ?? "Unnamed" : "Awaiting your saves"}</h2></div><div className="status-icon">{report ? <User size={20} /> : <FolderSearch size={20} />}</div></div>
-        <div className="quick-list">
-          <div><Trophy /><span>Level</span><b>{report?.character.level ?? "—"}</b></div>
-          <div><Sparkles /><span>Skill ranks learned</span><b>{report?.character.skillRanks ?? "—"}</b></div>
-          <div><Compass /><span>Map revealed</span><b>{pct(mapPercent, 1)}</b></div>
-          <div><Globe /><span>World save</span><b>{report ? report.world ? `${report.world.sectionCount} sections read` : "Not selected" : "—"}</b></div>
+      <section className="panel quick-stats">
+        <div className="panel__head panel__head--center"><div><span className="eyebrow">CHARACTER</span><h2 className="panel__title">{report ? report.character.name ?? "Unnamed" : "Awaiting your saves"}</h2></div><div className="icon-badge">{report ? <User size={20} /> : <FolderSearch size={20} />}</div></div>
+        <div className="quick-stats__list">
+          <QuickStat icon={Trophy} label="Level" value={report?.character.level ?? "—"} />
+          <QuickStat icon={Sparkles} label="Skill ranks learned" value={report?.character.skillRanks ?? "—"} />
+          <QuickStat icon={Compass} label="Map revealed" value={pct(mapPercent, 1)} />
+          <QuickStat icon={Globe} label="World save" value={report ? report.world ? `${report.world.sectionCount} sections read` : "Not selected" : "—"} />
         </div>
       </section>
     </div>
-    {report && <div className="group-grid">
+    {report && <div className="overview__groups">
       {groupOrder.map(group => {
         const section = sectionForGroup(group);
-        return <section className="panel" key={group}>
-          <div className="panel-head group-head" onClick={() => navigate(section.path)}><div><span className="eyebrow">{section.label.toUpperCase()}</span></div><ChevronRight size={16} className="muted-icon" /></div>
-          <div className="cat-rows">{report.categories.filter(c => c.group === group).map(c => <CategoryRow key={c.id} c={c} />)}</div>
-        </section>;
+        return <GroupPanel key={group} title={section.label} path={section.path}>
+          {report.categories.filter(c => c.group === group).map(c => <CategoryRow key={c.id} c={c} />)}
+        </GroupPanel>;
       })}
+      {report.biomes.length > 0 && <GroupPanel title="Biomes" path={BIOMES_PATH}>
+        {report.biomes.map(b => <BiomeRow key={b.name} b={b} />)}
+      </GroupPanel>}
     </div>}
-  </>;
+  </div>;
 }

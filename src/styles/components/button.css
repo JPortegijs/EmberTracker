@@ -1,0 +1,57 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: 700 12px var(--caps);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color .2s, text-shadow .2s, border-color .2s, filter .2s;
+}
+
+/* The main call to action, shaped like a banner. */
+.button--primary {
+  flex-shrink: 0;
+  gap: 11px;
+  padding: 16px 30px;
+  background: linear-gradient(180deg, #f6e7b4, var(--gold) 45%, #c9b277);
+  color: var(--darkbrown);
+  font-size: 14px;
+  letter-spacing: 1.6px;
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+}
+
+.button--primary:hover {
+  filter: brightness(1.1) saturate(1.15);
+}
+
+.button--primary:disabled {
+  filter: grayscale(.5) brightness(.7);
+  cursor: wait;
+}
+
+.button--secondary {
+  padding: 0 20px;
+  background: linear-gradient(180deg, #3a2c1e, #241b13);
+  border: 1px solid var(--line-gold);
+  color: var(--gold);
+  letter-spacing: 1.4px;
+  text-transform: none;
+}
+
+.button--secondary:hover {
+  border-color: var(--gold);
+  color: var(--yellow);
+}
+
+.button--text {
+  color: var(--gold);
+}
+
+.button--text:hover {
+  color: var(--yellow);
+  text-shadow: 0 0 10px #fff55b55;
+}

@@ -1,0 +1,45 @@
+/*
+ * Layers go from generic to specific, so later files can override earlier ones without extra specificity.
+ * Class names follow BEM: .block, .block__element, .block--modifier.
+ */
+
+/* Settings: design tokens */
+@import "./settings/tokens.css";
+
+/* Generic: resets and keyframes, no classes */
+@import "./generic/reset.css";
+@import "./generic/scrollbar.css";
+@import "./generic/animations.css";
+
+/* Base: document defaults */
+@import "./base/document.css";
+
+/* Components: reusable blocks */
+@import "./components/typography.css";
+@import "./components/panel.css";
+@import "./components/button.css";
+@import "./components/feedback.css";
+@import "./components/indicators.css";
+@import "./components/ring.css";
+@import "./components/stat.css";
+@import "./components/form.css";
+@import "./components/tile.css";
+@import "./components/file-row.css";
+@import "./components/status-pill.css";
+
+/* Layout: the app shell */
+@import "./layout/app-shell.css";
+@import "./layout/sidebar.css";
+@import "./layout/topbar.css";
+@import "./layout/footer.css";
+@import "./layout/page-heading.css";
+
+/* Pages: one block per route */
+@import "./pages/overview.css";
+@import "./pages/categories.css";
+@import "./pages/biomes.css";
+@import "./pages/checklist.css";
+@import "./pages/save-manager.css";
+
+/* Utilities: single-purpose helpers, last so they win */
+@import "./utilities/utilities.css";

@@ -12,7 +12,7 @@ use std::io::{Read, Seek};
 use serde::Serialize;
 
 use container::{Container, Format};
-use progress::{Category, Overall};
+use progress::{Biome, Category, Overall};
 
 #[derive(Debug)]
 pub enum SaveError {
@@ -126,6 +126,7 @@ pub struct Report {
     pub character: CharacterSummary,
     pub world: Option<WorldSummary>,
     pub categories: Vec<Category>,
+    pub biomes: Vec<Biome>,
     pub overall: Overall,
     pub warnings: Vec<String>,
     pub catalogue: CatalogueInfo,
@@ -190,6 +191,7 @@ pub fn analyse(character_bytes: &[u8], world_bytes: Option<&[u8]>) -> Result<Rep
     summary.knowledge_entries = knowledge.as_ref().map(|k| k.len() as u32);
     let fog = c.read_named("fogofwar")?.and_then(|d| character::fog_revealed(&d));
 
+    let mut world_knowledge = None;
     let world = match world_bytes.map(Container::parse) {
         None => None,
         Some(Err(e)) => {
@@ -201,6 +203,12 @@ pub fn analyse(character_bytes: &[u8], world_bytes: Option<&[u8]>) -> Result<Rep
             let names: Vec<&str> = w.sections.iter().map(|s| s.name.as_str()).collect();
             if kind_from_names(&names) != SaveKind::World {
                 warnings.push("The selected world file isn't a world save.".into());
+            }
+            match w.read_named("world_knowledge").map(|d| d.map(|d| character::knowledge(&d))) {
+                Ok(Some(Ok(k))) => world_knowledge = Some(k),
+                Ok(Some(Err(e))) => warnings.push(format!("World knowledge: {e}")),
+                Ok(None) => {}
+                Err(e) => warnings.push(format!("World knowledge: {e}")),
             }
             let mut groups: BTreeMap<String, u32> = BTreeMap::new();
             for name in names {
@@ -214,13 +222,14 @@ pub fn analyse(character_bytes: &[u8], world_bytes: Option<&[u8]>) -> Result<Rep
         }
     };
 
-    let categories = progress::categories(knowledge.as_ref(), fog);
+    let categories = progress::categories(knowledge.as_ref(), world_knowledge.as_ref(), fog);
     let cat = catalog::catalog();
     Ok(Report {
         character: summary,
         world,
         overall: progress::overall(&categories),
         categories,
+        biomes: progress::biomes(knowledge.as_ref(), world_knowledge.as_ref()),
         warnings,
         catalogue: CatalogueInfo {
             source: cat.source.clone(),
@@ -243,7 +252,7 @@ mod tests {
 
     fn character_save() -> Vec<u8> {
         let cat = catalog::catalog();
-        let well = cat.rewards.iter().find(|r| r.kind == catalog::RewardKind::Well && r.region != "Starting bonus").unwrap();
+        let well = cat.rewards.iter().find(|r| r.kind == catalog::RewardKind::Well).unwrap();
         build_sv2c(&[
             ("character_data", &ct::character_data("Ashwalker"), true),
             ("player_character", &ct::player_character(38, 31, 9000, &[(5, 2), (6, 1)]), true),
@@ -253,14 +262,22 @@ mod tests {
 
     #[test]
     fn analyses_a_character_and_world_pair() {
-        let world = build_sv2c(&[("island_header", b"h", false), ("chunk_1", b"a", true), ("chunk_2", b"b", true)]);
+        let cat = catalog::catalog();
+        let survivor = cat.markers.iter().find(|m| m.kind == catalog::MarkerKind::Survivor).unwrap();
+        let world = build_sv2c(&[
+            ("island_header", b"h", false),
+            ("chunk_1", b"a", true),
+            ("chunk_2", b"b", true),
+            ("world_knowledge", &ct::knowledge(&[(survivor.id, 1)]), true),
+        ]);
         let r = analyse(&character_save(), Some(&world)).unwrap();
+        assert_eq!(r.categories.iter().find(|c| c.id == "survivors").unwrap().found, Some(1));
         assert_eq!(r.character.name.as_deref(), Some("Ashwalker"));
         assert_eq!(r.character.level, Some(31));
         assert_eq!(r.character.skill_ranks, Some(3));
         assert_eq!(r.categories.iter().find(|c| c.id == "wells").unwrap().found, Some(1));
         let w = r.world.unwrap();
-        assert_eq!(w.section_count, 3);
+        assert_eq!(w.section_count, 4);
         assert!(w.sections.iter().any(|g| g.name == "chunk" && g.count == 2));
         assert!(r.warnings.is_empty(), "{:?}", r.warnings);
     }

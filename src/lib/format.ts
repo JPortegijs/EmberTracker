@@ -7,8 +7,12 @@ export const fmtSize = (n: number) =>
 
 export const fmtDate = (ms: number | null) => (ms === null ? "Unknown date" : new Date(ms).toLocaleString());
 
+/** Counted flags without a known total: there's no percentage, only what was found. */
+export const isFoundOnly = (c: Category) => c.measure !== "unknown" && c.found !== null && c.total === null;
+
 export function countLabel(c: Category) {
   if (c.measure === "unknown") return "Not verifiable yet";
+  if (isFoundOnly(c)) return `${c.found!.toLocaleString()} found`;
   if (c.found === null || c.total === null) return pct(c.percent, 1);
   return `${c.found.toLocaleString()} / ${c.exactTotal ? "" : "≈"}${c.total.toLocaleString()}`;
 }

@@ -1,6 +1,6 @@
 import { Archive, CircleHelp } from "lucide-react";
-import { MeasureBadge } from "../components/MeasureBadge";
-import { OtherSaveRow, SelectableSaveRow } from "../components/SaveFileRow";
+import { OtherSaveRow, SelectableRow, SelectableSaveRow } from "../components/SaveFileRow";
+import { cx } from "../lib/cx";
 import { useSaves } from "../state/SavesContext";
 
 export function SaveManagerPage() {
@@ -9,40 +9,65 @@ export function SaveManagerPage() {
   const worlds = scan?.files.filter(f => f.kind === "world") ?? [];
   const other = scan?.files.filter(f => f.kind !== "character" && f.kind !== "world") ?? [];
 
-  return <>
-    <section className="panel save-panel">
-      <div className="panel-head"><div><span className="eyebrow">SAVE FILE DISCOVERY</span><h2>Your Enshrouded saves</h2><p className="subtext">Saves are opened read-only and never uploaded. Close the game or wait for it to finish saving for the most accurate read.</p></div><div className="file-icon"><Archive size={21} /></div></div>
-      <div className="path-box"><div className="path-label">OPTIONAL — CUSTOM SAVE FOLDER</div><div className="path-input"><input value={customPath} onChange={e => setCustomPath(e.target.value)} placeholder="Paste a folder path, e.g. a copy of your saves from another PC…" /><button onClick={scanSaves} disabled={busy}>Scan folder</button></div></div>
-      <div className="path-hints"><div><span className="path-dot cloud" /> Steam Cloud <code>…\Steam\userdata\&lt;id&gt;\1203620\remote</code></div><div><span className="path-dot local" /> Local <code>%USERPROFILE%\Saved Games\keen games\Enshrouded\default</code></div></div>
+  return <div className="save-manager">
+    <section className="panel">
+      <div className="panel__head panel__head--center">
+        <div>
+          <span className="eyebrow">SAVE FILE DISCOVERY</span>
+          <h2 className="panel__title">Your Enshrouded saves</h2>
+          <p className="copy">Saves are opened read-only and never uploaded. Close the game or wait for it to finish saving for the most accurate read.</p>
+        </div>
+        <div className="icon-badge"><Archive size={21} /></div>
+      </div>
+      <div className="save-manager__path-box">
+        <div className="save-manager__path-label">OPTIONAL — CUSTOM SAVE FOLDER</div>
+        <div className="save-manager__path-form">
+          <input className="save-manager__path-input" value={customPath} onChange={e => setCustomPath(e.target.value)} placeholder="Paste a folder path, e.g. a copy of your saves from another PC…" />
+          <button className="button button--secondary" onClick={scanSaves} disabled={busy}>Scan folder</button>
+        </div>
+      </div>
+      <div className="save-manager__hints">
+        <div className="save-manager__hint"><span className="path-dot path-dot--cloud" /> Steam Cloud <code className="inline-code">…\Steam\userdata\&lt;id&gt;\1203620\remote</code></div>
+        <div className="save-manager__hint"><span className="path-dot path-dot--local" /> Local <code className="inline-code">%USERPROFILE%\Saved Games\keen games\Enshrouded\default</code></div>
+      </div>
       {scan && <>
-        <div className="scan-results">
-          <div className="results-head"><b>Character saves</b><span>{characters.length} found</span></div>
+        <div className="save-manager__results">
+          <div className="save-manager__results-head"><b className="save-manager__results-title">Character saves</b><span className="save-manager__results-meta">{characters.length} found</span></div>
           {characters.length
             ? characters.map(f => <SelectableSaveRow key={f.path} file={f} selected={f.path === characterPath} onSelect={() => pick(f.path, worldPath)} />)
-            : <p className="subtext">No character saves found.</p>}
+            : <p className="copy">No character saves found.</p>}
         </div>
-        <div className="scan-results">
-          <div className="results-head"><b>World saves</b><span>Optional · progression is split between character and world</span></div>
-          <label className={`file-row selectable ${worldPath === "" ? "chosen" : ""}`}><input type="radio" checked={worldPath === ""} onChange={() => pick(characterPath, "")} /><div className="file-info"><b>No world save</b><small>Analyse the character on its own</small></div></label>
+        <div className="save-manager__results">
+          <div className="save-manager__results-head"><b className="save-manager__results-title">World saves</b><span className="save-manager__results-meta">Optional · progression is split between character and world</span></div>
+          <SelectableRow selected={worldPath === ""} onSelect={() => pick(characterPath, "")}>
+            <div className="file-row__info"><b className="file-row__name">No world save</b><small className="file-row__meta">Analyse the character on its own</small></div>
+          </SelectableRow>
           {worlds.map(f => <SelectableSaveRow key={f.path} file={f} selected={f.path === worldPath} onSelect={() => pick(characterPath, f.path)} />)}
         </div>
-        {other.length > 0 && <div className="scan-results">
-          <div className="results-head"><b>Other files</b><span>Not used for progress</span></div>
+        {other.length > 0 && <div className="save-manager__results">
+          <div className="save-manager__results-head"><b className="save-manager__results-title">Other files</b><span className="save-manager__results-meta">Not used for progress</span></div>
           {other.map(f => <OtherSaveRow key={f.path} file={f} />)}
         </div>}
-        {scan.warnings.map((w, i) => <p className="warning" key={i}>{w}</p>)}
-        <details className="searched"><summary>Searched folders</summary>{scan.searched.map(s => <div key={s.path}><span className={`path-dot ${s.exists ? "local" : "missing"}`} /> {s.source} <code>{s.path}</code>{!s.exists && <em> not found</em>}</div>)}</details>
+        {scan.warnings.map((w, i) => <p className="notice notice--warning" key={i}>{w}</p>)}
+        <details className="save-manager__searched">
+          <summary className="save-manager__searched-title">Searched folders</summary>
+          {scan.searched.map(s => <div className="save-manager__searched-item" key={s.path}>
+            <span className={cx("path-dot", s.exists ? "path-dot--local" : "path-dot--missing")} /> {s.source} <code className="inline-code">{s.path}</code>
+            {!s.exists && <em className="save-manager__missing"> not found</em>}
+          </div>)}
+        </details>
       </>}
     </section>
-    <section className="panel legend">
-      <div className="panel-head"><div><span className="eyebrow">HOW PROGRESS IS MEASURED</span><h2>Four kinds of certainty</h2></div><CircleHelp size={19} className="muted-icon" /></div>
-      <div className="legend-grid">
-        <div><MeasureBadge measure="collected" /><p>Confirmed in your save: the character picked the item up at least once.</p></div>
-        <div><MeasureBadge measure="discovered" /><p>Confirmed as found, seen or uncovered, such as recipes and map areas.</p></div>
-        <div><MeasureBadge measure="completed" /><p>Confirmed as finished, such as cleansed Elixir Wells and destroyed Shroud Roots.</p></div>
-        <div><MeasureBadge measure="unknown" /><p>The save format doesn't expose enough to verify this yet. Never counted as zero.</p></div>
+    <section className="panel save-manager__legend">
+      <div className="panel__head">
+        <div>
+          <span className="eyebrow">HOW PROGRESS IS MEASURED</span>
+          <h2 className="panel__title">Only what your save proves</h2>
+          <p className="copy">Each category counts only what your save confirms, and its card explains what is counted. Bars turn green at 100%. Categories the save format doesn't expose are shown as not verifiable, never as zero.</p>
+        </div>
+        <CircleHelp size={19} className="panel__icon" />
       </div>
-      {report && <p className="fine">Catalogue: {report.catalogue.entries.toLocaleString()} entries · {report.catalogue.gameData}. {report.catalogue.source}.</p>}
+      {report && <p className="copy copy--fine">Catalogue: {report.catalogue.entries.toLocaleString()} entries · {report.catalogue.gameData}. {report.catalogue.source}.</p>}
     </section>
-  </>;
+  </div>;
 }

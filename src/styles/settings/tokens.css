@@ -1,0 +1,41 @@
+:root {
+  /* Palette */
+  --ink: #0d0d0d;
+  --ink-2: #131313;
+  --oil: #261e15;
+  --oil-2: #1a140f;
+  --darkbrown: #21110b;
+  --brown: #563122;
+  --sand: #9f966b;
+  --gold: #ecd799;
+  --yellow: #fff55b;
+  --white: #f5ece8;
+  --green: #89e191;
+  --ember: #e8913a;
+  --blood: #e07a5f;
+
+  /* Text */
+  --text: #e6dccd;
+  --muted: #bdb29d;
+  --dim: #958a75;
+
+  /* Lines */
+  --line: #3a2e22;
+  --line-gold: #9f966b66;
+  --line-soft: #9f966b2e;
+
+  /* Surfaces */
+  --surface-panel: linear-gradient(165deg, #261e15f2, #17120ef2 60%, #120e0bf2);
+  --surface-raised: linear-gradient(180deg, #2b2117, #17120e);
+  --surface-well: #0a0807;
+  --surface-sunken: #0f0c0acc;
+  --focus-ring: 0 0 0 3px #ecd79914;
+
+  /* Fonts */
+  --display: 'Cormorant Garamond', Georgia, serif;
+  --caps: 'Cinzel', Georgia, serif;
+  --body: 'Alegreya', Georgia, serif;
+
+  /* Spacing */
+  --gutter: 28px;
+}

@@ -1,0 +1,69 @@
+.panel {
+  position: relative;
+  padding: 28px;
+  background: var(--surface-panel);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 #ecd79912, 0 14px 34px #00000073;
+}
+
+/* Corner brackets */
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--sand), var(--sand)) top left / 18px 1px,
+    linear-gradient(var(--sand), var(--sand)) top left / 1px 18px,
+    linear-gradient(var(--sand), var(--sand)) top right / 18px 1px,
+    linear-gradient(var(--sand), var(--sand)) top right / 1px 18px,
+    linear-gradient(var(--sand), var(--sand)) bottom left / 18px 1px,
+    linear-gradient(var(--sand), var(--sand)) bottom left / 1px 18px,
+    linear-gradient(var(--sand), var(--sand)) bottom right / 18px 1px,
+    linear-gradient(var(--sand), var(--sand)) bottom right / 1px 18px;
+  background-repeat: no-repeat;
+}
+
+/* Diamond on the top edge */
+.panel::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--ink);
+  border: 1px solid var(--sand);
+}
+
+.panel__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.panel__head--center {
+  align-items: center;
+}
+
+.panel__head--baseline {
+  align-items: baseline;
+}
+
+.panel__title {
+  margin: 8px 0 0;
+  color: var(--white);
+  font: 600 30px/1.15 var(--display);
+  letter-spacing: .2px;
+}
+
+.panel__title--flush {
+  margin: 0;
+}
+
+.panel__icon {
+  flex-shrink: 0;
+  color: var(--sand);
+}

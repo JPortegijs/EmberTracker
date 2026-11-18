@@ -25,14 +25,15 @@ pub const ITEM_PICKED_UP: u32 = 1;
 pub const RECIPE_SEEN: u32 = 1;
 pub const RECIPE_CRAFTED: u32 = 2;
 
-/// `player_knowledge`: u32 container state, u32 n, n ids, then n flag values.
+/// `player_knowledge`, and the world save's `world_knowledge`: u32 container state, u32 n, n ids,
+/// then n flag values.
 pub fn knowledge(d: &[u8]) -> Result<HashMap<u32, u32>, SaveError> {
     if d.len() < 8 {
         return Ok(HashMap::new());
     }
     let n = u32_at(d, 4).unwrap_or(0) as usize;
     if n.checked_mul(8).and_then(|x| x.checked_add(8)) != Some(d.len()) {
-        return Err(layout("unexpected player_knowledge layout"));
+        return Err(layout("unexpected knowledge layout"));
     }
     Ok((0..n)
         .map(|i| (u32_at(d, 8 + 4 * i).unwrap_or(0), u32_at(d, 8 + 4 * n + 4 * i).unwrap_or(0)))

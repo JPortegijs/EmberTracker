@@ -20,7 +20,8 @@ export type ScanResult = {
 export type Measure = "collected" | "discovered" | "completed" | "unknown";
 export type Group = "collections" | "progression" | "exploration";
 
-export type Entry = { name: string; detail: string; done: boolean };
+/** `biome` and `group` are empty when an entry has none; `icon` names a file in the extracted icons folder. */
+export type Entry = { name: string; biome: string; group: string; done: boolean; icon?: string };
 
 export type Category = {
   id: string;
@@ -36,6 +37,11 @@ export type Category = {
   entries: Entry[];
 };
 
+/** `id` matches the category whose entries this part counts. */
+export type BiomePart = { id: string; title: string; found: number | null; total: number };
+
+export type Biome = { name: string; parts: BiomePart[]; percent: number | null };
+
 export type Report = {
   character: {
     name: string | null;
@@ -48,6 +54,7 @@ export type Report = {
   };
   world: { revision: number; sectionCount: number; sections: { name: string; count: number }[] } | null;
   categories: Category[];
+  biomes: Biome[];
   overall: { percent: number | null; included: string[] };
   warnings: string[];
   catalogue: { source: string; gameData: string; entries: number };

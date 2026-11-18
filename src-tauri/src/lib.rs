@@ -1,15 +1,20 @@
+mod gamedata;
+
+use ember_gamedata::steam::{self, ENSHROUDED_APP_ID};
 use ember_save::{Report, SaveKind};
+use gamedata::GameData;
 use serde::Serialize;
 use std::{
     collections::HashSet,
     env,
     fs::{self, File},
     path::{Path, PathBuf},
+    sync::Arc,
     time::UNIX_EPOCH,
 };
+use tauri::{Manager, State};
 use walkdir::WalkDir;
 
-const ENSHROUDED_APP_ID: &str = "1203620";
 const MAX_FILES_PER_FOLDER: usize = 2000;
 
 #[derive(Serialize)]
@@ -41,30 +46,9 @@ struct ScanResult {
     warnings: Vec<String>,
 }
 
-#[cfg(windows)]
-fn registry_steam_path() -> Option<PathBuf> {
-    use winreg::{enums::HKEY_CURRENT_USER, RegKey};
-    let key = RegKey::predef(HKEY_CURRENT_USER).open_subkey(r"Software\Valve\Steam").ok()?;
-    let path: String = key.get_value("SteamPath").ok()?;
-    Some(PathBuf::from(path.replace('/', "\\")))
-}
-
-#[cfg(not(windows))]
-fn registry_steam_path() -> Option<PathBuf> {
-    None
-}
-
-fn steam_roots() -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = registry_steam_path().into_iter().collect();
-    if let Some(p) = env::var_os("ProgramFiles(x86)") { roots.push(PathBuf::from(p).join("Steam")); }
-    if let Some(p) = env::var_os("ProgramFiles") { roots.push(PathBuf::from(p).join("Steam")); }
-    if let Some(p) = env::var_os("LOCALAPPDATA") { roots.push(PathBuf::from(p).join("Programs").join("Steam")); }
-    roots
-}
-
 fn candidate_dirs() -> Vec<(PathBuf, &'static str)> {
     let mut dirs = Vec::new();
-    for root in steam_roots() {
+    for root in steam::steam_roots() {
         if let Ok(entries) = fs::read_dir(root.join("userdata")) {
             for entry in entries.flatten() {
                 dirs.push((entry.path().join(ENSHROUDED_APP_ID).join("remote"), "Steam Cloud"));
@@ -170,9 +154,25 @@ fn file_stamps(paths: Vec<String>) -> Vec<Option<u64>> {
     paths.iter().map(|p| modified_ms(Path::new(p))).collect()
 }
 
+#[tauri::command]
+fn game_data_status(game_data: State<Arc<GameData>>) -> gamedata::Status {
+    game_data.status()
+}
+
+#[tauri::command]
+fn retry_game_data(game_data: State<Arc<GameData>>) {
+    game_data.retry();
+}
+
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![scan_saves, analyse_saves, file_stamps])
+        .setup(|app| {
+            let game_data = GameData::load(app.path().app_local_data_dir()?.join("gamedata"));
+            game_data.start();
+            app.manage(game_data);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![scan_saves, analyse_saves, file_stamps, game_data_status, retry_game_data])
         .run(tauri::generate_context!())
         .expect("error while running EmberTracker");
 }

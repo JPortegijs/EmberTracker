@@ -1,47 +1,33 @@
-import { useState } from "react";
-import { CheckCircle2, ChevronDown, ChevronRight, Circle, CircleHelp } from "lucide-react";
-import { countLabel, pct } from "../lib/format";
+import { Link } from "react-router";
+import { ChevronRight, CircleHelp } from "lucide-react";
+import { countLabel, isFoundOnly, pct } from "../lib/format";
+import { checklistLink } from "../routes";
 import type { Category } from "../types/report";
-import { MeasureBadge } from "./MeasureBadge";
 import { ProgressBar } from "./ProgressBar";
 
 export function CategoryCard({ c }: { c: Category }) {
-  const [open, setOpen] = useState(false);
-  const [showAll, setShowAll] = useState(false);
+  const foundOnly = isFoundOnly(c);
   const missing = c.entries.filter(e => !e.done).length;
-  const entries = showAll ? c.entries : c.entries.filter(e => !e.done);
-  const regions = [...new Set(entries.map(e => e.detail))];
+  const linkLabel = foundOnly ? `Show ${c.entries.length} found` : missing ? `${missing} still to find` : "All found";
 
-  return <section className="panel cat-card">
-    <div className="cat-head">
+  return <section className="panel stat-card">
+    <div className="stat-card__head">
       <div>
-        <div className="cat-title-line"><h2>{c.title}</h2><MeasureBadge measure={c.measure} /></div>
-        <p className="subtext">{c.note}</p>
+        <h2 className="panel__title panel__title--flush">{c.title}</h2>
+        <p className="copy stat-card__note">{c.note}</p>
       </div>
-      <div className="cat-figure">
-        <strong>{c.measure === "unknown" ? <CircleHelp size={26} /> : pct(c.percent, c.found === null ? 1 : 0)}</strong>
-        <span>{countLabel(c)}</span>
+      <div className="stat-card__figure">
+        <strong className="stat-card__value">
+          {c.measure === "unknown" ? <CircleHelp className="stat-card__value-icon" size={26} /> : foundOnly ? c.found!.toLocaleString() : pct(c.percent, c.found === null ? 1 : 0)}
+        </strong>
+        <span className="stat-card__caption">{foundOnly ? "found" : countLabel(c)}</span>
       </div>
     </div>
-    {c.measure !== "unknown" && <ProgressBar percent={c.percent} measure={c.measure} />}
-    {!c.exactTotal && c.measure !== "unknown" && c.total !== null && <p className="fine">≈ total may include items that can't be obtained, so 100% may not be reachable.</p>}
-    {c.entries.length > 0 && <>
-      <button className="text-button entry-toggle" onClick={() => setOpen(!open)}>
-        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-        {missing ? `${missing} still to find` : "All found"}
-      </button>
-      {open && <div className="entries">
-        <label className="show-all"><input type="checkbox" checked={showAll} onChange={e => setShowAll(e.target.checked)} /> Show found entries too</label>
-        {regions.map(region => <div key={region} className="entry-group">
-          {region && <div className="eyebrow">{region.toUpperCase()}</div>}
-          <div className="entry-list">
-            {entries.filter(e => e.detail === region).map(e => <span key={e.name} className={e.done ? "entry done" : "entry"}>
-              {e.done ? <CheckCircle2 size={12} /> : <Circle size={12} />}{e.name}
-            </span>)}
-          </div>
-        </div>)}
-        {entries.length === 0 && <p className="subtext">Nothing left here.</p>}
-      </div>}
-    </>}
+    {c.measure !== "unknown" && !foundOnly && <ProgressBar percent={c.percent} />}
+    {!c.exactTotal && c.measure !== "unknown" && c.total !== null && <p className="copy copy--fine">≈ total may include items that can't be obtained, so 100% may not be reachable.</p>}
+    {c.entries.length > 0 && <Link className="button button--text stat-card__link" to={`${checklistLink(c.id)}${foundOnly || !missing ? "&status=all" : ""}`}>
+      {linkLabel}
+      <ChevronRight size={14} />
+    </Link>}
   </section>;
 }

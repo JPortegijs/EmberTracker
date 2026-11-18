@@ -1,0 +1,35 @@
+/* Shown by index.html until React mounts; loaded before the app bundle. */
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: #0d0d0d;
+}
+
+.boot {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  height: 100vh;
+  color: #958a75;
+  font: 600 12px Georgia, serif;
+  letter-spacing: 2.4px;
+}
+
+.boot__ember {
+  width: 14px;
+  height: 14px;
+  transform: rotate(45deg);
+  border: 1px solid #ecd799;
+  background: #e8913a;
+  box-shadow: 0 0 14px #e8913a;
+  animation: boot-glow 1.4s ease-in-out infinite;
+}
+
+@keyframes boot-glow {
+  50% {
+    opacity: .3;
+    box-shadow: 0 0 4px #e8913a;
+  }
+}

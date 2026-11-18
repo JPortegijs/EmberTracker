@@ -1,0 +1,105 @@
+.app-shell {
+  --sidebar-width: 290px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "sidebar header"
+    "sidebar main"
+    "sidebar footer";
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Two layers of drifting embers */
+.app-shell::before,
+.app-shell::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.app-shell::before {
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 22%, #ffcf7a, transparent),
+    radial-gradient(1.2px 1.2px at 38% 64%, #ffb35c, transparent),
+    radial-gradient(1.8px 1.8px at 66% 12%, #ffd98f, transparent),
+    radial-gradient(1px 1px at 84% 48%, #ffb35c, transparent),
+    radial-gradient(1.4px 1.4px at 52% 88%, #ffcf7a, transparent),
+    radial-gradient(1px 1px at 24% 76%, #ffd98f, transparent);
+  background-size: 520px 520px;
+  opacity: .55;
+  animation: embers 46s linear infinite;
+}
+
+.app-shell::after {
+  background-image:
+    radial-gradient(2px 2px at 30% 40%, #ffb35c, transparent),
+    radial-gradient(1.4px 1.4px at 72% 70%, #ffcf7a, transparent),
+    radial-gradient(1.2px 1.2px at 88% 20%, #ffd98f, transparent),
+    radial-gradient(1.6px 1.6px at 8% 90%, #ffb35c, transparent);
+  background-size: 780px 780px;
+  opacity: .35;
+  filter: blur(.4px);
+  animation: embers-slow 80s linear infinite;
+}
+
+.app-shell__sidebar {
+  grid-area: sidebar;
+  z-index: 1;
+}
+
+.app-shell__topbar {
+  grid-area: header;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.app-shell__main {
+  grid-area: main;
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.app-shell__footer {
+  grid-area: footer;
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+}
+
+.app-shell__content {
+  padding: var(--gutter);
+}
+
+/* Pages that fill the window instead of scrolling as a whole. */
+.app-shell__content--fit {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+@media (min-width: 1201px) {
+  .app-shell__content--fit {
+    height: 100%;
+  }
+}
+
+@media (max-width: 1100px) {
+  .app-shell {
+    --sidebar-width: 270px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell::before,
+  .app-shell::after {
+    animation: none;
+  }
+}

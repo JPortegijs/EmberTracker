@@ -1,0 +1,116 @@
+/* A category or biome card with a big figure and a progress bar. */
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.stat-card__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.stat-card__note {
+  max-width: 500px;
+}
+
+.stat-card__figure {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  flex-shrink: 0;
+}
+
+.stat-card__value {
+  color: var(--gold);
+  font: 600 42px/1 var(--display);
+  text-shadow: 0 0 14px #ecd79940;
+}
+
+.stat-card__value-icon {
+  color: var(--dim);
+}
+
+.stat-card__caption {
+  margin-top: 6px;
+  color: var(--dim);
+  font-size: 15px;
+  font-style: italic;
+}
+
+.stat-card__link {
+  align-self: flex-start;
+}
+
+/* A compact category or biome line on the overview. */
+.stat-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 8px 12px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.stat-row__title {
+  color: var(--white);
+  font: 600 21px/1.2 var(--display);
+}
+
+.stat-row__value {
+  color: var(--dim);
+  font-size: 15px;
+  font-weight: 400;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.stat-row__bar {
+  grid-column: 1 / -1;
+}
+
+/* The per-category rows on a biome card. */
+.biome-parts {
+  display: grid;
+}
+
+.biome-parts__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted);
+  font: 16px var(--body);
+}
+
+.biome-parts__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: color .2s;
+}
+
+.biome-parts__chevron {
+  color: var(--dim);
+  transition: color .2s;
+}
+
+.biome-parts__row--link:hover .biome-parts__label,
+.biome-parts__row--link:hover .biome-parts__chevron {
+  color: var(--gold);
+}
+
+.biome-parts__value {
+  color: var(--white);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.biome-parts__value--done {
+  color: var(--green);
+}

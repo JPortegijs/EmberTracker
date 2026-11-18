@@ -1,0 +1,56 @@
+.checklist {
+  display: grid;
+  gap: 20px;
+}
+
+.checklist__filters {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.checklist__search {
+  flex: 1 1 260px;
+}
+
+.checklist__count {
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 15px;
+  font-style: italic;
+}
+
+.checklist__section {
+  display: grid;
+  gap: 18px;
+}
+
+.checklist__tally {
+  color: var(--muted);
+  font-size: 16px;
+  font-style: italic;
+}
+
+.checklist__group {
+  display: grid;
+  gap: 10px;
+}
+
+.checklist__group-title {
+  font-size: 11px;
+}
+
+.checklist__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+.checklist__more {
+  justify-self: start;
+}

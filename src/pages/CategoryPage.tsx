@@ -14,7 +14,7 @@ export function CategoryPage({ group }: { group: Group }) {
     </EmptyState>;
   }
 
-  return <div className="cat-grid">
+  return <div className="category-page">
     {report.categories.filter(c => c.group === group).map(c => <CategoryCard key={c.id} c={c} />)}
   </div>;
 }

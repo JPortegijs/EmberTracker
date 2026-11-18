@@ -1,27 +1,40 @@
+import type { ReactNode } from "react";
 import { Database, Globe, User } from "lucide-react";
+import { cx } from "../lib/cx";
 import { fmtDate, fmtSize } from "../lib/format";
 import type { SaveFile } from "../types/report";
 
 const otherKindLabel = (f: SaveFile) =>
   f.kind === "global" ? "Account settings" : f.kind === "legacy" ? "Pre-1.0 save (not supported)" : f.kind;
 
-export function SelectableSaveRow({ file, selected, onSelect }: { file: SaveFile; selected: boolean; onSelect: () => void }) {
-  return <label className={`file-row selectable ${selected ? "chosen" : ""}`}>
-    <input type="radio" checked={selected} onChange={onSelect} />
-    <div className="file-type">{file.kind === "character" ? <User size={16} /> : <Globe size={16} />}</div>
-    <div className="file-info">
-      <b>{file.kind === "character" ? `${file.characterName ?? "Unnamed character"}${file.level ? ` · level ${file.level}` : ""}` : file.name}</b>
-      <small>{file.source} · {file.name} · saved {fmtDate(file.modifiedMs)}</small>
-      <code>{file.path}</code>
-    </div>
-    <span className="file-size">{fmtSize(file.size)}</span>
+/** A radio row; `children` is the row's content after the radio button. */
+export function SelectableRow({ selected, onSelect, children }: { selected: boolean; onSelect: () => void; children: ReactNode }) {
+  return <label className={cx("file-row", "file-row--selectable", selected && "file-row--chosen")}>
+    <input className="file-row__radio" type="radio" checked={selected} onChange={onSelect} />
+    {children}
   </label>;
+}
+
+export function SelectableSaveRow({ file, selected, onSelect }: { file: SaveFile; selected: boolean; onSelect: () => void }) {
+  return <SelectableRow selected={selected} onSelect={onSelect}>
+    <div className="file-row__type">{file.kind === "character" ? <User size={16} /> : <Globe size={16} />}</div>
+    <div className="file-row__info">
+      <b className="file-row__name">{file.kind === "character" ? `${file.characterName ?? "Unnamed character"}${file.level ? ` · level ${file.level}` : ""}` : file.name}</b>
+      <small className="file-row__meta">{file.source} · {file.name} · saved {fmtDate(file.modifiedMs)}</small>
+      <code className="inline-code file-row__path">{file.path}</code>
+    </div>
+    <span className="file-row__size">{fmtSize(file.size)}</span>
+  </SelectableRow>;
 }
 
 export function OtherSaveRow({ file }: { file: SaveFile }) {
   return <div className="file-row">
-    <div className="file-type"><Database size={16} /></div>
-    <div className="file-info"><b>{file.name}</b><small>{otherKindLabel(file)} · {file.source}</small><code>{file.path}</code></div>
-    <span className="file-size">{fmtSize(file.size)}</span>
+    <div className="file-row__type"><Database size={16} /></div>
+    <div className="file-row__info">
+      <b className="file-row__name">{file.name}</b>
+      <small className="file-row__meta">{otherKindLabel(file)} · {file.source}</small>
+      <code className="inline-code file-row__path">{file.path}</code>
+    </div>
+    <span className="file-row__size">{fmtSize(file.size)}</span>
   </div>;
 }

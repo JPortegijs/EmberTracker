@@ -1,0 +1,56 @@
+.page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 28px;
+  margin-bottom: 36px;
+}
+
+/* Same height whether it holds the eyebrow, the back button or nothing, so titles line up across pages. */
+.page-heading__lead {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  margin-bottom: 28px;
+}
+
+.page-heading__back {
+  font-size: 13px;
+}
+
+.page-heading__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 13px;
+}
+
+.page-heading__eyebrow::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  border: 1px solid var(--gold);
+  box-shadow: 0 0 6px #ecd79966;
+}
+
+.page-heading__title {
+  margin: 0 0 10px;
+  color: var(--white);
+  font: 600 58px/1.05 var(--display);
+  letter-spacing: .3px;
+  text-shadow: 0 2px 2px #0006, 0 0 40px #e8913a26;
+}
+
+.page-heading__intro {
+  margin: 0;
+  color: var(--muted);
+  font-size: 18px;
+  font-style: italic;
+}
+
+@media (max-width: 1100px) {
+  .page-heading__title {
+    font-size: 48px;
+  }
+}

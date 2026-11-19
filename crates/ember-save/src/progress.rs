@@ -138,7 +138,6 @@ pub fn categories(
         out.push(Category::unknown("wells", Group::Progression, "Elixir Wells", note));
         out.push(Category::unknown("roots", Group::Progression, "Shroud Roots", note));
         out.push(Category::unknown("recipes", Group::Progression, "Recipes", note));
-        out.extend(always_unknown());
         out.extend(marker_categories(None, world_knowledge));
         out.push(map_category(fog));
         return out;
@@ -198,7 +197,6 @@ pub fn categories(
     c.entries = recipes;
     out.push(c);
 
-    out.extend(always_unknown());
     out.extend(marker_categories(Some(known), world_knowledge));
     out.push(map_category(fog));
     out
@@ -229,7 +227,7 @@ struct MarkerCategory {
     about: &'static str,
 }
 
-const MARKER_CATEGORIES: [MarkerCategory; 8] = [
+const MARKER_CATEGORIES: [MarkerCategory; 9] = [
     MarkerCategory { kind: MarkerKind::Survivor, id: "survivors", group: Group::Progression, title: "Rescued survivors",
         short: "Survivors", measure: Measure::Completed, overall: false, about: "Survivors rescued in this world." },
     MarkerCategory { kind: MarkerKind::Shrine, id: "shrines", group: Group::Exploration, title: "Flame Shrines",
@@ -251,6 +249,10 @@ const MARKER_CATEGORIES: [MarkerCategory; 8] = [
         short: "Journal collections", measure: Measure::Collected, overall: false,
         about: "Items in the journal's collection sets that this character has picked up. Some sets hold event or \
                 store items that may no longer be obtainable." },
+    MarkerCategory { kind: MarkerKind::Quest, id: "quests", group: Group::Progression, title: "Quests",
+        short: "Quests", measure: Measure::Completed, overall: false,
+        about: "Journal quests this character has completed. Quests that share a name, such as a request and its \
+                short follow-up, count once." },
 ];
 
 fn marker_categories(knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashMap<u32, u32>>) -> Vec<Category> {
@@ -269,9 +271,16 @@ fn marker_categories(knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashM
             out.push(Category::unknown(id, group, title, note));
             continue;
         }
-        let done: Vec<bool> = readable.iter().map(|d| d.unwrap_or(false)).collect();
-        let found = done.iter().filter(|&&d| d).count() as u32;
-        let mut c = Category::counted(id, group, title, measure, found, markers.len() as u32);
+        let mut entries: Vec<Entry> = markers
+            .iter()
+            .zip(&readable)
+            .map(|(m, done)| Entry::new(&m.name, &m.biome, &m.group, done.unwrap_or(false), &m.icon))
+            .collect();
+        if kind == MarkerKind::Quest {
+            entries = merged_by_name(entries);
+        }
+        let found = entries.iter().filter(|e| e.done).count() as u32;
+        let mut c = Category::counted(id, group, title, measure, found, entries.len() as u32);
         c.exact_total = true;
         c.counts_toward_overall = overall;
         c.note = if unreadable > 0 {
@@ -279,8 +288,24 @@ fn marker_categories(knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashM
         } else {
             about.into()
         };
-        c.entries = markers.iter().zip(done).map(|(m, done)| Entry::new(&m.name, &m.biome, &m.group, done, &m.icon)).collect();
+        c.entries = entries;
         out.push(c);
+    }
+    out
+}
+
+/// One entry per name, in first-seen order; done when any of them is.
+fn merged_by_name(entries: Vec<Entry>) -> Vec<Entry> {
+    let mut out: Vec<Entry> = Vec::new();
+    let mut index: HashMap<String, usize> = HashMap::new();
+    for e in entries {
+        match index.get(&e.name) {
+            Some(&i) => out[i].done |= e.done,
+            None => {
+                index.insert(e.name.clone(), out.len());
+                out.push(e);
+            }
+        }
     }
     out
 }
@@ -349,12 +374,21 @@ pub fn biomes(knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashMap<u32,
                 rewards(RewardKind::Root, "roots", "Shroud Roots"),
             ];
             for c in &MARKER_CATEGORIES {
-                let done = cat
-                    .markers
-                    .iter()
-                    .filter(|m| m.kind == c.kind && m.biome == name)
-                    .map(|m| marker_done(m, Some(known), world))
-                    .collect();
+                let markers = cat.markers.iter().filter(|m| m.kind == c.kind && m.biome == name);
+                let done = if c.kind == MarkerKind::Quest {
+                    let mut named: BTreeMap<&str, Option<bool>> = BTreeMap::new();
+                    for m in markers {
+                        let d = marker_done(m, Some(known), world);
+                        let e = named.entry(m.name.as_str()).or_insert(None);
+                        *e = match (*e, d) {
+                            (Some(a), Some(b)) => Some(a || b),
+                            (a, b) => a.or(b),
+                        };
+                    }
+                    named.into_values().collect()
+                } else {
+                    markers.map(|m| marker_done(m, Some(known), world)).collect()
+                };
                 parts.push(BiomePart::new(c.id, c.short, done));
             }
             let percents: Vec<f64> = parts
@@ -368,18 +402,6 @@ pub fn biomes(knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashMap<u32,
             }
         })
         .collect()
-}
-
-fn always_unknown() -> Vec<Category> {
-    vec![
-        Category::unknown(
-            "quests",
-            Group::Progression,
-            "Quests",
-            "The game decides whether a quest is complete through chains of conditions on other flags, which \
-             EmberTracker doesn't evaluate yet.",
-        ),
-    ]
 }
 
 fn map_category(fog: Option<f64>) -> Category {
@@ -434,7 +456,7 @@ mod tests {
         assert!(col.entries.iter().any(|e| e.done && e.name == collectible.name));
         assert!(!col.counts_toward_overall);
         assert_eq!(find(&cs, "weapons").found, Some(0));
-        assert_eq!(find(&cs, "quests").measure, Measure::Unknown);
+        assert_eq!(find(&cs, "quests").found, Some(0));
         assert_eq!(find(&cs, "map").percent, Some(50.0));
 
         let o = overall(&cs);
@@ -482,6 +504,28 @@ mod tests {
         let without_world = categories(Some(&HashMap::new()), None, None);
         assert_eq!(find(&without_world, "survivors").measure, Measure::Unknown);
         assert_eq!(find(&without_world, "shrines").found, Some(0));
+    }
+
+    #[test]
+    fn quests_sharing_a_name_count_once() {
+        let cat = catalog();
+        let quests: Vec<&Marker> = cat.markers.iter().filter(|m| m.kind == MarkerKind::Quest).collect();
+        let shared = quests.iter().find(|m| quests.iter().filter(|o| o.name == m.name).count() > 1).unwrap();
+        let known = HashMap::from([(shared.id, 1)]);
+
+        let cs = categories(Some(&known), None, None);
+        let q = find(&cs, "quests");
+        let names: std::collections::HashSet<&str> = quests.iter().map(|m| m.name.as_str()).collect();
+        assert_eq!((q.found, q.total), (Some(1), Some(names.len() as u32)));
+        assert!(q.entries.iter().any(|e| e.done && e.name == shared.name));
+        assert!(q.entries.iter().any(|e| e.biome.is_empty()));
+
+        // Region quests count toward their biome, once per name; survivor and Flame quests don't.
+        let quests_in = |b: &Biome| b.parts.iter().find(|p| p.id == "quests").unwrap().total;
+        let in_biomes: u32 = biomes(Some(&known), None).iter().map(quests_in).sum();
+        let with_biome = q.entries.iter().filter(|e| !e.biome.is_empty()).count() as u32;
+        assert!(in_biomes > 0);
+        assert_eq!(in_biomes, with_biome);
     }
 
     #[test]

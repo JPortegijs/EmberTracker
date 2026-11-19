@@ -6,8 +6,8 @@
 //!   they unlock and their `TemplateResource`, whose `name` says what the object is.
 //! - `BiomeMapResource` (main scene): a grid of biome names; positions are fixed-point at 2^32 per metre.
 //! - `ItemInfo`, `ItemKnowledgeResource` and `RecipeRegistryResource`: items and recipes.
-//! - `NpcCollection`: survivors and their rescue flag. `JournalRegistryResource`: lore entries
-//!   (`collections`) and the journal's item sets (`itemSetCategories`).
+//! - `NpcCollection`: survivors and their rescue flag. `JournalRegistryResource`: quests, lore
+//!   entries (`collections`) and the journal's item sets (`itemSetCategories`).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -32,7 +32,8 @@ const BIOMES: [(&str, &str); 8] = [
 ];
 
 /// Shrines, sanctums and obelisks name their biome in the template; a few sit just across a biome
-/// border, and the game still counts them toward the biome they're named for.
+/// border, and the game still counts them toward the biome they're named for. A region's own
+/// quests name it in their `source` the same way.
 const TEMPLATE_BIOMES: [(&str, &str); 8] = [
     ("grassland", "Springlands"),
     ("talltrees", "Blackmire"),
@@ -538,6 +539,24 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
         }
     }
 
+    // Completing a quest sets a flag under its journal id. A few quests share a name with a short
+    // follow-up; they're grouped as main quests when either one is. Survivor and Flame quests
+    // have no biome.
+    let quest_list = list(journal, &["quests"]);
+    let quest_name = |q: &Value| texts.by_id(num(q, &["name", "value"]));
+    let main_quests: HashSet<String> =
+        quest_list.iter().filter(|q| q["isMainQuest"].as_bool() == Some(true)).filter_map(quest_name).collect();
+    let quests: Vec<Candidate> = quest_list
+        .iter()
+        .filter_map(|q| {
+            let name = quest_name(q)?;
+            let group = if main_quests.contains(&name) { "Main quests" } else { "Side quests" };
+            let source = text(q, &["source"]).to_lowercase();
+            let biome = TEMPLATE_BIOMES.iter().find(|(k, _)| source.contains(k)).map_or("", |(_, b)| b);
+            Some(Candidate { group: group.into(), ..Candidate::new(num(q, &["entryId", "value"]) as u32, biome, name) })
+        })
+        .collect();
+
     // Named map locations, set when a player comes in range. Shrines, sanctums and obelisks have
     // their own kinds, and Shroud Root labels duplicate the roots.
     let map_label = Regex::new(r"(?i)^8kMapLabel_").unwrap();
@@ -621,6 +640,7 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
     add_markers("lore", lore, None);
     add_markers("location", locations, None);
     add_markers("collectible", collectibles, None);
+    add_markers("quest", quests, None);
 
     let mut counts: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
     for (kind, biome) in rewards.iter().map(|r| (r.kind, &r.biome)).chain(markers.iter().map(|m| (m.kind, &m.biome))) {

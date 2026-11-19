@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
-  BookOpen, CheckCircle2, Circle, Droplets, Flame, Gem, Hammer, Landmark, ListChecks, MapPin, Milestone, Package, Search,
-  Sprout, TowerControl, Users, type LucideIcon,
+  BookOpen, CheckCircle2, Circle, Droplets, Flame, Gem, Hammer, Landmark, ListChecks, MapPin, Milestone, Package, ScrollText,
+  Search, Sprout, TowerControl, Users, type LucideIcon,
 } from "lucide-react";
 import { EmptyState } from "../components/EmptyState";
 import { Select } from "../components/Select";
@@ -14,7 +14,7 @@ import type { Category, Entry, Report } from "../types/report";
 /** Shown when an entry has no exported icon. */
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   wells: Droplets, roots: Sprout, recipes: Hammer, survivors: Users, shrines: Flame, sanctums: Landmark,
-  spires: TowerControl, obelisks: Milestone, locations: MapPin, lore: BookOpen, journal: Gem,
+  spires: TowerControl, obelisks: Milestone, locations: MapPin, lore: BookOpen, journal: Gem, quests: ScrollText,
 };
 
 const STATUSES = [

@@ -55,6 +55,9 @@ pub enum MarkerKind {
     Location,
     /// An item in one of the journal's collection sets.
     Collectible,
+    /// A journal quest; its flag is set once the quest is completed. Only a region's own quests
+    /// have a biome.
+    Quest,
 }
 
 /// Which save holds a marker's flag.
@@ -75,7 +78,8 @@ pub struct Marker {
     pub biome: String,
     pub name: String,
     pub scope: Scope,
-    /// The collection set a collectible belongs to; empty for other markers.
+    /// The collection set a collectible belongs to, or "Main quests" / "Side quests"; empty for
+    /// other markers.
     #[serde(default)]
     pub group: String,
     /// The flag bit that must be set; without one, any non-zero value counts.
@@ -130,7 +134,7 @@ fn entries<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<KnowledgeEntry>
 
 /// The catalogue layout this crate reads. Bump it when the JSON changes, so stored catalogues
 /// written by an older app version are rebuilt instead of misread.
-pub const FORMAT: u32 = 1;
+pub const FORMAT: u32 = 2;
 
 fn current() -> &'static RwLock<Arc<Catalog>> {
     static CATALOG: OnceLock<RwLock<Arc<Catalog>>> = OnceLock::new();
@@ -181,6 +185,7 @@ mod tests {
             MarkerKind::Lore,
             MarkerKind::Location,
             MarkerKind::Collectible,
+            MarkerKind::Quest,
         ] {
             assert!(c.markers.iter().any(|m| m.kind == kind), "no {kind:?} markers");
         }

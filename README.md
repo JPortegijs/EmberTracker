@@ -18,8 +18,8 @@ Enshrouded 1.0 saves (`character0.ksd`, `world0.ksd`, …) use an **SV2C** conta
 | Lore & notes (journal entries) | Discovered, exact total | character knowledge flags | No — some entries come from quests |
 | Locations (named map places) | Discovered, exact total | character knowledge flags | No |
 | Journal collections (the journal's item sets) | Collected, exact total | character knowledge flags | No — some sets hold event or store items |
+| Quests (the journal's quests) | Completed, exact total; quests that share a name count once. A region's own quests count toward its biome; survivor and Flame quests have no biome | character knowledge flags | No |
 | Per biome (all eight) | Every category above that has a biome; each row opens the checklist for that biome, and the percentage averages the rows | the same flags, grouped by biome | — |
-| Quests | Unknown | quest completion is a chain of game queries that isn't evaluated yet | No |
 
 The **Still to find** page (`/checklist`) lists every entry of every category as a tile with its in-game icon, found or not. It filters by category, biome, status and name. Item categories (weapons, materials and so on) have no biome in the game data, because items come from loot, crafting and terrain; the page says so when a biome filter is active, and the filters live in the URL, so category cards and biome rows link straight to a filtered view.
 
@@ -106,7 +106,7 @@ Where things live (Steam build 26430625):
 - `GameKnowledgeResource`: every knowledge flag (`playerKnowledge`, `worldKnowledge`) and the skill-point flags of roots and wells (`skillPoints`).
 - `SceneResource` (`509feadb…`): `questEntities` are placed objects (shrines, sanctums, roots, wells, obelisks, lore notes, survivors) with their position, the flags they unlock and their `TemplateResource`, whose `name` says what the object is. `questItems` are placed items.
 - `BiomeMapResource`: a 1280 × 1280 grid of biomes at 8 m per cell; positions are fixed-point at 2³² per metre. The internal biome names map to the in-game ones as follows: Grassland is Springlands, Deepforest is Revelwood, TallTrees is Blackmire, Steppes is Nomad Highlands, Desert is Kindlewastes, ColdHeights is Albaneve Summits, Wetland is Veilwater Basin and AncientLand is Cinder's Cradle.
-- `ItemInfo`, `ItemKnowledgeResource` and `RecipeRegistryResource` hold items and recipes. `NpcCollection` holds survivors with their rescue flag, and `JournalRegistryResource` holds quests, lore entries (`collections`) and collection sets.
+- `ItemInfo`, `ItemKnowledgeResource` and `RecipeRegistryResource` hold items and recipes. `NpcCollection` holds survivors with their rescue flag, and `JournalRegistryResource` holds quests, lore entries (`collections`) and collection sets. Completing a quest sets a character knowledge flag whose id is the quest's `entryId`, so quests don't need the step conditions (`GameKnowledgeQueryResourceDb` queries, some of which read world state) to be evaluated.
 
 How the builder recognises things:
 

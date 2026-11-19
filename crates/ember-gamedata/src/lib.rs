@@ -69,7 +69,7 @@ fn check(catalog: &Catalog) -> Result<(), String> {
         return Err("no Elixir Wells or Shroud Roots were found".into());
     }
     use MarkerKind::*;
-    for kind in [Survivor, Shrine, Sanctum, Spire, Obelisk, Lore, Location, Collectible] {
+    for kind in [Survivor, Shrine, Sanctum, Spire, Obelisk, Lore, Location, Collectible, Quest] {
         if !catalog.markers.iter().any(|m| m.kind == kind) {
             return Err(format!("no {kind:?} entries were found").to_lowercase());
         }

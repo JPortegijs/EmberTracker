@@ -42,7 +42,12 @@ export function OverviewPage() {
           <div>
             {report ? <>
               <h3 className="completion__title">{report.character.name ?? "Your character"}'s verified progress</h3>
-              <p className="completion__text">Based on {report.overall.included.join(" and ") || "no categories"}, the categories with exact totals. {unknownCount} categories can't be verified from save data yet, so they're left out rather than counted as zero.</p>
+              <p className="completion__text">
+                {report.overall.included.length > 0
+                  ? `Based on ${new Intl.ListFormat("en", { type: "conjunction" }).format(report.overall.included)}, the categories with exact totals.`
+                  : "No categories with exact totals yet."}
+                {unknownCount > 0 && ` ${unknownCount} ${unknownCount === 1 ? "category can't be verified from save data yet, so it's" : "categories can't be verified from save data yet, so they're"} left out rather than counted as zero.`}
+              </p>
             </> : <>
               <h3 className="completion__title">Your story starts here.</h3>
               <p className="completion__text">Connect your character save (and optionally its world save) to calculate real progress. We won't guess at missing data.</p>

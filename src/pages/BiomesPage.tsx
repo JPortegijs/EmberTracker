@@ -18,8 +18,8 @@ export function BiomesPage() {
       Each biome's percentage is the average of its rows, so long lists like lore and locations weigh as much as the
       spires. Totals and biomes come from the game files. Survivors need a world save, and journal collections that
       don't belong to one biome (music, pets, trophies and the like) are on the Collections page. "Map uncovered" is
-      the share of the biome's area this character has cleared of fog; it isn't part of the percentage, since some
-      of every biome is cliffs and water you never need to see.
+      the share of the biome's land this character has cleared of fog (the sea doesn't count); it isn't part of the
+      percentage, since some of every biome is cliffs and coast you never need to see.
     </p>
   </div>;
 }

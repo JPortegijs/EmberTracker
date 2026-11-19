@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from "react-router";
 import { LoaderCircle } from "lucide-react";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 import { cx } from "../lib/cx";
 import { MAP_PATH, OVERVIEW_PATH, SETTINGS_PATH } from "../routes";
 import { useSaves } from "../state/SavesContext";
@@ -29,7 +30,7 @@ export function AppLayout() {
               <LoaderCircle className="loading-panel__spinner u-spin" size={26} />
               <span>{scanning ? "Looking for your saves…" : "Reading your save…"}</span>
             </div>
-          : <Outlet />}
+          : <ErrorBoundary resetKey={pathname}><Outlet /></ErrorBoundary>}
       </div>
     </main>
     <Footer />

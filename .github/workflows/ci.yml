@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri -> target
+            crates/ember-save -> target
+            crates/ember-gamedata -> target
+
+      - run: npm ci
+
+      - name: Type check and build the interface
+        run: npm run build
+
+      - name: Parser tests
+        run: cargo test
+        working-directory: crates/ember-save
+
+      - name: Game data tests
+        run: cargo test
+        working-directory: crates/ember-gamedata
+
+      - name: App tests
+        run: cargo test
+        working-directory: src-tauri

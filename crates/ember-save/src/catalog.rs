@@ -194,6 +194,9 @@ pub struct Catalog {
     pub skills: Vec<Skill>,
     #[serde(default)]
     pub map: MapRuns,
+    /// Whether each map cell is above the sea, row by row from the north; see [`Catalog::with_terrain`].
+    #[serde(skip)]
+    land: Vec<bool>,
     #[serde(skip)]
     index: OnceLock<Index>,
 }
@@ -242,6 +245,28 @@ impl Catalog {
     /// in the south. Empty when the catalogue has none.
     pub fn biome_grid(&self) -> &[u8] {
         &self.index().grid
+    }
+
+    /// Takes the game's height map (one little-endian u16 per map cell, row by row from the north)
+    /// to tell land from sea. The biome map runs out into the sea, so without it a biome's area
+    /// includes water no one can uncover. Ignored when its size doesn't match the map.
+    pub fn with_terrain(mut self, heights: &[u8]) -> Self {
+        let cells = self.map.size * self.map.size;
+        if cells == 0 || heights.len() != cells * 2 {
+            return self;
+        }
+        let heights: Vec<u16> = heights.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
+        // The flat sea is the most common height, and every lower cell is part of it too.
+        let mut counts = vec![0u32; 1 << 16];
+        heights.iter().for_each(|&h| counts[h as usize] += 1);
+        let sea = (0..counts.len()).max_by_key(|&h| (counts[h], std::cmp::Reverse(h))).unwrap_or(0) as u16;
+        self.land = heights.iter().map(|&h| h > sea).collect();
+        self
+    }
+
+    /// Whether each map cell is land, row by row from the north. Empty without a height map.
+    pub fn land(&self) -> &[bool] {
+        &self.land
     }
 }
 
@@ -318,5 +343,18 @@ mod tests {
         ] {
             assert!(c.markers.iter().any(|m| m.kind == kind), "no {kind:?} markers");
         }
+    }
+
+    #[test]
+    fn terrain_marks_cells_above_the_sea_as_land() {
+        let n = embedded().map.size;
+        let mut heights = vec![100u16; n * n];
+        heights[..n].fill(50);
+        heights[n] = 101;
+        let bytes: Vec<u8> = heights.iter().flat_map(|h| h.to_le_bytes()).collect();
+        let land = embedded().with_terrain(&bytes).land;
+        assert_eq!(land.iter().filter(|&&l| l).count(), 1);
+        assert!(land[n]);
+        assert!(embedded().with_terrain(&bytes[2..]).land.is_empty());
     }
 }

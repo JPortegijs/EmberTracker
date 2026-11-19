@@ -54,3 +54,23 @@
   font: 13px var(--body);
   letter-spacing: .5px;
 }
+
+.app-footer__update {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 4px;
+  padding: 3px 9px;
+  background: #e8913a1f;
+  border: 1px solid var(--ember);
+  color: var(--ember);
+  font: 600 11px var(--caps);
+  letter-spacing: 1.2px;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+
+.app-footer__update:hover {
+  background: #e8913a33;
+  color: var(--yellow);
+}

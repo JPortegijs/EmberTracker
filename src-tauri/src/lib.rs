@@ -1,4 +1,5 @@
 mod gamedata;
+mod update;
 
 use ember_gamedata::steam::{self, ENSHROUDED_APP_ID};
 use ember_save::{detail::Detail, Flags, Report, SaveKind};
@@ -198,6 +199,19 @@ fn retry_game_data(game_data: State<Arc<GameData>>) {
     game_data.retry();
 }
 
+/// The version of a newer release, if there is one.
+#[tauri::command(async)]
+fn check_for_update() -> Option<String> {
+    update::newer_than(env!("CARGO_PKG_VERSION"))
+}
+
+/// Opens the latest release in the default browser. Takes no URL so the interface can't open anything else.
+#[tauri::command]
+fn open_releases_page() -> Result<(), String> {
+    let opener = if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+    std::process::Command::new(opener).arg(update::RELEASES_PAGE).spawn().map(drop).map_err(|e| e.to_string())
+}
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -215,7 +229,9 @@ pub fn run() {
             map_terrain,
             file_stamps,
             game_data_status,
-            retry_game_data
+            retry_game_data,
+            check_for_update,
+            open_releases_page
         ])
         .run(tauri::generate_context!())
         .expect("error while running EmberTracker");

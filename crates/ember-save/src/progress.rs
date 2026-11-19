@@ -403,7 +403,7 @@ pub struct Biome {
     /// The average of the parts' percentages, so large lists like lore don't outweigh the rest.
     /// Parts without a total here, or whose save wasn't readable, are left out.
     pub percent: Option<f64>,
-    /// Percentage of the biome's map area the character has uncovered; not part of `percent`.
+    /// Percentage of the biome's land the character has uncovered; not part of `percent`.
     pub revealed: Option<f64>,
 }
 

@@ -73,7 +73,8 @@ impl GameData {
         status.catalog_build = stored.catalog.game_build.clone();
         status.has_terrain = stored.terrain.is_some();
         status.terrain = stored.terrain;
-        ember_save::catalog::install(stored.catalog);
+        let heights = status.terrain.as_deref().and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
+        ember_save::catalog::install(stored.catalog.with_terrain(&heights));
     }
 
     pub fn status(&self) -> Status {

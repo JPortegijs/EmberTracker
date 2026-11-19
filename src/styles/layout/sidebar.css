@@ -5,7 +5,7 @@
   flex-direction: column;
   align-self: start;
   height: 100vh;
-  padding: 30px var(--gutter) 20px;
+  padding: 30px var(--gutter) 0;
   overflow-x: hidden;
   overflow-y: auto;
   background: linear-gradient(180deg, #14100cf2, #0f0c0af2);
@@ -144,7 +144,6 @@
 }
 
 .nav--utility .nav__list {
-  padding-top: 8px;
   border-top: 1px solid var(--line-soft);
 }
 

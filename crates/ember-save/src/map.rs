@@ -30,17 +30,20 @@ pub fn north_up(fog: Option<&[u8]>) -> Vec<u8> {
     out
 }
 
-/// The share of each biome's cells the character has revealed, in [`BIOMES`] order. None when
-/// the fog grid doesn't match the biome map.
+/// The share of each biome's land the character has revealed, in [`BIOMES`] order. Sea cells
+/// count only when the catalogue has no height map. None when the fog grid doesn't match the
+/// biome map.
 pub fn revealed_by_biome(fog: &[u8]) -> Option<[f64; BIOMES.len()]> {
     let cells = north_up(Some(fog));
     if cells.is_empty() {
         return None;
     }
+    let cat = catalog();
+    let land = cat.land();
     let (mut revealed, mut total) = ([0u32; BIOMES.len()], [0u32; BIOMES.len()]);
-    for c in cells {
+    for (i, c) in cells.into_iter().enumerate() {
         let biome = (c & !REVEALED) as usize;
-        if (1..=BIOMES.len()).contains(&biome) {
+        if (1..=BIOMES.len()).contains(&biome) && land.get(i) != Some(&false) {
             total[biome - 1] += 1;
             revealed[biome - 1] += (c & REVEALED != 0) as u32;
         }

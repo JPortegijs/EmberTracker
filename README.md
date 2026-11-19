@@ -58,6 +58,8 @@ cargo run --example inspect -- "C:\path\to\character0.ksd" "C:\path\to\world0.ks
 
 `inspect` prints every section (compression, sizes, checksum) and the full progress report as JSON. It's the quickest way to check the parser against a real save.
 
+Every push to `main` and every pull request runs `.github/workflows/ci.yml`: the type check and interface build, and the tests of `ember-save`, `ember-gamedata` and the app. Pushing a `v*` tag runs `release.yml`, which tests again and publishes the installer as a GitHub release.
+
 ## Architecture
 
 - `src/` — React UI with routes `/`, `/collections`, `/progression`, `/exploration`, `/biomes`, `/checklist`, `/map`, `/entry/:category/:id` and `/settings` (save files; `/saves` redirects there) (Vite and Tauri both serve `index.html` for unknown paths):
@@ -70,7 +72,8 @@ cargo run --example inspect -- "C:\path\to\character0.ksd" "C:\path\to\world0.ks
   - `components/` reusable UI (category cards and rows, entry tiles, the zoomable map, badges, progress bars, save file rows, empty state)
   - `lib/` formatting and `localStorage` helpers and the map image (`mapImage.ts`), `types/` report types
   - `styles/` plain CSS with BEM class names (`.block__element--modifier`), imported through `main.css` in layers: `settings/` (tokens), `generic/` (reset, scrollbar, keyframes), `base/` (document defaults), `components/`, `layout/` (app shell), `pages/` (one block per route) and `utilities/` (`u-` prefix). `boot.css` styles the loader in `index.html` that shows until React mounts. No inline styles: dynamic values go through element attributes (`<progress value>`, SVG `stroke-dasharray`, the map's `viewBox`).
-- `src-tauri/src/lib.rs` — Tauri commands: `scan_saves` (Steam via registry and default paths, local saves, custom folder), `analyse_saves`, `entry_detail` and `map_grid` (both from the flags of the last analysis; the map is sent as raw bytes), `map_terrain` (the stored height map as raw bytes), `file_stamps` (change detection), `game_data_status` and `retry_game_data`.
+- `src-tauri/src/lib.rs` — Tauri commands: `scan_saves` (Steam via registry and default paths, local saves, custom folder), `analyse_saves`, `entry_detail` and `map_grid` (both from the flags of the last analysis; the map is sent as raw bytes), `map_terrain` (the stored height map as raw bytes), `file_stamps` (change detection), `game_data_status`, `retry_game_data`, and `check_for_update` and `open_releases_page` (see `update.rs`).
+- Pages render inside an error boundary (`components/ErrorBoundary.tsx`), so a page that fails shows the error with a way back instead of a blank window.
 - `crates/ember-save/` — standalone, read-only parser:
   - `container.rs` SV2C container, checksums, zstd sections
   - `character.rs` name, level/XP/skills, knowledge flags, fog of war
@@ -143,6 +146,12 @@ How the builder recognises things:
 2. Treat unknown fields as unknown, not incomplete.
 3. Report checksum mismatches and unrecognised layouts instead of guessing.
 4. Version the catalogue against game builds.
+
+Network use: on start the app asks GitHub's API for the latest EmberTracker release and, when it's newer, shows a link to it in the footer; nothing is downloaded or installed. The game data refresh downloads EML once (see Game data). No save data ever leaves the PC.
+
+## Licence
+
+EmberTracker is released under the [MIT licence](LICENSE).
 
 ## Credits
 

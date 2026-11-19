@@ -1,8 +1,14 @@
 import { NavLink } from "react-router";
 import { Flame } from "lucide-react";
 import { cx } from "../lib/cx";
-import { OVERVIEW_PATH, sections } from "../routes";
+import { OVERVIEW_PATH, sections, type Section } from "../routes";
 import { useSaves } from "../state/SavesContext";
+
+function NavItem({ s }: { s: Section }) {
+  return <NavLink to={s.path} end={s.path === OVERVIEW_PATH} className={({ isActive }) => cx("nav__item", isActive && "nav__item--active")}>
+    <s.icon className="nav__icon" size={20} /><span>{s.label}</span><small className="nav__hint">{s.hint}</small>
+  </NavLink>;
+}
 
 export function Sidebar() {
   const { report } = useSaves();
@@ -16,15 +22,18 @@ export function Sidebar() {
       <div className="world-card__top"><span className="eyebrow world-card__label">ACTIVE CHARACTER</span>{report && <span className="pulse-dot" />}</div>
       {report ? <>
         <div className="world-card__name">{report.character.name ?? "Unnamed Flameborn"}</div>
-        <div className="world-card__note">Level {report.character.level ?? "?"} · {report.world ? "with world save" : "no world save"}</div>
+        <div className="world-card__note">Level {report.character.level ?? "?"} · {report.world ? report.world.name ?? "with world save" : "no world save"}</div>
       </> : <div className="world-card__note">No save loaded yet</div>}
     </div>
     <nav className="nav">
       <div className="nav__label">YOUR JOURNEY</div>
       <div className="nav__list">
-        {sections.map(s => <NavLink key={s.path} to={s.path} end={s.path === OVERVIEW_PATH} className={({ isActive }) => cx("nav__item", isActive && "nav__item--active")}>
-          <s.icon className="nav__icon" size={20} /><span>{s.label}</span><small className="nav__hint">{s.hint}</small>
-        </NavLink>)}
+        {sections.filter(s => !s.utility).map(s => <NavItem key={s.path} s={s} />)}
+      </div>
+    </nav>
+    <nav className="nav nav--utility">
+      <div className="nav__list">
+        {sections.filter(s => s.utility).map(s => <NavItem key={s.path} s={s} />)}
       </div>
     </nav>
   </aside>;

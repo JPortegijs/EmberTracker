@@ -1,7 +1,7 @@
 mod gamedata;
 
 use ember_gamedata::steam::{self, ENSHROUDED_APP_ID};
-use ember_save::{Report, SaveKind};
+use ember_save::{detail::Detail, Flags, Report, SaveKind};
 use gamedata::GameData;
 use serde::Serialize;
 use std::{
@@ -9,10 +9,10 @@ use std::{
     env,
     fs::{self, File},
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::UNIX_EPOCH,
 };
-use tauri::{Manager, State};
+use tauri::{ipc::Response, Manager, State};
 use walkdir::WalkDir;
 
 const MAX_FILES_PER_FOLDER: usize = 2000;
@@ -28,6 +28,7 @@ struct SaveFile {
     modified_ms: Option<u64>,
     character_name: Option<String>,
     level: Option<u32>,
+    world_name: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -79,6 +80,11 @@ fn inspect_file(path: &Path, source: &str) -> Option<SaveFile> {
     } else {
         None
     };
+    let world_name = if kind == SaveKind::World {
+        fs::read(path).ok().and_then(|b| ember_save::world_brief(&b).ok().flatten())
+    } else {
+        None
+    };
     Some(SaveFile {
         path: path.display().to_string(),
         name: path.file_name()?.to_string_lossy().into_owned(),
@@ -88,6 +94,7 @@ fn inspect_file(path: &Path, source: &str) -> Option<SaveFile> {
         modified_ms: modified_ms(path),
         character_name: brief.as_ref().and_then(|b| b.name.clone()),
         level: brief.and_then(|b| b.level),
+        world_name,
     })
 }
 
@@ -138,15 +145,42 @@ fn scan_saves(custom_path: Option<String>) -> ScanResult {
     ScanResult { files, searched, warnings }
 }
 
+/// The flags of the last analysis, for entry details and the map.
+#[derive(Default)]
+struct Analysed(Mutex<Flags>);
+
 /// Saves are only ever opened for reading.
 #[tauri::command(async)]
-fn analyse_saves(character_path: String, world_path: Option<String>) -> Result<Report, String> {
+fn analyse_saves(character_path: String, world_path: Option<String>, analysed: State<Analysed>) -> Result<Report, String> {
     let character = fs::read(&character_path).map_err(|e| format!("Couldn't read {character_path}: {e}"))?;
     let world = match world_path.filter(|p| !p.is_empty()) {
         Some(p) => Some(fs::read(&p).map_err(|e| format!("Couldn't read {p}: {e}"))?),
         None => None,
     };
-    ember_save::analyse(&character, world.as_deref()).map_err(|e| e.to_string())
+    let a = ember_save::analyse_with_flags(&character, world.as_deref()).map_err(|e| e.to_string())?;
+    *analysed.0.lock().unwrap_or_else(|e| e.into_inner()) = a.flags;
+    Ok(a.report)
+}
+
+/// None when the entry doesn't exist in the last analysis.
+#[tauri::command(async)]
+fn entry_detail(category: String, id: u32, analysed: State<Analysed>) -> Option<Detail> {
+    ember_save::detail::detail(&category, id, &analysed.0.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
+/// The map as raw bytes, row by row from the north (see `ember_save::map::north_up`); empty
+/// when the catalogue has no biome map.
+#[tauri::command(async)]
+fn map_grid(analysed: State<Analysed>) -> Response {
+    let flags = analysed.0.lock().unwrap_or_else(|e| e.into_inner());
+    Response::new(ember_save::map::north_up(flags.fog.as_deref()))
+}
+
+/// The in-game map's height map: a little-endian u16 per map cell, row by row from the north;
+/// empty when the game data has none.
+#[tauri::command(async)]
+fn map_terrain(game_data: State<Arc<GameData>>) -> Response {
+    Response::new(game_data.terrain().unwrap_or_default())
 }
 
 #[tauri::command]
@@ -170,9 +204,19 @@ pub fn run() {
             let game_data = GameData::load(app.path().app_local_data_dir()?.join("gamedata"));
             game_data.start();
             app.manage(game_data);
+            app.manage(Analysed::default());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![scan_saves, analyse_saves, file_stamps, game_data_status, retry_game_data])
+        .invoke_handler(tauri::generate_handler![
+            scan_saves,
+            analyse_saves,
+            entry_detail,
+            map_grid,
+            map_terrain,
+            file_stamps,
+            game_data_status,
+            retry_game_data
+        ])
         .run(tauri::generate_context!())
         .expect("error while running EmberTracker");
 }

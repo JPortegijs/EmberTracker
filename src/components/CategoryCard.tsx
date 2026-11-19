@@ -1,13 +1,13 @@
 import { Link } from "react-router";
 import { ChevronRight, CircleHelp } from "lucide-react";
-import { countLabel, isFoundOnly, pct } from "../lib/format";
+import { countLabel, isCounted, isFoundOnly, pct } from "../lib/format";
 import { checklistLink } from "../routes";
 import type { Category } from "../types/report";
 import { ProgressBar } from "./ProgressBar";
 
 export function CategoryCard({ c }: { c: Category }) {
   const foundOnly = isFoundOnly(c);
-  const missing = c.entries.filter(e => !e.done).length;
+  const missing = c.entries.filter(e => !e.done && isCounted(e)).length;
   const linkLabel = foundOnly ? `Show ${c.entries.length} found` : missing ? `${missing} still to find` : "All found";
 
   return <section className="panel stat-card">

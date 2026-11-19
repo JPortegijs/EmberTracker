@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from "react-router";
 import { ArrowLeft, RefreshCw } from "lucide-react";
-import { OVERVIEW_PATH, SAVES_PATH, useCurrentSection } from "../routes";
+import { OVERVIEW_PATH, SETTINGS_PATH, useCurrentSection } from "../routes";
 import { useSaves } from "../state/SavesContext";
 
 export function PageHeading() {
@@ -10,7 +10,7 @@ export function PageHeading() {
   // The first history entry has the "default" key, so there is nothing in the app to go back to.
   const canGoBack = useLocation().key !== "default" && !isOverview;
   const { report, busy, scanning, analysing, scanSaves, refresh } = useSaves();
-  const refreshes = report !== null && section.path !== SAVES_PATH;
+  const refreshes = report !== null && section.path !== SETTINGS_PATH;
 
   return <div className="page-heading">
     <div>

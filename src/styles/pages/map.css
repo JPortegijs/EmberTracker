@@ -1,0 +1,93 @@
+.map-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 20px;
+}
+
+@media (max-width: 1100px) {
+  .map-page {
+    grid-template-columns: 1fr;
+  }
+}
+
+.map-page__map {
+  height: calc(100vh - 220px);
+}
+
+/* The panel's corner decorations reach past its edges, so the scrolling happens on the body inside it. */
+.map-page__side {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.map-page__side-body {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-height: 0;
+  padding: 22px;
+}
+
+/* Wide windows: the page fills the space under the heading, the map fills its column and the side panel matches its
+   height, scrolling on its own only when its content is taller. Narrower windows scroll as a whole, with the map
+   still no taller than the window. */
+@media (min-width: 1201px) {
+  .map-page {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .map-page__map {
+    height: 100%;
+  }
+
+  .map-page__side {
+    align-self: stretch;
+    min-height: 0;
+  }
+
+  .map-page__side-body {
+    overflow-y: auto;
+  }
+}
+
+.map-legend {
+  display: grid;
+}
+
+.map-legend .eyebrow {
+  margin-bottom: 6px;
+}
+
+.map-legend__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: 15px;
+}
+
+a.map-legend__row:hover .map-legend__name {
+  color: var(--gold);
+}
+
+.map-legend__swatch {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.map-legend__name {
+  flex: 1;
+  transition: color .2s;
+}
+
+.map-legend__value {
+  color: var(--white);
+  font-weight: 400;
+}

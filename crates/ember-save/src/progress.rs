@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use serde::Serialize;
 
-use crate::catalog::{catalog, KnowledgeKind, Marker, MarkerKind, RewardKind, Scope};
+use crate::catalog::{catalog, KnowledgeKind, Marker, MarkerKind, Pos, RewardKind, Scope};
 use crate::character::{ITEM_PICKED_UP, RECIPE_CRAFTED, RECIPE_SEEN};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -28,8 +28,11 @@ pub enum Group {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Entry {
+    /// Unique within its category: the flag id, or for entries merged by name the first one's.
+    pub id: u32,
     pub name: String,
-    /// Empty for things without a place in the world, such as most items.
+    /// Empty for things without a place in the world. An item's biome is where it's placed or
+    /// the biome of its journal set, and a recipe's that of what it makes.
     pub biome: String,
     /// The collection set an entry belongs to; empty when it has none.
     pub group: String,
@@ -37,17 +40,52 @@ pub struct Entry {
     /// Icon file name (`<icons folder>/<icon>.png`, see `ember-gamedata`) for items.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
+    /// An event, DLC or Twitch-drop item, or a leftover test item. It only counts toward its
+    /// category's total once it's found.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub limited: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pos: Option<Pos>,
 }
 
 impl Entry {
-    fn new(name: &str, biome: &str, group: &str, done: bool, icon: &str) -> Self {
+    fn new(id: u32, name: &str, biome: &str, group: &str, done: bool, icon: &str) -> Self {
         Entry {
+            id,
             name: name.into(),
             biome: biome.into(),
             group: group.into(),
             done,
             icon: (!icon.is_empty()).then(|| icon.into()),
+            limited: false,
+            pos: None,
         }
+    }
+}
+
+/// Whether an item's debug name marks it as an event, DLC or Twitch-drop reward, or a test item.
+fn is_limited(debug_name: &str) -> bool {
+    let d = debug_name.to_lowercase();
+    ["twitchdrop", "dlc", "halloween", "christmas", "_debug_", "unused"].iter().any(|p| d.contains(p))
+        || d.starts_with("test_")
+        || d.ends_with("_test")
+}
+
+/// Counts entries into a category; limited entries count only when found.
+fn counted_entries(id: &'static str, group: Group, title: &'static str, measure: Measure, entries: Vec<Entry>) -> Category {
+    let found = entries.iter().filter(|e| e.done).count() as u32;
+    let total = entries.iter().filter(|e| e.done || !e.limited).count() as u32;
+    let mut c = Category::counted(id, group, title, measure, found, total);
+    c.entries = entries;
+    c
+}
+
+/// A sentence for a category's note about the limited entries left out of its total.
+fn limited_note(entries: &[Entry]) -> String {
+    match entries.iter().filter(|e| e.limited && !e.done).count() {
+        0 => String::new(),
+        1 => " 1 event, DLC or Twitch-drop item isn't counted because this character doesn't have it.".into(),
+        n => format!(" {n} event, DLC and Twitch-drop items aren't counted because this character doesn't have them."),
     }
 }
 
@@ -103,7 +141,8 @@ pub struct Overall {
     pub included: Vec<&'static str>,
 }
 
-const ITEM_CATEGORIES: [(&str, &str, &str); 13] = [
+/// (category id, catalogue category, title)
+pub(crate) const ITEM_CATEGORIES: [(&str, &str, &str); 13] = [
     ("collectibles", "Collectibles", "Collectibles"),
     ("weapons", "Weapons", "Weapons"),
     ("equipment", "Equipment", "Armour & equipment"),
@@ -120,7 +159,7 @@ const ITEM_CATEGORIES: [(&str, &str, &str); 13] = [
 ];
 
 const ITEM_NOTE: &str = "Items this character has picked up at least once. The total comes from the game's item list, \
-grouped by name, and may include items that can no longer be obtained (such as past event rewards).";
+grouped by name, and may still include items that can't be obtained.";
 
 /// `knowledge` is None when the character save's knowledge section couldn't be read, and
 /// `world_knowledge` when no readable world save was given.
@@ -145,25 +184,35 @@ pub fn categories(
     let flags = |id: u32| known.get(&id).copied().unwrap_or(0);
     let cat = catalog();
 
-    // Items and recipes are grouped by name: variants of one item share it. The first icon wins.
+    // Items and recipes are grouped by name: variants of one item share it. The first variant
+    // gives the id, the first icon, biome and placement win, and a name is limited when all its
+    // variants are.
     let by_name = |kind: KnowledgeKind, category: Option<&str>, done: &dyn Fn(u32) -> bool| {
-        let mut named: BTreeMap<&str, (bool, &str)> = BTreeMap::new();
+        let mut named: BTreeMap<&str, Entry> = BTreeMap::new();
         for k in cat.knowledge.iter().filter(|k| k.kind == kind && category.is_none_or(|c| k.category == c)) {
-            let (d, icon) = named.entry(k.name.as_str()).or_insert((false, ""));
-            *d |= done(flags(k.id));
-            if icon.is_empty() {
-                *icon = k.icon.as_str();
+            let e = named.entry(k.name.as_str()).or_insert_with(|| Entry { limited: true, ..Entry::new(k.id, &k.name, "", "", false, "") });
+            e.done |= done(flags(k.id));
+            e.limited &= is_limited(&k.debug_name);
+            if e.icon.is_none() && !k.icon.is_empty() {
+                e.icon = Some(k.icon.clone());
+            }
+            if let Some(item) = cat.item(k.item_id) {
+                if e.biome.is_empty() {
+                    e.biome = item.biome.clone();
+                }
+                if e.pos.is_none() && kind == KnowledgeKind::Item {
+                    e.pos = item.places.first().copied();
+                }
             }
         }
-        named.into_iter().map(|(name, (done, icon))| Entry::new(name, "", "", done, icon)).collect::<Vec<_>>()
+        named.into_values().collect::<Vec<_>>()
     };
 
     for (id, category, title) in ITEM_CATEGORIES {
         let entries = by_name(KnowledgeKind::Item, Some(category), &|v| v & ITEM_PICKED_UP != 0);
-        let found = entries.iter().filter(|e| e.done).count() as u32;
-        let mut c = Category::counted(id, Group::Collections, title, Measure::Collected, found, entries.len() as u32);
-        c.note = ITEM_NOTE.into();
-        c.entries = entries;
+        let note = format!("{ITEM_NOTE}{}", limited_note(&entries));
+        let mut c = counted_entries(id, Group::Collections, title, Measure::Collected, entries);
+        c.note = note;
         out.push(c);
     }
 
@@ -175,7 +224,7 @@ pub fn categories(
             .rewards
             .iter()
             .filter(|r| r.kind == kind)
-            .map(|r| Entry::new(&r.name, &r.biome, "", flags(r.id) != 0, ""))
+            .map(|r| Entry { pos: r.pos, ..Entry::new(r.id, &r.name, &r.biome, "", flags(r.id) != 0, "") })
             .collect();
         let found = entries.iter().filter(|e| e.done).count() as u32;
         let mut c = Category::counted(id, Group::Progression, title, Measure::Completed, found, entries.len() as u32);
@@ -188,13 +237,13 @@ pub fn categories(
 
     let recipes = by_name(KnowledgeKind::Recipe, None, &|v| v & (RECIPE_SEEN | RECIPE_CRAFTED) != 0);
     let crafted = by_name(KnowledgeKind::Recipe, None, &|v| v & RECIPE_CRAFTED != 0).iter().filter(|e| e.done).count();
-    let seen = recipes.iter().filter(|e| e.done).count() as u32;
-    let mut c = Category::counted("recipes", Group::Progression, "Recipes", Measure::Discovered, seen, recipes.len() as u32);
-    c.note = format!(
+    let note = format!(
         "Recipes this character has seen or crafted ({crafted} crafted). The game derives recipe unlocks from discoveries \
-         and rescued survivors, so recipes you have unlocked but never opened may not be counted."
+         and rescued survivors, so recipes you have unlocked but never opened may not be counted.{}",
+        limited_note(&recipes)
     );
-    c.entries = recipes;
+    let mut c = counted_entries("recipes", Group::Progression, "Recipes", Measure::Discovered, recipes);
+    c.note = note;
     out.push(c);
 
     out.extend(marker_categories(Some(known), world_knowledge));
@@ -203,7 +252,7 @@ pub fn categories(
 }
 
 /// Whether a marker's flag is set, or None when the save that holds it wasn't readable.
-fn marker_done(m: &Marker, knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashMap<u32, u32>>) -> Option<bool> {
+pub(crate) fn marker_done(m: &Marker, knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashMap<u32, u32>>) -> Option<bool> {
     let set = |flags: Option<&HashMap<u32, u32>>| flags.map(|f| f.get(&m.id).is_some_and(|&v| m.is_set(v)));
     match m.scope {
         Scope::Character => set(knowledge),
@@ -274,7 +323,7 @@ fn marker_categories(knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashM
         let mut entries: Vec<Entry> = markers
             .iter()
             .zip(&readable)
-            .map(|(m, done)| Entry::new(&m.name, &m.biome, &m.group, done.unwrap_or(false), &m.icon))
+            .map(|(m, done)| Entry { pos: m.pos, ..Entry::new(m.id, &m.name, &m.biome, &m.group, done.unwrap_or(false), &m.icon) })
             .collect();
         if kind == MarkerKind::Quest {
             entries = merged_by_name(entries);
@@ -300,7 +349,10 @@ fn merged_by_name(entries: Vec<Entry>) -> Vec<Entry> {
     let mut index: HashMap<String, usize> = HashMap::new();
     for e in entries {
         match index.get(&e.name) {
-            Some(&i) => out[i].done |= e.done,
+            Some(&i) => {
+                out[i].done |= e.done;
+                out[i].pos = out[i].pos.or(e.pos);
+            }
             None => {
                 index.insert(e.name.clone(), out.len());
                 out.push(e);
@@ -351,15 +403,20 @@ pub struct Biome {
     /// The average of the parts' percentages, so large lists like lore don't outweigh the rest.
     /// Parts without a total here, or whose save wasn't readable, are left out.
     pub percent: Option<f64>,
+    /// Percentage of the biome's map area the character has uncovered; not part of `percent`.
+    pub revealed: Option<f64>,
 }
 
-/// Per-biome progress. Empty when the character's knowledge couldn't be read.
-pub fn biomes(knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashMap<u32, u32>>) -> Vec<Biome> {
+/// Per-biome progress. Empty when the character's knowledge couldn't be read. `fog` is the
+/// fog-of-war grid (see [`crate::character::fog_cells`]).
+pub fn biomes(knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashMap<u32, u32>>, fog: Option<&[u8]>) -> Vec<Biome> {
     let Some(known) = knowledge else { return Vec::new() };
     let cat = catalog();
+    let revealed = fog.and_then(crate::map::revealed_by_biome);
     BIOMES
         .iter()
-        .map(|&name| {
+        .enumerate()
+        .map(|(index, &name)| {
             let rewards = |kind, id, title| {
                 let done = cat
                     .rewards
@@ -398,6 +455,7 @@ pub fn biomes(knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashMap<u32,
             Biome {
                 name,
                 percent: (!percents.is_empty()).then(|| percents.iter().sum::<f64>() / percents.len() as f64),
+                revealed: revealed.map(|r| r[index] * 100.0),
                 parts,
             }
         })
@@ -410,7 +468,8 @@ fn map_category(fog: Option<f64>) -> Category {
             measure: Measure::Discovered,
             percent: Some(f * 100.0),
             note: "Share of the map grid this character has uncovered. The grid includes areas outside the playable \
-                   world, so this can't reach 100% and doesn't count toward overall progress."
+                   world, so this can't reach 100% and doesn't count toward overall progress. Each biome card shows \
+                   how much of that biome is uncovered."
                 .into(),
             ..Category::unknown("map", Group::Exploration, "Map revealed", "")
         },
@@ -469,6 +528,31 @@ mod tests {
     }
 
     #[test]
+    fn limited_items_count_only_once_found() {
+        assert!(is_limited("Vanity_TwitchDrop_T2_faedeer_Boots") && is_limited("Armor_Tint_TEST"));
+        assert!(!is_limited("Armor_T3_Ranger_FogProtection_Chest") && !is_limited("Craft_Weapon_T5_1H_Lore_Wand"));
+
+        let cat = catalog();
+        let limited: Vec<&str> = cat
+            .knowledge
+            .iter()
+            .filter(|k| k.kind == KnowledgeKind::Item && k.category == "Equipment" && is_limited(&k.debug_name))
+            .filter(|k| cat.knowledge.iter().filter(|o| o.kind == KnowledgeKind::Item && o.name == k.name).all(|o| is_limited(&o.debug_name)))
+            .map(|k| k.name.as_str())
+            .collect();
+        let found = cat.knowledge.iter().find(|k| k.name == limited[0]).unwrap();
+        let without = find(&categories(Some(&HashMap::new()), None, None), "equipment").clone();
+        let with = find(&categories(Some(&HashMap::from([(found.id, ITEM_PICKED_UP)])), None, None), "equipment").clone();
+
+        let entries = without.entries.len() as u32;
+        let names: std::collections::HashSet<&str> = limited.iter().copied().collect();
+        assert_eq!(without.total, Some(entries - names.len() as u32));
+        assert_eq!((with.found, with.total), (Some(1), Some(entries - names.len() as u32 + 1)));
+        assert!(without.entries.iter().any(|e| e.limited && e.name == found.name));
+        assert!(without.note.contains("Twitch-drop"));
+    }
+
+    #[test]
     fn unreadable_knowledge_is_unknown_not_zero() {
         let cs = categories(None, None, None);
         assert!(cs.iter().all(|c| c.measure == Measure::Unknown));
@@ -522,7 +606,7 @@ mod tests {
 
         // Region quests count toward their biome, once per name; survivor and Flame quests don't.
         let quests_in = |b: &Biome| b.parts.iter().find(|p| p.id == "quests").unwrap().total;
-        let in_biomes: u32 = biomes(Some(&known), None).iter().map(quests_in).sum();
+        let in_biomes: u32 = biomes(Some(&known), None, None).iter().map(quests_in).sum();
         let with_biome = q.entries.iter().filter(|e| !e.biome.is_empty()).count() as u32;
         assert!(in_biomes > 0);
         assert_eq!(in_biomes, with_biome);
@@ -537,7 +621,7 @@ mod tests {
         // Collectibles need their bit: 4 (inspected) isn't 1 (picked up).
         let known = HashMap::from([(root.id, 1), (shrine.id, 1), (collectible.id, collectible.bit.map_or(1, |_| 4))]);
 
-        let bs = biomes(Some(&known), None);
+        let bs = biomes(Some(&known), None, None);
         assert_eq!(bs.iter().map(|b| b.name).collect::<Vec<_>>(), BIOMES);
         let part = |b: &Biome, id: &str| b.parts.iter().find(|p| p.id == id).unwrap().clone();
         let springlands = &bs[0];
@@ -561,6 +645,20 @@ mod tests {
         let cradle = bs.iter().find(|b| b.name == "Cinder's Cradle").unwrap();
         assert!(part(cradle, "roots").total > 0);
         assert_eq!(part(cradle, "shrines").total, 0);
-        assert!(biomes(None, None).is_empty());
+        assert!(biomes(None, None, None).is_empty());
+        assert!(bs.iter().all(|b| b.revealed.is_none()));
+        let n = cat.map.size;
+        let revealed = biomes(Some(&known), None, Some(&vec![255; n * n]));
+        assert!(revealed.iter().all(|b| b.revealed == Some(100.0)));
+
+        // Items and recipes take the biome of where the item is placed or its journal set.
+        let named = cat
+            .knowledge
+            .iter()
+            .find(|k| k.kind == KnowledgeKind::Item && cat.item(k.item_id).is_some_and(|i| i.biome == "Springlands"))
+            .unwrap();
+        assert!(cs.iter().flat_map(|c| &c.entries).any(|e| e.name == named.name && !e.biome.is_empty()));
+        let ids: std::collections::HashSet<u32> = shrines.entries.iter().map(|e| e.id).collect();
+        assert_eq!(ids.len(), shrines.entries.len());
     }
 }

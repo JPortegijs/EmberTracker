@@ -2,7 +2,8 @@
 //! so they match the game version the player has. Run [`refresh`] when [`needs_refresh`] says so.
 //!
 //! Layout of the data folder:
-//! - `versions/<name>/catalog.json` and `versions/<name>/icons/<key>.png`: extracted data.
+//! - `versions/<name>/catalog.json`, `versions/<name>/icons/<key>.png` and
+//!   `versions/<name>/map/height.bin` (see [`Stored::terrain`]): extracted data.
 //! - `current`: the name of the version in use. Folders are never renamed, because Windows refuses
 //!   while a virus scanner or file watcher has a file in them open.
 //! - `tools/`: the downloaded EML tools. `work/`: scratch space during a refresh.
@@ -39,6 +40,16 @@ pub enum Step {
 pub struct Stored {
     pub catalog: Catalog,
     pub icons: PathBuf,
+    /// The in-game map's height map: one little-endian u16 per biome map cell, row by row from
+    /// the north. None when the export didn't find it.
+    pub terrain: Option<PathBuf>,
+}
+
+const TERRAIN_FILE: [&str; 2] = ["map", "height.bin"];
+
+fn terrain_file(dir: &Path) -> Option<PathBuf> {
+    let path = dir.join(TERRAIN_FILE[0]).join(TERRAIN_FILE[1]);
+    path.is_file().then_some(path)
 }
 
 /// The folder of the version in use.
@@ -52,7 +63,7 @@ fn current_dir(data_dir: &Path) -> Option<PathBuf> {
 pub fn stored(data_dir: &Path) -> Option<Stored> {
     let dir = current_dir(data_dir)?;
     let catalog = catalog::parse(&fs::read_to_string(dir.join("catalog.json")).ok()?).ok()?;
-    Some(Stored { catalog, icons: dir.join("icons") })
+    Some(Stored { catalog, icons: dir.join("icons"), terrain: terrain_file(&dir) })
 }
 
 /// Whether the stored data is missing or was built from another game version.
@@ -149,12 +160,20 @@ pub fn refresh(game: &GameInstall, data_dir: &Path, progress: &dyn Fn(Step)) -> 
         for (key, path) in icons.iter().filter(|(k, _)| used.contains(k)) {
             fs::copy(path, icons_dir.join(format!("{key}.png"))).map_err(io_err("copy", path))?;
         }
+        // The map still works without terrain, so a missing or odd height map isn't an error.
+        let height = export.join(TERRAIN_FILE[0]).join(TERRAIN_FILE[1]);
+        let cells = catalog.map.size * catalog.map.size;
+        if fs::metadata(&height).is_ok_and(|m| cells > 0 && m.len() == cells as u64 * 2) {
+            let map_dir = dir.join(TERRAIN_FILE[0]);
+            fs::create_dir_all(&map_dir).map_err(io_err("create", &map_dir))?;
+            fs::copy(&height, map_dir.join(TERRAIN_FILE[1])).map_err(io_err("copy", &height))?;
+        }
         let catalog_path = dir.join("catalog.json");
         fs::write(&catalog_path, &build.json).map_err(io_err("write", &catalog_path))?;
         let pointer = data_dir.join("current");
         fs::write(&pointer, &name).map_err(io_err("write", &pointer))?;
         remove_old_versions(&versions, &name);
-        Ok(Refreshed { stored: Stored { catalog, icons: icons_dir }, build })
+        Ok(Refreshed { stored: Stored { catalog, icons: icons_dir, terrain: terrain_file(&dir) }, build })
     })();
     let _ = fs::remove_dir_all(&work);
     result

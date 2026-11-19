@@ -3,6 +3,7 @@
 //! Built from the game files by the `ember-gamedata` crate. A copy is embedded as a fallback; the
 //! app installs a freshly extracted one with [`install`] when the player's game version differs.
 
+use std::collections::HashMap;
 use std::sync::{Arc, OnceLock, RwLock};
 
 use serde::Deserialize;
@@ -34,12 +35,17 @@ pub enum RewardKind {
     Root,
 }
 
+/// A position in whole metres: `[x, z]`, with x growing eastwards and z northwards.
+pub type Pos = [i32; 2];
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct Reward {
     pub id: u32,
     pub kind: RewardKind,
     pub biome: String,
     pub name: String,
+    #[serde(default)]
+    pub pos: Option<Pos>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -88,6 +94,72 @@ pub struct Marker {
     /// Icon file name for collectibles; empty for other markers.
     #[serde(default)]
     pub icon: String,
+    #[serde(default)]
+    pub pos: Option<Pos>,
+    /// A lore entry's or obelisk's text, a quest's description or a collectible's hint.
+    #[serde(default)]
+    pub text: String,
+    /// A quest's steps.
+    #[serde(default)]
+    pub steps: Vec<String>,
+    /// Who gives a quest, the station a survivor brings, or a lore entry's collection.
+    #[serde(default)]
+    pub source: String,
+    /// A quest's recommended level.
+    #[serde(default)]
+    pub level: u32,
+    /// The item behind a collectible.
+    #[serde(default)]
+    pub item: u32,
+}
+
+/// What the game says about an item.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct ItemDetail {
+    pub id: u32,
+    /// Empty when the rarity is rolled on loot.
+    pub rarity: String,
+    pub description: String,
+    pub lore: String,
+    /// The game's "where to get it" text.
+    pub hint: String,
+    pub level: u32,
+    /// Where the item is placed in the world, or the biome of its journal set; may be empty.
+    pub biome: String,
+    /// Where copies of the item are placed in the world.
+    pub places: Vec<Pos>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct RecipeDetail {
+    /// The recipe's knowledge id.
+    pub id: u32,
+    /// The crafting station a survivor brings; empty for other stations.
+    #[serde(default)]
+    pub station: String,
+    /// (item id, count)
+    pub inputs: Vec<(u32, u32)>,
+    pub count: u32,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Skill {
+    pub id: u32,
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    pub max: u32,
+}
+
+/// The biome grid, row by row as (biome number, run length) pairs. Biome numbers are 1-based in
+/// the order of [`crate::progress::BIOMES`]; 0 is outside every biome.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct MapRuns {
+    pub size: usize,
+    /// Metres per cell.
+    pub scale: f64,
+    pub runs: Vec<u32>,
 }
 
 impl Marker {
@@ -114,6 +186,63 @@ pub struct Catalog {
     pub knowledge: Vec<KnowledgeEntry>,
     pub rewards: Vec<Reward>,
     pub markers: Vec<Marker>,
+    #[serde(default)]
+    pub items: Vec<ItemDetail>,
+    #[serde(default)]
+    pub recipes: Vec<RecipeDetail>,
+    #[serde(default)]
+    pub skills: Vec<Skill>,
+    #[serde(default)]
+    pub map: MapRuns,
+    #[serde(skip)]
+    index: OnceLock<Index>,
+}
+
+#[derive(Debug, Default)]
+struct Index {
+    items: HashMap<u32, usize>,
+    recipes: HashMap<u32, usize>,
+    skills: HashMap<u32, usize>,
+    grid: Vec<u8>,
+}
+
+impl Catalog {
+    fn index(&self) -> &Index {
+        self.index.get_or_init(|| {
+            let positions = |ids: Vec<u32>| ids.into_iter().enumerate().map(|(i, id)| (id, i)).collect();
+            let mut grid = Vec::with_capacity(self.map.size * self.map.size);
+            for pair in self.map.runs.chunks_exact(2) {
+                grid.extend(std::iter::repeat_n(pair[0] as u8, pair[1] as usize));
+            }
+            if grid.len() != self.map.size * self.map.size {
+                grid.clear();
+            }
+            Index {
+                items: positions(self.items.iter().map(|i| i.id).collect()),
+                recipes: positions(self.recipes.iter().map(|r| r.id).collect()),
+                skills: positions(self.skills.iter().map(|s| s.id).collect()),
+                grid,
+            }
+        })
+    }
+
+    pub fn item(&self, item_id: u32) -> Option<&ItemDetail> {
+        self.index().items.get(&item_id).map(|&i| &self.items[i])
+    }
+
+    pub fn recipe(&self, knowledge_id: u32) -> Option<&RecipeDetail> {
+        self.index().recipes.get(&knowledge_id).map(|&i| &self.recipes[i])
+    }
+
+    pub fn skill(&self, id: u32) -> Option<&Skill> {
+        self.index().skills.get(&id).map(|&i| &self.skills[i])
+    }
+
+    /// The biome grid, `map.size` cells square, with row r covering z from `r * scale`: row 0 is
+    /// in the south. Empty when the catalogue has none.
+    pub fn biome_grid(&self) -> &[u8] {
+        &self.index().grid
+    }
 }
 
 fn entries<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<KnowledgeEntry>, D::Error> {
@@ -132,9 +261,9 @@ fn entries<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<KnowledgeEntry>
         .collect())
 }
 
-/// The catalogue layout this crate reads. Bump it when the JSON changes, so stored catalogues
-/// written by an older app version are rebuilt instead of misread.
-pub const FORMAT: u32 = 2;
+/// The catalogue layout this crate reads. Bump it when the JSON or the way it's built changes, so
+/// stored catalogues written by an older app version are rebuilt instead of misread.
+pub const FORMAT: u32 = 5;
 
 fn current() -> &'static RwLock<Arc<Catalog>> {
     static CATALOG: OnceLock<RwLock<Arc<Catalog>>> = OnceLock::new();

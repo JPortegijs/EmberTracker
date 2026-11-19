@@ -75,6 +75,19 @@ struct ItemInfo {
     category: String,
     debug_name: String,
     object_id: Option<String>,
+    #[serde(default)]
+    generate_rarity: bool,
+    rarity: Option<String>,
+    description: Option<String>,
+    lore: Option<String>,
+    acquisition_hint: Option<String>,
+    item_level_range: Option<LevelRange>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LevelRange {
+    min_level: u32,
 }
 
 #[derive(Deserialize)]
@@ -128,6 +141,8 @@ pub struct Resources {
     templates: HashMap<String, Template>,
     biome_map: Option<BiomeMap>,
     quest_entities: Option<Vec<Value>>,
+    quest_items: Option<Vec<Value>>,
+    skill_tree: Option<Value>,
     item_knowledge: Option<Value>,
     recipes: Option<Value>,
     game_knowledge: Option<Value>,
@@ -171,6 +186,7 @@ impl Resources {
                 let mut scene: Value = parse(ty, line)?;
                 if scene["$guid"] == MAIN_SCENE {
                     self.quest_entities = scene["questEntities"].as_array_mut().map(std::mem::take);
+                    self.quest_items = scene["questItems"].as_array_mut().map(std::mem::take);
                 }
             }
             "keen::ItemKnowledgeResource" => first(&mut self.item_knowledge)?,
@@ -178,6 +194,7 @@ impl Resources {
             "keen::GameKnowledgeResource" => first(&mut self.game_knowledge)?,
             "keen::NpcCollection" => first(&mut self.npcs)?,
             "keen::JournalRegistryResource" => first(&mut self.journal)?,
+            "keen::SkillTreeResource" => first(&mut self.skill_tree)?,
             _ => {}
         }
         Ok(())
@@ -245,12 +262,20 @@ fn list<'a>(v: &'a Value, path: &[&str]) -> &'a [Value] {
 
 // ---- Output ---------------------------------------------------------------------------------
 
+/// A position in whole metres; `[x, z]`, with x growing eastwards and z northwards.
+type Pos = [i32; 2];
+
+fn pos(x: f64, z: f64) -> Pos {
+    [x.round() as i32, z.round() as i32]
+}
+
 #[derive(Serialize)]
 struct RewardOut {
     id: u32,
     kind: &'static str,
     biome: String,
     name: String,
+    pos: Pos,
 }
 
 #[derive(Serialize)]
@@ -266,6 +291,68 @@ struct MarkerOut {
     bit: Option<u32>,
     #[serde(skip_serializing_if = "String::is_empty")]
     icon: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pos: Option<Pos>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    text: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    steps: Vec<String>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    source: String,
+    #[serde(skip_serializing_if = "is_zero")]
+    level: u32,
+    #[serde(skip_serializing_if = "is_zero")]
+    item: u32,
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
+
+#[derive(Serialize)]
+struct ItemOut {
+    id: u32,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    rarity: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    description: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    lore: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    hint: String,
+    #[serde(skip_serializing_if = "is_zero")]
+    level: u32,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    biome: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    places: Vec<Pos>,
+}
+
+#[derive(Serialize)]
+struct RecipeOut {
+    id: u32,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    station: String,
+    inputs: Vec<(u32, u32)>,
+    count: u32,
+}
+
+#[derive(Serialize)]
+struct SkillOut {
+    id: u32,
+    name: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    description: String,
+    max: u32,
+}
+
+/// The biome grid as runs over its rows: biome number (1-based in exploration order, 0 for
+/// none) and run length, repeated.
+#[derive(Serialize)]
+struct MapOut {
+    size: usize,
+    scale: f64,
+    runs: Vec<u32>,
 }
 
 type KnowledgeRow = (u32, &'static str, u32, String, String, String, String);
@@ -280,6 +367,10 @@ struct CatalogOut {
     knowledge: Vec<KnowledgeRow>,
     rewards: Vec<RewardOut>,
     markers: Vec<MarkerOut>,
+    items: Vec<ItemOut>,
+    recipes: Vec<RecipeOut>,
+    skills: Vec<SkillOut>,
+    map: MapOut,
 }
 
 /// The finished catalogue.
@@ -304,7 +395,7 @@ struct Entity {
     flags: Vec<u32>,
 }
 
-/// A place before it's numbered: unnamed places get "<label> <n>" per biome.
+/// A place before it's named: unnamed places get "<label> near <landmark>".
 struct Place {
     id: u32,
     biome: String,
@@ -313,8 +404,27 @@ struct Place {
     z: f64,
 }
 
-/// Numbers places within a biome from north to south, then west to east.
-fn numbered(mut places: Vec<Place>, label: &str) -> Vec<(u32, String, String)> {
+/// A map location whose name no other location shares, so it can tell other places apart.
+struct Landmark {
+    name: String,
+    biome: String,
+    x: f64,
+    z: f64,
+}
+
+/// The closest landmark in the same biome.
+fn nearest<'a>(landmarks: &'a [Landmark], biome: &str, x: f64, z: f64) -> Option<&'a str> {
+    let distance = |l: &Landmark| (l.x - x).powi(2) + (l.z - z).powi(2);
+    landmarks
+        .iter()
+        .filter(|l| l.biome == biome)
+        .min_by(|a, b| distance(a).total_cmp(&distance(b)))
+        .map(|l| l.name.as_str())
+}
+
+/// Names places after their nearest landmark, in order within a biome from south to north, then
+/// west to east. Places in a biome without landmarks are numbered instead.
+fn named(mut places: Vec<Place>, label: &str, landmarks: &[Landmark]) -> Vec<Named> {
     places.sort_by(|a, b| {
         biome_rank(&a.biome)
             .cmp(&biome_rank(&b.biome))
@@ -322,15 +432,48 @@ fn numbered(mut places: Vec<Place>, label: &str) -> Vec<(u32, String, String)> {
             .then(a.x.total_cmp(&b.x))
     });
     let mut counters: HashMap<String, usize> = HashMap::new();
+    let places = places
+        .into_iter()
+        .map(|p| {
+            let name = p.name.unwrap_or_else(|| match nearest(landmarks, &p.biome, p.x, p.z) {
+                Some(landmark) => format!("{label} near {landmark}"),
+                None => {
+                    let n = counters.entry(p.biome.clone()).or_default();
+                    *n += 1;
+                    format!("{label} {n}")
+                }
+            });
+            Named { id: p.id, biome: p.biome, name, pos: pos(p.x, p.z) }
+        })
+        .collect();
+    disambiguated(places)
+}
+
+/// A place with its final name.
+struct Named {
+    id: u32,
+    biome: String,
+    name: String,
+    pos: Pos,
+}
+
+/// Adds " (1)", " (2)", … to names that repeat within a biome, in the order given.
+fn disambiguated(places: Vec<Named>) -> Vec<Named> {
+    let mut totals: HashMap<(String, String), usize> = HashMap::new();
+    for p in &places {
+        *totals.entry((p.biome.clone(), p.name.clone())).or_default() += 1;
+    }
+    let mut seen: HashMap<(String, String), usize> = HashMap::new();
     places
         .into_iter()
         .map(|p| {
-            let name = p.name.unwrap_or_else(|| {
-                let n = counters.entry(p.biome.clone()).or_default();
-                *n += 1;
-                format!("{label} {n}")
-            });
-            (p.id, p.biome, name)
+            let key = (p.biome.clone(), p.name.clone());
+            if totals[&key] == 1 {
+                return p;
+            }
+            let n = seen.entry(key).or_default();
+            *n += 1;
+            Named { name: format!("{} ({n})", p.name), ..p }
         })
         .collect()
 }
@@ -342,12 +485,72 @@ struct Candidate {
     group: String,
     bit: Option<u32>,
     icon: String,
+    pos: Option<Pos>,
+    text: String,
+    steps: Vec<String>,
+    source: String,
+    level: u32,
+    item: u32,
 }
 
 impl Candidate {
     fn new(id: u32, biome: impl Into<String>, name: impl Into<String>) -> Self {
-        Candidate { id, biome: biome.into(), name: name.into(), group: String::new(), bit: None, icon: String::new() }
+        Candidate {
+            id,
+            biome: biome.into(),
+            name: name.into(),
+            group: String::new(),
+            bit: None,
+            icon: String::new(),
+            pos: None,
+            text: String::new(),
+            steps: Vec::new(),
+            source: String::new(),
+            level: 0,
+            item: 0,
+        }
     }
+
+    fn at(self, pos: Option<Pos>) -> Self {
+        Candidate { pos, ..self }
+    }
+}
+
+impl From<Named> for Candidate {
+    fn from(p: Named) -> Self {
+        Candidate::new(p.id, p.biome, p.name).at(Some(p.pos))
+    }
+}
+
+/// "CryptKeeper" -> "Crypt Keeper"; region quest sources become their biome.
+fn source_name(source: &str) -> String {
+    let lower = source.to_lowercase();
+    if let Some((_, biome)) = TEMPLATE_BIOMES.iter().find(|(k, _)| lower.contains(k)) {
+        return biome.to_string();
+    }
+    if source == "None" {
+        return String::new();
+    }
+    let mut out = String::new();
+    for (i, c) in source.char_indices() {
+        if i > 0 && c.is_uppercase() {
+            out.push(' ');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// Encodes a grid row by row as (value, run length) pairs.
+fn runs(cells: impl Iterator<Item = u32>) -> Vec<u32> {
+    let mut out: Vec<u32> = Vec::new();
+    for v in cells {
+        match out.len() {
+            n if n >= 2 && out[n - 2] == v => out[n - 1] += 1,
+            _ => out.extend([v, 1]),
+        }
+    }
+    out
 }
 
 fn missing(what: &str) -> String {
@@ -372,6 +575,7 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
         category: &'a str,
         debug: &'a str,
         object_id: Option<&'a str>,
+        info: &'a ItemInfo,
     }
     let items: HashMap<u32, Item> = res
         .items
@@ -382,6 +586,7 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
                 category: &i.category,
                 debug: &i.debug_name,
                 object_id: i.object_id.as_deref(),
+                info: i,
             };
             (i.item_id.value, item)
         })
@@ -402,11 +607,37 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
     for (k, v) in keys.iter().zip(values) {
         add_knowledge(num(k, &["value"]), "i", num(v, &["itemId", "value"]), &mut icon_for);
     }
-    for r in list(res.recipes.as_ref().ok_or_else(|| missing("recipes"))?, &["recipes"]) {
+    let recipe_list = list(res.recipes.as_ref().ok_or_else(|| missing("recipes"))?, &["recipes"]);
+    for r in recipe_list {
         let output = list(r, &["output"]).first().map_or(0, |o| num(o, &["item", "value"]));
         add_knowledge(num(r, &["recipeId", "value"]), "r", output, &mut icon_for);
     }
     knowledge.sort_by_key(|k| k.0);
+
+    // Survivors bring a crafting station; recipes name the station they're made at.
+    let npc_list = list(res.npcs.as_ref().ok_or_else(|| missing("survivors"))?, &["npcs"]);
+    let stations: HashMap<u64, String> = npc_list
+        .iter()
+        .filter_map(|n| Some((num(n, &["workshopId", "value"]), texts.by_id(num(n, &["workshopLabel", "value"]))?)))
+        .filter(|(id, _)| *id != 0)
+        .collect();
+    let recipe_ids: HashSet<u32> = knowledge.iter().filter(|k| k.1 == "r").map(|k| k.0).collect();
+    let mut recipes: Vec<RecipeOut> = recipe_list
+        .iter()
+        .filter(|r| recipe_ids.contains(&(num(r, &["recipeId", "value"]) as u32)))
+        .map(|r| RecipeOut {
+            id: num(r, &["recipeId", "value"]) as u32,
+            station: stations.get(&num(r, &["workshopId", "value"])).cloned().unwrap_or_default(),
+            inputs: list(r, &["input"])
+                .iter()
+                .map(|i| (num(i, &["itemStack", "item", "value"]) as u32, num(i, &["itemStack", "count"]) as u32))
+                .filter(|(item, count)| *item != 0 && *count > 0)
+                .collect(),
+            count: list(r, &["output"]).first().map_or(1, |o| num(o, &["count"]) as u32),
+        })
+        .collect();
+    recipes.sort_by_key(|r| r.id);
+    recipes.dedup_by_key(|r| r.id);
 
     // Placed objects.
     let gk = res.game_knowledge.as_ref().ok_or_else(|| missing("knowledge flags"))?;
@@ -475,6 +706,42 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
             .collect()
     };
 
+    // Named map locations, set when a player comes in range. Shrines, sanctums and obelisks have
+    // their own kinds, and Shroud Root and Elixir Well labels duplicate the roots and wells.
+    // Locations that share a name, such as cave passages, are told apart by the nearest
+    // landmark: a location whose name is unique.
+    let map_label = Regex::new(r"(?i)^8kMapLabel_").unwrap();
+    let not_a_location = Regex::new(r"(?i)FlameShrine|FlameTemple|ancient_obelisk|FogWellPlant|ElixirWell|noUI|placeholder").unwrap();
+    let labelled: Vec<(&Entity, &str)> = entities
+        .iter()
+        .filter(|e| map_label.is_match(&e.template) && !e.flags.is_empty() && !not_a_location.is_match(&e.template))
+        .filter_map(|e| Some((e, e.label.as_deref()?)))
+        .collect();
+    let mut uses: HashMap<&str, usize> = HashMap::new();
+    for (_, name) in &labelled {
+        *uses.entry(name).or_default() += 1;
+    }
+    let landmarks: Vec<Landmark> = labelled
+        .iter()
+        .filter(|(_, name)| uses[name] == 1)
+        .map(|(e, name)| Landmark { name: name.to_string(), biome: e.biome.clone(), x: e.x, z: e.z })
+        .collect();
+    let locations: Vec<Candidate> = disambiguated(
+        labelled
+            .iter()
+            .map(|(e, name)| {
+                let name = match nearest(&landmarks, &e.biome, e.x, e.z) {
+                    Some(landmark) if uses[name] > 1 => format!("{name} near {landmark}"),
+                    _ => name.to_string(),
+                };
+                Named { id: e.flags[0], biome: e.biome.clone(), name, pos: pos(e.x, e.z) }
+            })
+            .collect(),
+    )
+    .into_iter()
+    .map(Candidate::from)
+    .collect();
+
     // Wells and roots are the same plant object; the skill point amount tells them apart.
     let tutorial = Regex::new(r"(?i)nonmodalhint").unwrap();
     let (mut wells, mut roots) = (Vec::new(), Vec::new());
@@ -486,10 +753,11 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
         let place = Place { id, biome: e.biome.clone(), name, x: e.x, z: e.z };
         if well { wells.push(place) } else { roots.push(place) }
     }
-    let mut rewards: Vec<RewardOut> = numbered(wells, "Elixir Well")
+    let reward = |kind: &'static str| move |p: Named| RewardOut { id: p.id, kind, biome: p.biome, name: p.name, pos: p.pos };
+    let mut rewards: Vec<RewardOut> = named(wells, "Elixir Well", &landmarks)
         .into_iter()
-        .map(|(id, biome, name)| RewardOut { id, kind: "well", biome, name })
-        .chain(numbered(roots, "Shroud Root").into_iter().map(|(id, biome, name)| RewardOut { id, kind: "root", biome, name }))
+        .map(reward("well"))
+        .chain(named(roots, "Shroud Root", &landmarks).into_iter().map(reward("root")))
         .collect();
     rewards.sort_by_key(|r| r.id);
 
@@ -504,17 +772,20 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
         .map(|e| {
             let top = e.flags.iter().copied().filter(|id| character_flags.contains(id) && !world_flags.contains(id) && !label_flags.contains(id)).last();
             let name = SPIRE_NAMES.iter().find(|(k, _)| e.template.contains(k)).map_or("Ancient Spire".into(), |(_, n)| format!("Ancient Spire ({n})"));
-            Candidate::new(top.or(e.flags.first().copied()).unwrap_or(0), e.biome.clone(), name)
+            Candidate::new(top.or(e.flags.first().copied()).unwrap_or(0), e.biome.clone(), name).at(Some(pos(e.x, e.z)))
         })
         .collect();
+    let pos_of_flag = |id: u32| entity_by_flag.get(&id).map(|e| pos(e.x, e.z));
 
-    let survivors: Vec<Candidate> = list(res.npcs.as_ref().ok_or_else(|| missing("survivors"))?, &["npcs"])
+    let survivors: Vec<Candidate> = npc_list
         .iter()
         .filter(|n| text(n, &["unlockRequirement", "type"]) == "SimpleBool")
         .filter_map(|n| {
             let name = texts.by_id(num(n, &["name", "value"]))?;
             let id = num(n, &["unlockRequirement", "knowledgeOrQueryId", "value"]) as u32;
-            Some(Candidate::new(id, biome_of_flag(id).unwrap_or_else(|| OTHER.into()), name))
+            let station = stations.get(&num(n, &["workshopId", "value"])).cloned().unwrap_or_default();
+            let c = Candidate::new(id, biome_of_flag(id).unwrap_or_else(|| OTHER.into()), name).at(pos_of_flag(id));
+            Some(Candidate { source: station, ..c })
         })
         .collect();
 
@@ -535,7 +806,8 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
                 Some(t) if t != collection => format!("{collection}: {t}"),
                 _ => collection.clone(),
             };
-            lore.push(Candidate::new(id, biome, name));
+            let body = texts.by_id(num(entry, &["text", "value"])).unwrap_or_default();
+            lore.push(Candidate { text: body, source: collection.clone(), ..Candidate::new(id, biome, name).at(pos_of_flag(id)) });
         }
     }
 
@@ -553,24 +825,24 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
             let group = if main_quests.contains(&name) { "Main quests" } else { "Side quests" };
             let source = text(q, &["source"]).to_lowercase();
             let biome = TEMPLATE_BIOMES.iter().find(|(k, _)| source.contains(k)).map_or("", |(_, b)| b);
-            Some(Candidate { group: group.into(), ..Candidate::new(num(q, &["entryId", "value"]) as u32, biome, name) })
+            let steps_list = list(q, &["entries"]);
+            Some(Candidate {
+                group: group.into(),
+                steps: steps_list.iter().filter_map(|s| texts.by_id(num(s, &["name", "value"]))).collect(),
+                text: steps_list.first().and_then(|s| texts.by_id(num(s, &["text", "value"]))).unwrap_or_default(),
+                source: source_name(text(q, &["source"])),
+                level: steps_list.iter().map(|s| num(s, &["recommendedLevel"]) as u32).max().unwrap_or(0),
+                ..Candidate::new(num(q, &["entryId", "value"]) as u32, biome, name)
+            })
         })
         .collect();
 
-    // Named map locations, set when a player comes in range. Shrines, sanctums and obelisks have
-    // their own kinds, and Shroud Root labels duplicate the roots.
-    let map_label = Regex::new(r"(?i)^8kMapLabel_").unwrap();
-    let not_a_location = Regex::new(r"(?i)FlameShrine|FlameTemple|ancient_obelisk|FogWellPlant|noUI|placeholder").unwrap();
-    let locations: Vec<Candidate> = entities
-        .iter()
-        .filter(|e| map_label.is_match(&e.template) && !e.flags.is_empty() && !not_a_location.is_match(&e.template))
-        .filter_map(|e| Some(Candidate::new(e.flags[0], e.biome.clone(), e.label.clone()?)))
-        .collect();
 
     // The journal's item collections. Biome sets are named after their biome, and clothes
     // categories carry it in the category name.
     let clothes = Regex::new(r"^Clothes - (.+)$").unwrap();
     let mut collectibles = Vec::new();
+    let mut set_biomes: HashMap<u32, String> = HashMap::new();
     for category in list(journal, &["itemSetCategories"]) {
         let category_name = texts.by_id(num(category, &["categoryName", "value"])).unwrap_or_default();
         let clothes_biome = clothes.captures(&category_name).map(|c| c[1].to_string());
@@ -595,24 +867,39 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
                 if kind != "SimpleFlag" && kind != "SimpleBool" {
                     continue;
                 }
-                let item = items.get(&(num(entry, &["itemId", "value"]) as u32));
-                let hint = list(entry, &["hints"]).first().and_then(|h| texts.by_id(num(h, &["objective", "value"])));
+                let item_id = num(entry, &["itemId", "value"]) as u32;
+                let item = items.get(&item_id);
+                let first_hint = list(entry, &["hints"]).first();
+                let hint = first_hint.and_then(|h| texts.by_id(num(h, &["objective", "value"])));
                 let Some(name) = item.and_then(|i| i.name.clone()).or(hint) else { continue };
+                if item.is_some() && is_biome(&biome) {
+                    set_biomes.entry(item_id).or_insert_with(|| biome.clone());
+                }
                 collectibles.push(Candidate {
-                    id: num(query, &["knowledgeOrQueryId", "value"]) as u32,
-                    biome: biome.clone(),
-                    name,
                     group: group.clone(),
                     bit: (kind == "SimpleFlag").then(|| num(query, &["compareValue"]) as u32),
                     icon: icon_for(item.and_then(|i| i.object_id)),
+                    text: first_hint.and_then(|h| texts.by_id(num(h, &["hintDescription", "value"]))).unwrap_or_default(),
+                    item: if item.is_some() { item_id } else { 0 },
+                    ..Candidate::new(num(query, &["knowledgeOrQueryId", "value"]) as u32, biome.clone(), name)
                 });
             }
         }
     }
 
-    let places = |list: Vec<Place>, label: &str| -> Vec<Candidate> {
-        numbered(list, label).into_iter().map(|(id, biome, name)| Candidate::new(id, biome, name)).collect()
-    };
+    // Items placed in the world, such as keys and unique gear, with where they lie.
+    let mut placed_items: HashMap<u32, Vec<(String, Pos)>> = HashMap::new();
+    for q in res.quest_items.as_deref().unwrap_or_default() {
+        let (x, z) = (num_f(q, &["transform", "position", "x"]) / 2f64.powi(32), num_f(q, &["transform", "position", "z"]) / 2f64.powi(32));
+        placed_items.entry(num(q, &["itemId", "value"]) as u32).or_default().push((biome_at(x, z), pos(x, z)));
+    }
+    for c in &mut collectibles {
+        if let Some(places) = placed_items.get(&c.item) {
+            c.pos = places.first().map(|(_, p)| *p);
+        }
+    }
+
+    let places = |list: Vec<Place>, label: &str| -> Vec<Candidate> { named(list, label, &landmarks).into_iter().map(Candidate::from).collect() };
     let mut markers: Vec<MarkerOut> = Vec::new();
     let mut add_markers = |kind: &'static str, list: Vec<Candidate>, scope: Option<&'static str>| {
         let mut seen = HashSet::new();
@@ -629,6 +916,12 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
                 group: m.group,
                 bit: m.bit.filter(|&b| b != 0),
                 icon: m.icon,
+                pos: m.pos,
+                text: m.text,
+                steps: m.steps,
+                source: m.source,
+                level: m.level,
+                item: m.item,
             });
         }
     };
@@ -636,7 +929,17 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
     add_markers("shrine", places(placed(r"^8kMapLabel_general_FlameShrine"), "Flame Shrine"), None);
     add_markers("sanctum", places(placed(r"(?i)^8kMapLabel_[a-z]+_FlameTemple_"), "Flame Sanctum"), None);
     add_markers("spire", spires, None);
-    add_markers("obelisk", places(placed(r"^prop_ancient_obelisk_"), "Ancient Obelisk"), None);
+    // An obelisk sets the flag of the lore entry that holds its text, and takes that entry's title.
+    let lore_by_id: HashMap<u32, &Candidate> = lore.iter().map(|l| (l.id, l)).collect();
+    let obelisks = placed(r"^prop_ancient_obelisk_")
+        .into_iter()
+        .map(|p| Place { name: lore_by_id.get(&p.id).map(|l| l.name.clone()), ..p })
+        .collect();
+    let obelisks = places(obelisks, "Ancient Obelisk")
+        .into_iter()
+        .map(|c| Candidate { text: lore_by_id.get(&c.id).map(|l| l.text.clone()).unwrap_or_default(), ..c })
+        .collect();
+    add_markers("obelisk", obelisks, None);
     add_markers("lore", lore, None);
     add_markers("location", locations, None);
     add_markers("collectible", collectibles, None);
@@ -648,6 +951,53 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
     }
     let ids = knowledge.iter().map(|k| k.0).chain(rewards.iter().map(|r| r.id)).chain(markers.iter().map(|m| m.id)).collect();
 
+    // Details of every item the catalogue refers to. An item's biome is where it's placed in the
+    // world, when that's one biome, or else the biome of the journal set that holds it.
+    let mut item_ids: Vec<u32> = knowledge.iter().map(|k| k.2).chain(markers.iter().map(|m| m.item)).filter(|&id| id != 0).collect();
+    item_ids.sort_unstable();
+    item_ids.dedup();
+    let item_out: Vec<ItemOut> = item_ids
+        .into_iter()
+        .filter_map(|id| {
+            let info = items.get(&id)?.info;
+            let text = |guid: &Option<String>| guid.as_deref().and_then(|g| texts.by_guid(g)).unwrap_or_default();
+            let placed = placed_items.get(&id).map_or(&[][..], Vec::as_slice);
+            let placed_biomes: HashSet<&str> = placed.iter().map(|(b, _)| b.as_str()).filter(|b| is_biome(b)).collect();
+            let biome = match placed_biomes.len() {
+                1 => placed_biomes.into_iter().next().unwrap_or_default().to_string(),
+                _ => set_biomes.get(&id).cloned().unwrap_or_default(),
+            };
+            Some(ItemOut {
+                id,
+                rarity: if info.generate_rarity { String::new() } else { info.rarity.clone().unwrap_or_default() },
+                description: text(&info.description),
+                lore: text(&info.lore),
+                hint: text(&info.acquisition_hint),
+                level: info.item_level_range.as_ref().map_or(0, |l| l.min_level),
+                biome,
+                places: placed.iter().map(|(_, p)| *p).take(12).collect(),
+            })
+        })
+        .collect();
+
+    let skills: Vec<SkillOut> = list(res.skill_tree.as_ref().ok_or_else(|| missing("skill tree"))?, &["nodes"])
+        .iter()
+        .filter_map(|n| {
+            Some(SkillOut {
+                id: num(n, &["id", "value"]) as u32,
+                name: texts.by_id(num(n, &["name", "value"]))?,
+                description: texts.by_id(num(n, &["description", "value"])).unwrap_or_default(),
+                max: num(n, &["maxLevel"]) as u32,
+            })
+        })
+        .collect();
+
+    let biome_number = |name: &str| {
+        let display = BIOMES.iter().find(|(b, _)| *b == name).map(|(_, d)| *d);
+        ember_save::progress::BIOMES.iter().position(|b| Some(*b) == display).map_or(0, |i| i as u32 + 1)
+    };
+    let map_out = MapOut { size: map.world_size.x, scale: map.map_scale, runs: runs(map.biome_map.iter().map(|b| biome_number(b))) };
+
     let catalog = CatalogOut {
         source: SOURCE,
         game_data: format!("Enshrouded Steam build {game_build}"),
@@ -656,6 +1006,10 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
         knowledge,
         rewards,
         markers,
+        items: item_out,
+        recipes,
+        skills,
+        map: map_out,
     };
     let mut used_icons: Vec<String> = used_icons.into_iter().collect();
     used_icons.sort();
@@ -678,11 +1032,41 @@ mod tests {
         assert_eq!(texts.by_guid("not-a-guid"), None);
     }
 
+    fn place(id: u32, biome: &str, x: f64, z: f64) -> Place {
+        Place { id, biome: biome.into(), name: None, x, z }
+    }
+
+    fn names(places: &[Named]) -> Vec<(u32, &str)> {
+        places.iter().map(|p| (p.id, p.name.as_str())).collect()
+    }
+
     #[test]
-    fn numbers_places_per_biome_north_to_south() {
-        let place = |id, biome: &str, z| Place { id, biome: biome.into(), name: None, x: 0.0, z };
-        let named = numbered(vec![place(1, "Revelwood", 5.0), place(2, "Springlands", 9.0), place(3, "Springlands", 1.0)], "Shrine");
-        let names: Vec<_> = named.iter().map(|(id, _, n)| (*id, n.as_str())).collect();
-        assert_eq!(names, [(3, "Shrine 1"), (2, "Shrine 2"), (1, "Shrine 1")]);
+    fn encodes_runs_and_source_names() {
+        assert_eq!(runs([1, 1, 1, 0, 2, 2].into_iter()), [1, 3, 0, 1, 2, 2]);
+        assert!(runs(std::iter::empty()).is_empty());
+        assert_eq!(source_name("CryptKeeper"), "Crypt Keeper");
+        assert_eq!(source_name("Wetlands"), "Veilwater Basin");
+        assert_eq!(source_name("None"), "");
+    }
+
+    #[test]
+    fn numbers_places_per_biome_south_to_north_without_landmarks() {
+        let places = named(vec![place(1, "Revelwood", 0.0, 5.0), place(2, "Springlands", 0.0, 9.0), place(3, "Springlands", 0.0, 1.0)], "Shrine", &[]);
+        assert_eq!(names(&places), [(3, "Shrine 1"), (2, "Shrine 2"), (1, "Shrine 1")]);
+    }
+
+    #[test]
+    fn names_places_after_the_nearest_landmark_in_their_biome() {
+        let landmark = |name: &str, biome: &str, x| Landmark { name: name.into(), biome: biome.into(), x, z: 0.0 };
+        let landmarks = [landmark("Thornhold", "Revelwood", 0.0), landmark("Mill", "Revelwood", 100.0), landmark("Brook", "Springlands", 10.0)];
+        let places = named(
+            vec![place(1, "Revelwood", 90.0, 0.0), place(2, "Revelwood", 5.0, 0.0), place(3, "Revelwood", 8.0, 1.0), place(4, "Blackmire", 0.0, 0.0)],
+            "Shrine",
+            &landmarks,
+        );
+        assert_eq!(
+            names(&places),
+            [(2, "Shrine near Thornhold (1)"), (1, "Shrine near Mill"), (3, "Shrine near Thornhold (2)"), (4, "Shrine 1")]
+        );
     }
 }

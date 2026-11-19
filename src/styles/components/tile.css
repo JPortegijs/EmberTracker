@@ -13,6 +13,10 @@
   border-color: var(--line-gold);
 }
 
+.tile--link:hover .tile__name {
+  color: var(--gold);
+}
+
 .tile--done {
   border-color: #89e19122;
 }
@@ -28,10 +32,20 @@
   color: var(--sand);
 }
 
+.tile__icon--large {
+  width: 96px;
+  height: 96px;
+}
+
 .tile__image {
   width: 44px;
   height: 44px;
   object-fit: contain;
+}
+
+.tile__icon--large .tile__image {
+  width: 88px;
+  height: 88px;
 }
 
 .tile__text {

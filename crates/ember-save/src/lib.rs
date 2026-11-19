@@ -3,7 +3,10 @@
 pub mod catalog;
 pub mod character;
 pub mod container;
+pub mod detail;
+pub mod map;
 pub mod progress;
+pub mod world;
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
@@ -93,8 +96,35 @@ pub struct CharacterSummary {
     pub xp: Option<u32>,
     pub skill_nodes: Option<u32>,
     pub skill_ranks: Option<u32>,
+    /// Learned skills the catalogue knows, by name; nodes sharing a name are added together.
+    pub skills: Vec<SkillRank>,
     pub knowledge_entries: Option<u32>,
     pub revision: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SkillRank {
+    pub name: String,
+    pub description: String,
+    pub rank: u32,
+    pub max: u32,
+}
+
+fn learned_skills(skills: &[(u32, u8)]) -> Vec<SkillRank> {
+    let cat = catalog::catalog();
+    let mut out: Vec<SkillRank> = Vec::new();
+    for (skill, rank) in skills.iter().filter(|(_, r)| *r > 0).filter_map(|&(id, r)| Some((cat.skill(id)?, r as u32))) {
+        let max = skill.max.max(1);
+        match out.iter_mut().find(|s| s.name == skill.name) {
+            Some(s) => {
+                s.rank += rank;
+                s.max += max;
+            }
+            None => out.push(SkillRank { name: skill.name.clone(), description: skill.description.clone(), rank, max }),
+        }
+    }
+    out
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -107,6 +137,11 @@ pub struct SectionGroup {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WorldSummary {
+    pub name: Option<String>,
+    /// Base sections: one per base, each claimed with a Flame Altar.
+    pub bases: u32,
+    /// When the world was last saved, in unix seconds.
+    pub saved_at: Option<u64>,
     pub revision: u32,
     pub section_count: u32,
     pub sections: Vec<SectionGroup>,
@@ -118,6 +153,8 @@ pub struct CatalogueInfo {
     pub source: String,
     pub game_data: String,
     pub entries: u32,
+    /// Metres per map cell (see [`map::north_up`]); 0 when the catalogue has no map.
+    pub map_scale: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -156,7 +193,33 @@ pub fn character_brief(bytes: &[u8]) -> Result<CharacterSummary, SaveError> {
     Ok(s)
 }
 
+/// The world's name only, for listing saves.
+pub fn world_brief(bytes: &[u8]) -> Result<Option<String>, SaveError> {
+    let w = Container::parse(bytes)?;
+    Ok(w.read_named("world_metadata")?.and_then(|d| world::world_name(&d).ok()))
+}
+
+/// The flags a report was built from, for [`detail::detail`] and [`map::north_up`].
+#[derive(Debug, Clone, Default)]
+pub struct Flags {
+    /// None when the character's knowledge couldn't be read.
+    pub character: Option<HashMap<u32, u32>>,
+    /// None without a readable world save.
+    pub world: Option<HashMap<u32, u32>>,
+    /// The fog-of-war grid (see [`character::fog_cells`]).
+    pub fog: Option<Vec<u8>>,
+}
+
+pub struct Analysis {
+    pub report: Report,
+    pub flags: Flags,
+}
+
 pub fn analyse(character_bytes: &[u8], world_bytes: Option<&[u8]>) -> Result<Report, SaveError> {
+    analyse_with_flags(character_bytes, world_bytes).map(|a| a.report)
+}
+
+pub fn analyse_with_flags(character_bytes: &[u8], world_bytes: Option<&[u8]>) -> Result<Analysis, SaveError> {
     let c = Container::parse(character_bytes)?;
     if kind_from_names(&c.sections.iter().map(|s| s.name.as_str()).collect::<Vec<_>>()) != SaveKind::Character {
         return Err(SaveError::WrongKind("The selected character file isn't a character save.".into()));
@@ -176,6 +239,7 @@ pub fn analyse(character_bytes: &[u8], world_bytes: Option<&[u8]>) -> Result<Rep
             summary.xp = Some(p.xp);
             summary.skill_nodes = Some(p.skills.iter().filter(|(_, r)| *r > 0).count() as u32);
             summary.skill_ranks = Some(p.skills.iter().map(|(_, r)| *r as u32).sum());
+            summary.skills = learned_skills(&p.skills);
         }
         Some(Err(e)) => warnings.push(format!("Level and skills: {e}")),
         None => warnings.push("This save has no player_character section.".into()),
@@ -189,7 +253,9 @@ pub fn analyse(character_bytes: &[u8], world_bytes: Option<&[u8]>) -> Result<Rep
         None => Some(HashMap::new()),
     };
     summary.knowledge_entries = knowledge.as_ref().map(|k| k.len() as u32);
-    let fog = c.read_named("fogofwar")?.and_then(|d| character::fog_revealed(&d));
+    let fog_section = c.read_named("fogofwar")?;
+    let fog = fog_section.as_deref().and_then(character::fog_revealed);
+    let fog_cells = fog_section.as_deref().and_then(character::fog_cells).map(<[u8]>::to_vec);
 
     let mut world_knowledge = None;
     let world = match world_bytes.map(Container::parse) {
@@ -210,11 +276,26 @@ pub fn analyse(character_bytes: &[u8], world_bytes: Option<&[u8]>) -> Result<Rep
                 Ok(None) => {}
                 Err(e) => warnings.push(format!("World knowledge: {e}")),
             }
+            let (name, saved_at) = match w.read_named("world_metadata") {
+                Ok(Some(d)) => {
+                    let name = world::world_name(&d).map_err(|e| warnings.push(format!("World name: {e}"))).ok();
+                    (name, world::saved_at(&d).ok())
+                }
+                Ok(None) => (None, None),
+                Err(e) => {
+                    warnings.push(format!("World name: {e}"));
+                    (None, None)
+                }
+            };
+            let bases = names.iter().filter(|n| world::is_base(n)).count() as u32;
             let mut groups: BTreeMap<String, u32> = BTreeMap::new();
             for name in names {
                 *groups.entry(section_family(name)).or_default() += 1;
             }
             Some(WorldSummary {
+                name,
+                bases,
+                saved_at,
                 revision: w.revision,
                 section_count: w.sections.len() as u32,
                 sections: groups.into_iter().map(|(name, count)| SectionGroup { name, count }).collect(),
@@ -224,19 +305,21 @@ pub fn analyse(character_bytes: &[u8], world_bytes: Option<&[u8]>) -> Result<Rep
 
     let categories = progress::categories(knowledge.as_ref(), world_knowledge.as_ref(), fog);
     let cat = catalog::catalog();
-    Ok(Report {
+    let report = Report {
         character: summary,
         world,
         overall: progress::overall(&categories),
         categories,
-        biomes: progress::biomes(knowledge.as_ref(), world_knowledge.as_ref()),
+        biomes: progress::biomes(knowledge.as_ref(), world_knowledge.as_ref(), fog_cells.as_deref()),
         warnings,
         catalogue: CatalogueInfo {
             source: cat.source.clone(),
             game_data: cat.game_data.clone(),
             entries: cat.knowledge.len() as u32,
+            map_scale: if cat.biome_grid().is_empty() { 0.0 } else { cat.map.scale },
         },
-    })
+    };
+    Ok(Analysis { report, flags: Flags { character: knowledge, world: world_knowledge, fog: fog_cells } })
 }
 
 /// Groups numbered sections ("chunk_12", "chunk_13") under one name.
@@ -253,9 +336,10 @@ mod tests {
     fn character_save() -> Vec<u8> {
         let cat = catalog::catalog();
         let well = cat.rewards.iter().find(|r| r.kind == catalog::RewardKind::Well).unwrap();
+        let skill = cat.skills[0].id;
         build_sv2c(&[
             ("character_data", &ct::character_data("Ashwalker"), true),
-            ("player_character", &ct::player_character(38, 31, 9000, &[(5, 2), (6, 1)]), true),
+            ("player_character", &ct::player_character(38, 31, 9000, &[(skill, 2), (6, 1)]), true),
             ("player_knowledge", &ct::knowledge(&[(well.id, 1)]), true),
         ])
     }
@@ -265,9 +349,9 @@ mod tests {
         let cat = catalog::catalog();
         let survivor = cat.markers.iter().find(|m| m.kind == catalog::MarkerKind::Survivor).unwrap();
         let world = build_sv2c(&[
-            ("island_header", b"h", false),
-            ("chunk_1", b"a", true),
-            ("chunk_2", b"b", true),
+            ("world_metadata", &world::testutil::world_metadata("Azeroth"), true),
+            ("base00", b"a", true),
+            ("base01", b"b", true),
             ("world_knowledge", &ct::knowledge(&[(survivor.id, 1)]), true),
         ]);
         let r = analyse(&character_save(), Some(&world)).unwrap();
@@ -275,11 +359,16 @@ mod tests {
         assert_eq!(r.character.name.as_deref(), Some("Ashwalker"));
         assert_eq!(r.character.level, Some(31));
         assert_eq!(r.character.skill_ranks, Some(3));
+        let skill = &cat.skills[0];
+        assert_eq!(r.character.skills.len(), 1);
+        assert_eq!((r.character.skills[0].name.as_str(), r.character.skills[0].rank), (skill.name.as_str(), 2));
         assert_eq!(r.categories.iter().find(|c| c.id == "wells").unwrap().found, Some(1));
         let w = r.world.unwrap();
-        assert_eq!(w.section_count, 4);
-        assert!(w.sections.iter().any(|g| g.name == "chunk" && g.count == 2));
+        assert_eq!((w.name.as_deref(), w.bases, w.section_count), (Some("Azeroth"), 2, 4));
+        assert_eq!(w.saved_at, Some(1_794_944_660));
+        assert!(w.sections.iter().any(|g| g.name == "base" && g.count == 2));
         assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+        assert_eq!(world_brief(&world).unwrap().as_deref(), Some("Azeroth"));
     }
 
     #[test]

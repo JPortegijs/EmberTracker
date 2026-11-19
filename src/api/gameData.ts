@@ -14,8 +14,16 @@ export type GameDataStatus = GameDataState & {
   catalogBuild: string;
   /** Goes up whenever a new catalogue is installed. */
   generation: number;
+  /** Whether the game data includes the map's height map. */
+  hasTerrain: boolean;
 };
 
 export const gameDataStatus = () => invoke<GameDataStatus>("game_data_status");
+
+/** The map's height map, one value per map cell row by row from the north; empty when there's none. */
+export const mapTerrain = async () => {
+  const bytes = await invoke<ArrayBuffer>("map_terrain");
+  return new Uint16Array(bytes, 0, bytes.byteLength >> 1);
+};
 
 export const retryGameData = () => invoke<void>("retry_game_data");

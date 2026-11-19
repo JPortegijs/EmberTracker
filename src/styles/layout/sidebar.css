@@ -137,6 +137,17 @@
   background: linear-gradient(90deg, var(--line-gold), transparent);
 }
 
+/* Tools such as Settings, pinned to the bottom of the sidebar. */
+.nav--utility {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+.nav--utility .nav__list {
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+
 .nav__list {
   display: grid;
   gap: 2px;

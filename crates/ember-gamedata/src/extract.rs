@@ -11,7 +11,8 @@ use std::{
 use crate::tools::{hidden_command, Tools};
 
 /// The resource types the catalogue is built from.
-pub const RESOURCE_TYPES: [&str; 9] = [
+pub const RESOURCE_TYPES: [&str; 10] = [
+    "keen::SkillTreeResource",
     "keen::ItemInfo",
     "keen::ItemKnowledgeResource",
     "keen::RecipeRegistryResource",

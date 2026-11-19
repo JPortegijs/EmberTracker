@@ -1,4 +1,4 @@
-import type { Category } from "../types/report";
+import type { Category, Entry } from "../types/report";
 
 export const pct = (n: number | null, digits = 0) => (n === null ? "—" : `${n.toFixed(digits)}%`);
 
@@ -9,6 +9,9 @@ export const fmtDate = (ms: number | null) => (ms === null ? "Unknown date" : ne
 
 /** Counted flags without a known total: there's no percentage, only what was found. */
 export const isFoundOnly = (c: Category) => c.measure !== "unknown" && c.found !== null && c.total === null;
+
+/** Whether an entry counts toward its category's total: limited ones only do once found. */
+export const isCounted = (e: Entry) => e.done || !e.limited;
 
 export function countLabel(c: Category) {
   if (c.measure === "unknown") return "Not verifiable yet";

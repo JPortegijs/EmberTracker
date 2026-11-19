@@ -1,21 +1,13 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import {
-  BookOpen, CheckCircle2, Circle, Droplets, Flame, Gem, Hammer, Landmark, ListChecks, MapPin, Milestone, Package, ScrollText,
-  Search, Sprout, TowerControl, Users, type LucideIcon,
-} from "lucide-react";
+import { ListChecks, Search } from "lucide-react";
 import { EmptyState } from "../components/EmptyState";
+import { EntryTile } from "../components/EntryTile";
 import { Select } from "../components/Select";
 import { cx } from "../lib/cx";
-import { useGameData } from "../state/GameDataContext";
+import { isCounted } from "../lib/format";
 import { useSaves } from "../state/SavesContext";
 import type { Category, Entry, Report } from "../types/report";
-
-/** Shown when an entry has no exported icon. */
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  wells: Droplets, roots: Sprout, recipes: Hammer, survivors: Users, shrines: Flame, sanctums: Landmark,
-  spires: TowerControl, obelisks: Milestone, locations: MapPin, lore: BookOpen, journal: Gem, quests: ScrollText,
-};
 
 const STATUSES = [
   { id: "missing", label: "To find" },
@@ -32,7 +24,7 @@ export function ChecklistPage() {
   const { report } = useSaves();
   if (!report) {
     return <EmptyState icon={<ListChecks />} title="Checklist">
-      Select a character save in the save manager to see what you've found and what's still out there.
+      Select a character save in Settings to see what you've found and what's still out there.
     </EmptyState>;
   }
   return <Checklist report={report} />;
@@ -59,19 +51,19 @@ function Checklist({ report }: { report: Report }) {
     const needle = query.trim().toLowerCase();
     const inBiome = (e: Entry) => !biome || (biome === NO_BIOME ? !e.biome : e.biome === biome);
     const matches = (e: Entry) =>
-      (status === "all" || e.done === (status === "found")) &&
+      (status === "all" || (status === "found" ? e.done : !e.done && isCounted(e))) &&
       (!needle || `${e.name} ${e.group} ${e.biome}`.toLowerCase().includes(needle));
     return categories
       .filter(c => !category || c.id === category)
       .map(c => {
         const local = c.entries.filter(inBiome);
-        return { c, found: local.filter(e => e.done).length, total: local.length, entries: local.filter(matches) };
+        return { c, found: local.filter(e => e.done).length, total: local.filter(isCounted).length, entries: local.filter(matches) };
       })
       .filter(s => s.total > 0);
   }, [categories, category, biome, status, query]);
 
   const count = shown.reduce((n, s) => n + s.entries.length, 0);
-  // Items come from loot tables, crafting and terrain rather than one place, so the game data has no biome for them.
+  // An item only has a biome when the game places it in the world or lists it in a journal set.
   const withoutBiomes = biome && biome !== NO_BIOME
     ? categories.filter(c => (!category || c.id === category) && !c.entries.some(e => e.biome))
     : [];
@@ -96,8 +88,13 @@ function Checklist({ report }: { report: Report }) {
 
     {shown.map(s => <ChecklistSection key={s.c.id} {...s} biomes={biomeNames} biomeFiltered={!!biome} />)}
     {withoutBiomes.length > 0 && <p className="notice notice--info">
-      {describeCategories(withoutBiomes)} {withoutBiomes.length === 1 ? "isn't" : "aren't"} tied to a biome in the game data,
-      because items come from loot, crafting and terrain rather than one place. Search by name instead, or choose "All biomes".
+      {describeCategories(withoutBiomes)} {withoutBiomes.length === 1 ? "isn't" : "aren't"} tied to a biome in the game data.
+      Items only get a biome when the game places them in the world or lists them in a journal set; the rest come from
+      loot, crafting and terrain. Search by name instead, or choose "All biomes".
+    </p>}
+    {biome && biome !== NO_BIOME && !category && <p className="copy copy--fine">
+      Items and recipes are listed under a biome when the item is placed there or belongs to one of its journal sets,
+      so most of them only appear under "All biomes".
     </p>}
     {shown.length === 0 && withoutBiomes.length === 0 && <p className="copy">Nothing matches these filters.</p>}
   </div>;
@@ -117,7 +114,8 @@ function ChecklistSection({ c, found, total, entries, biomes, biomeFiltered }: {
 
   // Headings follow the biome unless the list is already narrowed to one; the other label goes on the tile.
   const heading = (e: Entry) => (biomeFiltered ? e.group : e.biome || e.group);
-  const sub = (e: Entry) => (!biomeFiltered && e.biome ? e.group : "");
+  const sub = (e: Entry) =>
+    [!biomeFiltered && e.biome ? e.group : "", e.limited ? "Event, DLC or Twitch drop" : ""].filter(Boolean).join(" · ");
   const order = (h: string) => (biomes.includes(h) ? biomes.indexOf(h) : biomes.length);
   const headings = [...new Set(visible.map(heading))].sort((a, b) => order(a) - order(b));
 
@@ -130,30 +128,11 @@ function ChecklistSection({ c, found, total, entries, biomes, biomeFiltered }: {
     {headings.map(h => <div key={h} className="checklist__group">
       {h && <div className="eyebrow checklist__group-title">{h}</div>}
       <div className="checklist__tiles">
-        {visible.filter(e => heading(e) === h).map((e, i) =>
-          <Tile key={`${e.name}|${e.biome}|${e.group}|${i}`} e={e} sub={sub(e)} fallback={CATEGORY_ICONS[c.id] ?? Package} />)}
+        {visible.filter(e => heading(e) === h).map(e => <EntryTile key={e.id} category={c.id} id={e.id} name={e.name} done={e.done} icon={e.icon} sub={sub(e)} />)}
       </div>
     </div>)}
     {entries.length > visible.length && <button className="button button--text checklist__more" onClick={() => setExpanded(true)}>
       Show all {entries.length.toLocaleString()}
     </button>}
   </section>;
-}
-
-function Tile({ e, sub, fallback: Fallback }: { e: Entry; sub: string; fallback: LucideIcon }) {
-  const { iconUrl } = useGameData();
-  const [broken, setBroken] = useState(false);
-  const src = e.icon ? iconUrl(e.icon) : null;
-  return <div className={cx("tile", e.done && "tile--done")}>
-    <div className="tile__icon">
-      {src && !broken
-        ? <img className="tile__image" src={src} alt="" loading="lazy" onError={() => setBroken(true)} />
-        : <Fallback size={22} />}
-    </div>
-    <div className="tile__text">
-      <span className="tile__name">{e.name}</span>
-      {sub && <small className="tile__meta">{sub}</small>}
-    </div>
-    {e.done ? <CheckCircle2 className="tile__status" size={16} /> : <Circle className="tile__status" size={16} />}
-  </div>;
 }

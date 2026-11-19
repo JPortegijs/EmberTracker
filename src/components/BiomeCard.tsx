@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { ChevronRight } from "lucide-react";
 import { cx } from "../lib/cx";
 import { pct } from "../lib/format";
-import { checklistLink } from "../routes";
+import { checklistLink, MAP_PATH } from "../routes";
 import type { Biome, BiomePart } from "../types/report";
 import { ProgressBar } from "./ProgressBar";
 
@@ -35,7 +35,13 @@ export function BiomeCard({ b }: { b: Biome }) {
       </div>
     </div>
     <ProgressBar percent={b.percent} />
-    <div className="biome-parts">{b.parts.map(p => <PartRow key={p.id} p={p} biome={b.name} />)}</div>
+    <div className="biome-parts">
+      {b.parts.map(p => <PartRow key={p.id} p={p} biome={b.name} />)}
+      {b.revealed !== null && <Link className="biome-parts__row biome-parts__row--link" to={MAP_PATH}>
+        <span className="biome-parts__label">Map uncovered<ChevronRight className="biome-parts__chevron" size={14} /></span>
+        <b className="biome-parts__value">{pct(b.revealed)}</b>
+      </Link>}
+    </div>
   </section>;
 }
 

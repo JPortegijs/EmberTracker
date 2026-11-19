@@ -26,6 +26,8 @@
 @import "./components/tile.css";
 @import "./components/file-row.css";
 @import "./components/status-pill.css";
+@import "./components/map-view.css";
+@import "./components/save-files.css";
 
 /* Layout: the app shell */
 @import "./layout/app-shell.css";
@@ -39,7 +41,9 @@
 @import "./pages/categories.css";
 @import "./pages/biomes.css";
 @import "./pages/checklist.css";
-@import "./pages/save-manager.css";
+@import "./pages/entry.css";
+@import "./pages/map.css";
+@import "./pages/settings.css";
 
 /* Utilities: single-purpose helpers, last so they win */
 @import "./utilities/utilities.css";

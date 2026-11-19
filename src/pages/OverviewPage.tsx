@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
-import { ChevronRight, Compass, FolderSearch, Globe, Sparkles, Trophy, User, type LucideIcon } from "lucide-react";
+import { ChevronRight, Clock, Compass, FolderSearch, Globe, House, Sparkles, Trophy, User, type LucideIcon } from "lucide-react";
 import { BiomeRow } from "../components/BiomeCard";
 import { CategoryRow } from "../components/CategoryRow";
 import { Ring } from "../components/Ring";
 import { pct } from "../lib/format";
-import { BIOMES_PATH, SAVES_PATH, sectionForGroup } from "../routes";
+import { BIOMES_PATH, SETTINGS_PATH, sectionForGroup } from "../routes";
 import { useSaves } from "../state/SavesContext";
 import type { Group } from "../types/report";
 
@@ -31,6 +31,7 @@ export function OverviewPage() {
   const overall = report?.overall.percent ?? null;
   const unknownCount = report?.categories.filter(c => c.measure === "unknown").length ?? 0;
   const mapPercent = report?.categories.find(c => c.id === "map")?.percent ?? null;
+  const savedAt = report?.world?.savedAt ? new Date(report.world.savedAt * 1000) : null;
 
   return <div className="overview">
     <div className="overview__hero">
@@ -46,7 +47,7 @@ export function OverviewPage() {
               <h3 className="completion__title">Your story starts here.</h3>
               <p className="completion__text">Connect your character save (and optionally its world save) to calculate real progress. We won't guess at missing data.</p>
             </>}
-            <Link className="button button--text" to={SAVES_PATH}>{report ? "Change save" : "Open save manager"} <ChevronRight size={15} /></Link>
+            <Link className="button button--text" to={SETTINGS_PATH}>{report ? "Change save" : "Choose a save in Settings"} <ChevronRight size={15} /></Link>
           </div>
         </div>
       </section>
@@ -56,7 +57,9 @@ export function OverviewPage() {
           <QuickStat icon={Trophy} label="Level" value={report?.character.level ?? "—"} />
           <QuickStat icon={Sparkles} label="Skill ranks learned" value={report?.character.skillRanks ?? "—"} />
           <QuickStat icon={Compass} label="Map revealed" value={pct(mapPercent, 1)} />
-          <QuickStat icon={Globe} label="World save" value={report ? report.world ? `${report.world.sectionCount} sections read` : "Not selected" : "—"} />
+          <QuickStat icon={Globe} label="World" value={report ? report.world ? report.world.name ?? "Unnamed world" : "Not selected" : "—"} />
+          <QuickStat icon={House} label="Bases" value={report?.world?.bases ?? "—"} />
+          <QuickStat icon={Clock} label="World last saved" value={savedAt ? savedAt.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—"} />
         </div>
       </section>
     </div>

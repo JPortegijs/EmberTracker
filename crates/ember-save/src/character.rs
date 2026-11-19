@@ -22,6 +22,8 @@ pub fn character_name(d: &[u8]) -> Result<String, SaveError> {
 /// Knowledge flags. Items: 1 picked up, 2 used, 4 inspected. Recipes: 1 seen, 2 crafted.
 /// Progress markers (Elixir Wells, Shroud Roots, quest flags) are non-zero once reached.
 pub const ITEM_PICKED_UP: u32 = 1;
+pub const ITEM_USED: u32 = 2;
+pub const ITEM_INSPECTED: u32 = 4;
 pub const RECIPE_SEEN: u32 = 1;
 pub const RECIPE_CRAFTED: u32 = 2;
 
@@ -95,13 +97,16 @@ pub fn player_stats(d: &[u8]) -> Result<PlayerStats, SaveError> {
 const FOG_HEADER: usize = 13;
 const FOG_SIZE: usize = 1280;
 
+/// The `fogofwar` grid, `FOG_SIZE` cells square with row 0 in the north, if the layout is
+/// recognised. A cell above 127 is revealed.
+pub fn fog_cells(d: &[u8]) -> Option<&[u8]> {
+    (d.len() == FOG_HEADER + FOG_SIZE * FOG_SIZE).then(|| &d[FOG_HEADER..])
+}
+
 /// Fraction of the `fogofwar` grid the character has revealed, if the layout is recognised.
 /// The grid covers a square around Embervale, so it includes areas that can't be explored.
 pub fn fog_revealed(d: &[u8]) -> Option<f64> {
-    if d.len() != FOG_HEADER + FOG_SIZE * FOG_SIZE {
-        return None;
-    }
-    let cells = &d[FOG_HEADER..];
+    let cells = fog_cells(d)?;
     Some(cells.iter().filter(|&&v| v > 127).count() as f64 / cells.len() as f64)
 }
 

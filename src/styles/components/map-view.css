@@ -1,0 +1,112 @@
+/* A zoomable map: an SVG whose viewBox is the visible part of the map. */
+.map-view {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: calc(100vh - 220px);
+  background: var(--surface-well);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.map-view--compact {
+  max-height: 360px;
+}
+
+/* Takes the container's shape; the map is centred in it when it doesn't fill it. */
+.map-view--fill {
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+.map-view__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.map-view__canvas--dragging {
+  cursor: grabbing;
+}
+
+.map-view__image {
+  image-rendering: pixelated;
+}
+
+/* Terrain shading reads better smoothed; flat biome colours stay crisp. */
+.map-view__image--smooth {
+  image-rendering: auto;
+}
+
+/* Text on the map: a dark outline under the letters keeps them legible on any terrain. */
+.map-view__region,
+.map-view__name {
+  paint-order: stroke;
+  stroke: rgba(10, 8, 6, .85);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.map-view__region {
+  fill: rgba(255, 248, 230, .85);
+  stroke-width: .35em;
+  stroke: rgba(10, 8, 6, .55);
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  text-transform: uppercase;
+}
+
+.map-view__name {
+  fill: var(--text);
+  dominant-baseline: middle;
+}
+
+.map-view__marker {
+  fill: var(--ember);
+  stroke: var(--ink);
+  transition: fill .2s;
+}
+
+.map-view__marker--done {
+  fill: var(--green);
+}
+
+.map-view__marker--link {
+  cursor: pointer;
+}
+
+.map-view__marker--link:hover {
+  fill: var(--yellow);
+}
+
+.map-view__controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  gap: 4px;
+}
+
+.map-view__button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line-gold);
+  color: var(--gold);
+  cursor: pointer;
+  transition: border-color .2s, color .2s;
+}
+
+.map-view__button:hover {
+  border-color: var(--gold);
+  color: var(--yellow);
+}

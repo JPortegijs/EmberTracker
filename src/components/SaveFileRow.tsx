@@ -19,7 +19,7 @@ export function SelectableSaveRow({ file, selected, onSelect }: { file: SaveFile
   return <SelectableRow selected={selected} onSelect={onSelect}>
     <div className="file-row__type">{file.kind === "character" ? <User size={16} /> : <Globe size={16} />}</div>
     <div className="file-row__info">
-      <b className="file-row__name">{file.kind === "character" ? `${file.characterName ?? "Unnamed character"}${file.level ? ` · level ${file.level}` : ""}` : file.name}</b>
+      <b className="file-row__name">{file.kind === "character" ? `${file.characterName ?? "Unnamed character"}${file.level ? ` · level ${file.level}` : ""}` : file.worldName ?? file.name}</b>
       <small className="file-row__meta">{file.source} · {file.name} · saved {fmtDate(file.modifiedMs)}</small>
       <code className="inline-code file-row__path">{file.path}</code>
     </div>

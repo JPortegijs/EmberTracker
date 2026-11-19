@@ -5,6 +5,7 @@
 --
 -- Output: <export dir>/translations-en.json
 --         <export dir>/icons/<item objectId>.png   about 64 px
+--         <export dir>/map/height.bin              the map's height map, raw R16
 
 if not loader.features.export then
 	print("[embertracker] export capability is off; run with `emm.exe run -g <game> --export`")
@@ -85,3 +86,23 @@ for _, item in ipairs(game.assets.get_resources_by_type("keen::ItemInfo")) do
 	end
 end
 print(string.format("[embertracker] %d icons exported, %d skipped, %d failed", icons, skipped, failures))
+
+-- The in-game map is drawn by a shader from parts of the UiMapResource texture. Its height map
+-- (R16, one value per biome map cell, row 0 in the north) is uncompressed, so its bytes are
+-- exported as they are.
+local MAP_PARTS = {
+	_map_shader_parameters_baseHeight = "map/height.bin",
+}
+local map_parts = 0
+for _, texture in ipairs(game.assets.get_resources_by_type("keen::UiTextureResource")) do
+	local file = MAP_PARTS[texture.data.debugName]
+	if file then
+		local ok, err = pcall(function()
+			local pixels = game.assets.get_content(texture.data.data.hash):read_data()
+			io.export(file, pixels)
+			pixels:close()
+		end)
+		if ok then map_parts = map_parts + 1 else print("[embertracker] map " .. file .. ": " .. tostring(err)) end
+	end
+end
+print(string.format("[embertracker] %d map parts exported", map_parts))

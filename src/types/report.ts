@@ -9,6 +9,7 @@ export type SaveFile = {
   modifiedMs: number | null;
   characterName: string | null;
   level: number | null;
+  worldName: string | null;
 };
 
 export type ScanResult = {
@@ -20,8 +21,24 @@ export type ScanResult = {
 export type Measure = "collected" | "discovered" | "completed" | "unknown";
 export type Group = "collections" | "progression" | "exploration";
 
-/** `biome` and `group` are empty when an entry has none; `icon` names a file in the extracted icons folder. */
-export type Entry = { name: string; biome: string; group: string; done: boolean; icon?: string };
+/** A position in metres: x grows eastwards, z northwards. */
+export type Pos = [number, number];
+
+/**
+ * `id` is unique within the entry's category. `biome` and `group` are empty when an entry has none; `icon` names
+ * a file in the extracted icons folder. `limited` entries (event, DLC and Twitch-drop items) only count toward a
+ * total once found.
+ */
+export type Entry = {
+  id: number;
+  name: string;
+  biome: string;
+  group: string;
+  done: boolean;
+  icon?: string;
+  limited?: boolean;
+  pos?: Pos;
+};
 
 export type Category = {
   id: string;
@@ -40,7 +57,10 @@ export type Category = {
 /** `id` matches the category whose entries this part counts. */
 export type BiomePart = { id: string; title: string; found: number | null; total: number };
 
-export type Biome = { name: string; parts: BiomePart[]; percent: number | null };
+/** `revealed` is the percentage of the biome's map area the character has uncovered. */
+export type Biome = { name: string; parts: BiomePart[]; percent: number | null; revealed: number | null };
+
+export type SkillRank = { name: string; description: string; rank: number; max: number };
 
 export type Report = {
   character: {
@@ -49,13 +69,39 @@ export type Report = {
     xp: number | null;
     skillNodes: number | null;
     skillRanks: number | null;
+    skills: SkillRank[];
     knowledgeEntries: number | null;
     revision: number;
   };
-  world: { revision: number; sectionCount: number; sections: { name: string; count: number }[] } | null;
+  world: {
+    name: string | null;
+    bases: number;
+    /** Unix seconds. */
+    savedAt: number | null;
+    revision: number;
+    sectionCount: number;
+    sections: { name: string; count: number }[];
+  } | null;
   categories: Category[];
   biomes: Biome[];
   overall: { percent: number | null; included: string[] };
   warnings: string[];
-  catalogue: { source: string; gameData: string; entries: number };
+  /** `mapScale` is metres per map cell; 0 when there's no map. */
+  catalogue: { source: string; gameData: string; entries: number; mapScale: number };
+};
+
+/** Another entry; `category` is empty when it has no page of its own. */
+export type DetailLink = { category: string; id: number; name: string; done: boolean; icon?: string; note?: string };
+
+export type Detail = {
+  category: string;
+  categoryTitle: string;
+  entry: Entry;
+  facts: { label: string; value: string }[];
+  texts: { label: string; body: string }[];
+  steps: string[];
+  places: Pos[];
+  variants: { label: string; states: string[] }[];
+  recipes: { label: string; station: string; count: number; inputs: DetailLink[]; states: string[] }[];
+  sections: { title: string; links: DetailLink[] }[];
 };

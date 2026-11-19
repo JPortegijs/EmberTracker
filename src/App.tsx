@@ -3,8 +3,10 @@ import { AppLayout } from "./layout/AppLayout";
 import { BiomesPage } from "./pages/BiomesPage";
 import { CategoryPage } from "./pages/CategoryPage";
 import { ChecklistPage } from "./pages/ChecklistPage";
+import { EntryPage } from "./pages/EntryPage";
+import { MapPage } from "./pages/MapPage";
 import { OverviewPage } from "./pages/OverviewPage";
-import { SaveManagerPage } from "./pages/SaveManagerPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { GameDataProvider } from "./state/GameDataContext";
 import { SavesProvider } from "./state/SavesContext";
 
@@ -20,7 +22,10 @@ export default function App() {
             <Route path="exploration" element={<CategoryPage group="exploration" />} />
             <Route path="biomes" element={<BiomesPage />} />
             <Route path="checklist" element={<ChecklistPage />} />
-            <Route path="saves" element={<SaveManagerPage />} />
+            <Route path="map" element={<MapPage />} />
+            <Route path="entry/:category/:id" element={<EntryPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="saves" element={<Navigate to="/settings" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

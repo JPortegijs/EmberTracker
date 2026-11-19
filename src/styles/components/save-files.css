@@ -1,27 +1,27 @@
-.save-manager__legend {
+.save-files__legend {
   margin-top: 24px;
 }
 
-.save-manager__path-box {
+.save-files__path-box {
   margin-top: 24px;
   padding: 18px;
   background: var(--surface-sunken);
   border: 1px solid var(--line);
 }
 
-.save-manager__path-label {
+.save-files__path-label {
   margin-bottom: 12px;
   color: var(--sand);
   font: 700 11px var(--caps);
   letter-spacing: 1.8px;
 }
 
-.save-manager__path-form {
+.save-files__path-form {
   display: flex;
   gap: 10px;
 }
 
-.save-manager__path-input {
+.save-files__path-input {
   flex: 1;
   min-width: 0;
   padding: 13px 14px;
@@ -33,23 +33,23 @@
   transition: border-color .2s, box-shadow .2s;
 }
 
-.save-manager__path-input::placeholder {
+.save-files__path-input::placeholder {
   color: var(--dim);
   font-style: italic;
 }
 
-.save-manager__path-input:focus {
+.save-files__path-input:focus {
   border-color: var(--sand);
   box-shadow: var(--focus-ring);
 }
 
-.save-manager__hints {
+.save-files__hints {
   display: grid;
   gap: 11px;
   margin-top: 18px;
 }
 
-.save-manager__hint {
+.save-files__hint {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -58,13 +58,13 @@
   font-size: 15px;
 }
 
-.save-manager__results {
+.save-files__results {
   margin-top: 22px;
   padding-top: 18px;
   border-top: 1px solid var(--line-soft);
 }
 
-.save-manager__results-head {
+.save-files__results-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -72,24 +72,24 @@
   margin-bottom: 10px;
 }
 
-.save-manager__results-title {
+.save-files__results-title {
   color: var(--white);
   font: 600 23px var(--display);
 }
 
-.save-manager__results-meta {
+.save-files__results-meta {
   color: var(--dim);
   font-size: 14px;
   font-style: italic;
 }
 
-.save-manager__searched {
+.save-files__searched {
   margin-top: 20px;
   color: var(--muted);
   font-size: 15px;
 }
 
-.save-manager__searched-title {
+.save-files__searched-title {
   margin-bottom: 10px;
   color: var(--sand);
   font: 700 12px var(--caps);
@@ -97,7 +97,7 @@
   cursor: pointer;
 }
 
-.save-manager__searched-item {
+.save-files__searched-item {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -105,6 +105,6 @@
   padding: 5px 0;
 }
 
-.save-manager__missing {
+.save-files__missing {
   color: var(--blood);
 }

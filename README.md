@@ -9,19 +9,24 @@ Enshrouded 1.0 saves (`character0.ksd`, `world0.ksd`, …) use an **SV2C** conta
 | Category | Measured as | Source | Counts toward overall |
 |---|---|---|---|
 | Elixir Wells, Shroud Roots | Completed | character knowledge flags, exact totals per biome | Yes |
-| Collectibles, weapons, armour, gems, tools, … | Collected (picked up at least once) | character knowledge flags vs. item catalogue | No — catalogue totals may include unobtainable items |
+| Collectibles, weapons, armour, gems, tools, … | Collected (picked up at least once); event, DLC and Twitch-drop items only count toward the total once found | character knowledge flags vs. item catalogue | No — catalogue totals may include unobtainable items |
 | Recipes | Discovered (seen or crafted) | character knowledge flags | No |
-| Map revealed | Discovered | character fog-of-war grid | No — the grid includes unplayable area |
-| Character level, XP, skill ranks | Shown as stats | `player_character` | — |
+| Map revealed | Discovered, overall and per biome | character fog-of-war grid against the game's biome map | No — the grid includes unplayable area |
+| Character level, XP, learned skills by name | Shown as stats | `player_character`, named from the skill tree | — |
+| World name, bases, last saved | Shown as stats | world save `world_metadata` and its `base00`, `base01`, … sections | — |
 | Flame Shrines, Flame Sanctums, Ancient Spires, Ancient Obelisks | Discovered or completed, exact totals per biome | character knowledge flags | Yes |
 | Rescued survivors | Completed, exact total | world save `world_knowledge` flags | No — needs a world save |
 | Lore & notes (journal entries) | Discovered, exact total | character knowledge flags | No — some entries come from quests |
 | Locations (named map places) | Discovered, exact total | character knowledge flags | No |
 | Journal collections (the journal's item sets) | Collected, exact total | character knowledge flags | No — some sets hold event or store items |
 | Quests (the journal's quests) | Completed, exact total; quests that share a name count once. A region's own quests count toward its biome; survivor and Flame quests have no biome | character knowledge flags | No |
-| Per biome (all eight) | Every category above that has a biome; each row opens the checklist for that biome, and the percentage averages the rows | the same flags, grouped by biome | — |
+| Per biome (all eight) | Every category above that has a biome; each row opens the checklist for that biome, and the percentage averages the rows. The share of the biome's map uncovered is shown beside it, not averaged in | the same flags, grouped by biome | — |
 
-The **Still to find** page (`/checklist`) lists every entry of every category as a tile with its in-game icon, found or not. It filters by category, biome, status and name. Item categories (weapons, materials and so on) have no biome in the game data, because items come from loot, crafting and terrain; the page says so when a biome filter is active, and the filters live in the URL, so category cards and biome rows link straight to a filtered view.
+The **Still to find** page (`/checklist`) lists every entry of every category as a tile with its in-game icon, found or not. It filters by category, biome, status and name. An item, and a recipe for it, only has a biome when the game places the item in the world or lists it in a journal set; the rest come from loot, crafting and terrain, and the page says so when a biome filter is active. The filters live in the URL, so category cards and biome rows link straight to a filtered view.
+
+Every tile opens a **detail page** (`/entry/<category>/<id>`) with what the game files say about it: an item's description, lore, "where to get it" hint, rarity, level, variants (picked up, used, inspected), the recipes that make it with their ingredients and station, the journal sets it belongs to and the recipes it's used in; a quest's giver, recommended level, description and steps; a lore entry's text and collection; a survivor's crafting station. Anything with a place in the world shows it on a small map. Ingredients and related entries link to their own pages.
+
+The **Map** page (`/map`) draws the biome map, brightened where the character has cleared the fog, with a marker for every entry that has a place, found or not. Once the game data has been extracted from the installed game, the map also shows the terrain from the in-game map's height map: hill shading, contour lines and the sea. Biome names are written on the map when zoomed out, and marker names appear once you've zoomed in far enough that they don't crowd. The page filters by category, status and name ("Find a place" zooms to the matches), zooms with the mouse wheel and opens an entry's page when you select its marker. Items whose debug name marks them as event, DLC, Twitch-drop or test items (`TwitchDrop`, `DLC`, `Halloween`, `Christmas`, `_Debug_`, `UNUSED`, `Test_…`, `…_TEST`) are tagged and left out of "To find" until found; a name only counts as one when all its variants are.
 
 The overall percentage averages only the categories that count toward it and lists which ones it used. The world save's `world_knowledge` section uses the same layout as the character's knowledge; its other sections are validated and listed. All totals, names and biomes come from the game files (see below).
 
@@ -55,22 +60,24 @@ cargo run --example inspect -- "C:\path\to\character0.ksd" "C:\path\to\world0.ks
 
 ## Architecture
 
-- `src/` — React UI with routes `/`, `/collections`, `/progression`, `/exploration`, `/biomes`, `/checklist` and `/saves` (Vite and Tauri both serve `index.html` for unknown paths):
+- `src/` — React UI with routes `/`, `/collections`, `/progression`, `/exploration`, `/biomes`, `/checklist`, `/map`, `/entry/:category/:id` and `/settings` (save files; `/saves` redirects there) (Vite and Tauri both serve `index.html` for unknown paths):
   - `App.tsx` router and providers, `routes.ts` navigation sections and page titles
   - `api/` typed wrappers around the Tauri commands
   - `state/SavesContext.tsx` scanning, analysis, save selection and the change watcher, shared through `useSaves()`
   - `state/GameDataContext.tsx` follows the game data job, re-analyses when a new catalogue arrives and serves icon URLs
   - `layout/` app shell: sidebar, top bar, page heading
   - `pages/` one component per route
-  - `components/` reusable UI (category cards and rows, badges, progress bars, save file rows, empty state)
-  - `lib/` formatting and `localStorage` helpers, `types/` report types
-  - `styles/` plain CSS with BEM class names (`.block__element--modifier`), imported through `main.css` in layers: `settings/` (tokens), `generic/` (reset, scrollbar, keyframes), `base/` (document defaults), `components/`, `layout/` (app shell), `pages/` (one block per route) and `utilities/` (`u-` prefix). `boot.css` styles the loader in `index.html` that shows until React mounts. No inline styles: dynamic values go through element attributes (`<progress value>`, SVG `stroke-dasharray`).
-- `src-tauri/src/lib.rs` — Tauri commands: `scan_saves` (Steam via registry and default paths, local saves, custom folder), `analyse_saves`, `file_stamps` (change detection), `game_data_status` and `retry_game_data`.
+  - `components/` reusable UI (category cards and rows, entry tiles, the zoomable map, badges, progress bars, save file rows, empty state)
+  - `lib/` formatting and `localStorage` helpers and the map image (`mapImage.ts`), `types/` report types
+  - `styles/` plain CSS with BEM class names (`.block__element--modifier`), imported through `main.css` in layers: `settings/` (tokens), `generic/` (reset, scrollbar, keyframes), `base/` (document defaults), `components/`, `layout/` (app shell), `pages/` (one block per route) and `utilities/` (`u-` prefix). `boot.css` styles the loader in `index.html` that shows until React mounts. No inline styles: dynamic values go through element attributes (`<progress value>`, SVG `stroke-dasharray`, the map's `viewBox`).
+- `src-tauri/src/lib.rs` — Tauri commands: `scan_saves` (Steam via registry and default paths, local saves, custom folder), `analyse_saves`, `entry_detail` and `map_grid` (both from the flags of the last analysis; the map is sent as raw bytes), `map_terrain` (the stored height map as raw bytes), `file_stamps` (change detection), `game_data_status` and `retry_game_data`.
 - `crates/ember-save/` — standalone, read-only parser:
   - `container.rs` SV2C container, checksums, zstd sections
   - `character.rs` name, level/XP/skills, knowledge flags, fog of war
+  - `world.rs` world name, last-saved time and bases
   - `progress.rs` categories and the Collected / Discovered / Completed / Unknown model
-  - `catalog.rs` + `catalog/catalog.json` catalogue of items, recipes, wells, roots, places, survivors and lore
+  - `detail.rs` one entry's detail page; `map.rs` the fog grid against the biome map
+  - `catalog.rs` + `catalog/catalog.json` catalogue of items, recipes, wells, roots, places, survivors and lore, with descriptions, recipe ingredients, positions, skills and the biome map
 
 - `crates/ember-gamedata/` — builds the catalogue and item icons from the player's installed game:
   - `steam.rs` finds Steam, its libraries, the game and its Steam build
@@ -86,9 +93,9 @@ The catalogue and item icons come from the player's own copy of Enshrouded, so t
 A refresh:
 
 1. Downloads `kfc-parser.exe` and `emm.exe` from [Enshrouded Mod Loader](https://github.com/Brabb3l/kfc-parser) (EML) v0.2.0 once, checking both checksums.
-2. Streams the nine resource types the catalogue needs from `kfc-parser unpack --stdout`, without writing them to disk.
-3. Runs the read-only export mod (`crates/ember-gamedata/eml-mod`) with `emm.exe`. It writes the English text table (text IDs are the FNV-1a hash of a text GUID's bytes) and item icons: the 64 px mip of each item's BC7 `UiTextureResource`, which has the same GUID as `ItemInfo.objectId`.
-4. Builds and checks the catalogue, then stores it with the icons it uses in `%LOCALAPPDATA%\com.embertracker.desktop\gamedata\versions\<build>-<time>\`. The `current` file names the version in use, and older versions are removed.
+2. Streams the ten resource types the catalogue needs from `kfc-parser unpack --stdout`, without writing them to disk.
+3. Runs the read-only export mod (`crates/ember-gamedata/eml-mod`) with `emm.exe`. It writes the English text table (text IDs are the FNV-1a hash of a text GUID's bytes) and item icons: the 64 px mip of each item's BC7 `UiTextureResource`, which has the same GUID as `ItemInfo.objectId`. It also writes the in-game map's height map (`map/height.bin`), which is drawn as the map's terrain.
+4. Builds and checks the catalogue, then stores it with the icons it uses and the height map in `%LOCALAPPDATA%\com.embertracker.desktop\gamedata\versions\<build>-<time>\`. The `current` file names the version in use, and older versions are removed.
 
 Neither tool changes game data; `emm.exe` runs without `--patch`. EML adds `enshrouded.kfc.bak`, `.cache\` and `mods\` to the game folder; the refresh removes whatever it added, and only removes the `.bak` copy when it's identical to the game's file.
 
@@ -105,8 +112,12 @@ Where things live (Steam build 26430625):
 
 - `GameKnowledgeResource`: every knowledge flag (`playerKnowledge`, `worldKnowledge`) and the skill-point flags of roots and wells (`skillPoints`).
 - `SceneResource` (`509feadb…`): `questEntities` are placed objects (shrines, sanctums, roots, wells, obelisks, lore notes, survivors) with their position, the flags they unlock and their `TemplateResource`, whose `name` says what the object is. `questItems` are placed items.
-- `BiomeMapResource`: a 1280 × 1280 grid of biomes at 8 m per cell; positions are fixed-point at 2³² per metre. The internal biome names map to the in-game ones as follows: Grassland is Springlands, Deepforest is Revelwood, TallTrees is Blackmire, Steppes is Nomad Highlands, Desert is Kindlewastes, ColdHeights is Albaneve Summits, Wetland is Veilwater Basin and AncientLand is Cinder's Cradle.
+- `BiomeMapResource`: a 1280 × 1280 grid of biomes at 8 m per cell, row r covering z from 8r m; positions are fixed-point at 2³² per metre, with x growing eastwards and z northwards. The character's `fogofwar` section (a 13-byte header, then 1280 × 1280 cells, revealed above 127) is the same grid stored north first, so fog row r is biome row 1279 − r; every discovered location sits on a revealed cell. The internal biome names map to the in-game ones as follows: Grassland is Springlands, Deepforest is Revelwood, TallTrees is Blackmire, Steppes is Nomad Highlands, Desert is Kindlewastes, ColdHeights is Albaneve Summits, Wetland is Veilwater Basin and AncientLand is Cinder's Cradle.
+- `UiMapResource` (`01bcbd07…`): the in-game map, drawn by a shader. Its `UiTextureResource` part `_map_shader_parameters_baseHeight` is a 1280 × 1280 R16 height map on the same grid, stored north first (values about 8,400 to 38,700). The sea is the most common height (9,098) and everything below it. The 10 × 10 `DetailHeight` and `FogZone` tiles (BC4/BC5, 1 m per pixel) aren't used.
 - `ItemInfo`, `ItemKnowledgeResource` and `RecipeRegistryResource` hold items and recipes. `NpcCollection` holds survivors with their rescue flag, and `JournalRegistryResource` holds quests, lore entries (`collections`) and collection sets. Completing a quest sets a character knowledge flag whose id is the quest's `entryId`, so quests don't need the step conditions (`GameKnowledgeQueryResourceDb` queries, some of which read world state) to be evaluated.
+- `ItemInfo` also has the item's `description`, `lore` and `acquisitionHint` texts, `rarity` (unless `generateRarity` rolls it on loot) and `itemLevelRange`. Recipes list `input` item stacks and a `workshopId`, which matches the `workshopId` of the survivor who brings that station. `SkillTreeResource` names every skill node; the node ids are the ones in `player_character`.
+- `world_metadata` holds the world's last-saved time as unix seconds right after the signature, before the name.
+- Not read yet: the Flame level (quest steps raise it through game queries rather than a flag), total playtime (a counter in the character save looks like it, but isn't verified) and inventory contents.
 
 How the builder recognises things:
 
@@ -114,7 +125,8 @@ How the builder recognises things:
 - Flame Shrines are `8kMapLabel_general_FlameShrine*` templates and Flame Sanctums are `8kMapLabel_<biome>_FlameTemple_*`. Obelisks are `prop_ancient_obelisk_*`. These take their biome from the template name, because a few sit just across a biome border.
 - Ancient Spires are the `MapMarker_Tower_*_FastTravel` markers. Their "top reached" flag is the last character-only flag that the spire's `MapLabel_general_Tower_*` doesn't also set.
 - Lore entries are journal collection entries with a simple flag requirement, placed by the object that sets the flag.
-- Locations are `8kMapLabel_*` objects with a display name (their `LocaTagComponent`), minus the kinds above.
+- Locations are `8kMapLabel_*` objects with a display name (their `LocaTagComponent`), minus the kinds above and the Shroud Root and Elixir Well labels (`FogWellPlant`, `ElixirWell`), which duplicate the roots and wells.
+- Places without a name of their own (shrines, sanctums, wells, roots) and locations that share a name ("Cave Passage") are named after the nearest landmark in their biome, a location whose name is unique: "Flame Shrine near Rookmore". Names that still repeat get "(1)", "(2)" from south to north. Obelisks take the title of the lore entry whose flag they set.
 - Journal collection items come from `itemSetCategories`. Biome sets are named after their biome, and clothes categories carry it in the category name ("Clothes - Revelwood"). Entries whose completion is a game query are skipped.
 - Each marker records whether its flag lives in the character save, the world save, or both (`scope`).
 

@@ -11,4 +11,8 @@ import "@fontsource/cormorant-garamond/500.css";
 import "@fontsource/cormorant-garamond/600.css";
 import "@fontsource/cormorant-garamond/700.css";
 import "./styles/main.css";
-createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);
+import { timeFormat } from "./api/regional";
+import { setTimeFormat } from "./lib/format";
+
+timeFormat().then(setTimeFormat, () => undefined).finally(() =>
+  createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>));

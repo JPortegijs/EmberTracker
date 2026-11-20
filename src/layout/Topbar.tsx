@@ -1,6 +1,7 @@
 import { ChevronRight, Eye, EyeOff } from "lucide-react";
 import { GameDataPill } from "../components/GameDataPill";
 import { cx } from "../lib/cx";
+import { fmtTime } from "../lib/format";
 import { useCurrentSection } from "../routes";
 import { useSaves } from "../state/SavesContext";
 
@@ -15,7 +16,7 @@ export function Topbar() {
       {report && <button className={cx("watch-toggle", watching && "watch-toggle--on")} onClick={() => setWatching(!watching)} title="Recalculate when the save changes">
         {watching ? <Eye size={14} /> : <EyeOff size={14} />}{watching ? "WATCHING SAVE" : "WATCH PAUSED"}
       </button>}
-      {analysedAt && <span className="topbar__updated">UPDATED {analysedAt.toLocaleTimeString()}</span>}
+      {analysedAt && <span className="topbar__updated">UPDATED {fmtTime(analysedAt)}</span>}
     </div>
   </header>;
 }

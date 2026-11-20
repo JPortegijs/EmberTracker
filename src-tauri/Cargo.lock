@@ -808,6 +808,7 @@ dependencies = [
  "tauri-build",
  "ureq",
  "walkdir",
+ "winreg 0.55.0",
 ]
 
 [[package]]

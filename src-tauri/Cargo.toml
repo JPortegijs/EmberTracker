@@ -21,3 +21,6 @@ walkdir = "2"
 ureq = { version = "2", features = ["json"] }
 ember-save = { path = "../crates/ember-save" }
 ember-gamedata = { path = "../crates/ember-gamedata" }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"

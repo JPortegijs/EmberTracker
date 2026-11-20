@@ -13,7 +13,7 @@ Enshrouded 1.0 saves (`character0.ksd`, `world0.ksd`, …) use an **SV2C** conta
 | Recipes | Discovered (seen or crafted) | character knowledge flags | No |
 | Map revealed | Discovered, overall and per biome | character fog-of-war grid against the game's biome map | No — the grid includes unplayable area |
 | Character level, XP, learned skills by name | Shown as stats | `player_character`, named from the skill tree | — |
-| World name, bases, last saved | Shown as stats | world save `world_metadata` and its `base00`, `base01`, … sections | — |
+| World name, bases, last saved | World name and bases shown as stats; last saved is read but not shown | world save `world_metadata` and its `base00`, `base01`, … sections | — |
 | Flame Shrines, Flame Sanctums, Ancient Spires, Ancient Obelisks | Discovered or completed, exact totals per biome | character knowledge flags | Yes |
 | Rescued survivors | Completed, exact total | world save `world_knowledge` flags | No — needs a world save |
 | Lore & notes (journal entries) | Discovered, exact total | character knowledge flags | No — some entries come from quests |

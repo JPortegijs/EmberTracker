@@ -1,8 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { Minus, Plus, RotateCcw } from "lucide-react";
 import { cx } from "../lib/cx";
+import { LOCATION_PX, MAJOR_LANDMARKS, type Landmark } from "../lib/landmarks";
 import type { MapImage } from "../lib/mapImage";
+import { useGameData } from "../state/GameDataContext";
 import type { Pos } from "../types/report";
 
 /** `label` is the tooltip; `name`, when given, is written next to the marker once zoomed in. */
@@ -22,6 +24,12 @@ const MAX_NAMED_MARKERS = 60;
 const NAMES_FROM_ZOOM = 0.25;
 /** Biome names are written while the view shows at least this share of the map's area. */
 const REGIONS_FROM_ZOOM = 0.09;
+/** Location icons are drawn when the view shows at most this share of the map's area and at most so many are in view. */
+const LOCATIONS_FROM_ZOOM = 0.2;
+const MAX_LOCATIONS = 200;
+/** Location names are written when the view shows at most this share of the map's area and at most so many are in view. */
+const LOCATION_NAMES_FROM_ZOOM = 0.06;
+const MAX_LOCATION_NAMES = 80;
 const ZOOM_STEP = 1.5;
 /** Pointer movement, in pixels, after which a press is a drag rather than a click. */
 const DRAG_THRESHOLD = 4;
@@ -29,6 +37,9 @@ const DRAG_THRESHOLD = 4;
 const MARKER_PX = 5;
 const NAME_PX = 14;
 const REGION_PX = 20;
+const LOCATION_NAME_PX = 12;
+/** Landmark icons grow with the zoom (with the fourth root of the zoomed-in area), up to this many times their size. */
+const MAX_ICON_GROWTH = 3;
 
 /** The view around `places`, with some room around them; the whole map without places. */
 function fit(places: Pos[], size: number, scale: number, ratio: number): Wanted {
@@ -55,12 +66,15 @@ const centreOf = (v: View): Wanted => ({ cx: v.x + v.w / 2, cy: v.y + v.h / 2, w
 
 /**
  * The map image with markers, zoomed by changing the SVG's viewBox. The view is in map cells: `scale` metres each,
- * row 0 in the north. `biomes` names the image's regions, in report biome order. `fill` makes it fill its container.
+ * row 0 in the north. `biomes` names the image's regions, in report biome order. `landmarks` are drawn under the
+ * markers to find your way by. `fill` makes it fill its container.
  */
-export function MapView({ image, scale, markers, biomes, focus, compact, fill }: {
-  image: MapImage; scale: number; markers: MapMarker[]; biomes?: string[]; focus?: Pos[]; compact?: boolean; fill?: boolean;
+export function MapView({ image, scale, markers, biomes, landmarks = [], focus, compact, fill }: {
+  image: MapImage; scale: number; markers: MapMarker[]; biomes?: string[]; landmarks?: Landmark[]; focus?: Pos[];
+  compact?: boolean; fill?: boolean;
 }) {
   const navigate = useNavigate();
+  const { iconUrl } = useGameData();
   const { size } = image;
   const svg = useRef<SVGSVGElement>(null);
   const [box, setBox] = useState<Box>({ width: 1, height: 1 });
@@ -128,17 +142,29 @@ export function MapView({ image, scale, markers, biomes, focus, compact, fill }:
     // Clear after the click event that follows, so a drag doesn't open a marker.
     setTimeout(() => { drag.current = null; });
   };
-  const open = (m: MapMarker) => {
+  const open = (m: { to?: string }) => {
     if (m.to && !drag.current?.moved) navigate(m.to);
   };
 
   const r = Math.max(MARKER_PX * perPixel, 1.2);
-  const at = (m: MapMarker) => ({ x: m.pos[0] / scale, y: size - m.pos[1] / scale });
+  const at = (m: { pos: Pos }) => ({ x: m.pos[0] / scale, y: size - m.pos[1] / scale });
   const inView = ({ x, y }: { x: number; y: number }) => x >= view.x && x <= view.x + view.w && y >= view.y && y <= view.y + view.h;
   const shown = (Math.min(view.w, size) * Math.min(view.h, size)) / (size * size);
   const named = shown <= NAMES_FROM_ZOOM ? markers.filter(m => m.name && inView(at(m))) : [];
   const showNames = named.length > 0 && named.length <= MAX_NAMED_MARKERS;
   const showRegions = biomes && shown >= REGIONS_FROM_ZOOM;
+  const inViewLocations = shown <= LOCATIONS_FROM_ZOOM ? landmarks.filter(l => l.kind === "location" && inView(at(l))) : [];
+  const locations = inViewLocations.length <= MAX_LOCATIONS ? inViewLocations : [];
+  const locationNames = shown <= LOCATION_NAMES_FROM_ZOOM && locations.length <= MAX_LOCATION_NAMES;
+  const major = MAJOR_LANDMARKS.flatMap(s => landmarks.filter(l => l.kind === s.kind).map(l => ({ ...l, symbol: s })));
+  const growth = Math.min(MAX_ICON_GROWTH, Math.max(1, shown ** -0.25));
+  const locationPx = LOCATION_PX * growth;
+  /** A landmark's game icon, or `fallback` until the game data has been extracted. */
+  const icon = (l: Landmark, px: number, fallback: ReactNode) => {
+    const url = l.icon && iconUrl(l.icon);
+    return url ? <image href={url} x={-px / 2} y={-px / 2} width={px} height={px} className="map-view__landmark-icon" /> : fallback;
+  };
+  const place = (l: Landmark) => `translate(${at(l).x} ${at(l).y}) scale(${perPixel})`;
   return <div className={cx("map-view", compact && "map-view--compact", fill && "map-view--fill")}>
     <svg ref={svg} className={cx("map-view__canvas", drag.current?.moved && "map-view__canvas--dragging")}
       viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
@@ -147,6 +173,15 @@ export function MapView({ image, scale, markers, biomes, focus, compact, fill }:
         className={cx("map-view__image", image.terrain && "map-view__image--smooth")} />
       {showRegions && image.regions.map(g => biomes[g.biome] && <text key={g.biome} x={g.x} y={g.y} fontSize={REGION_PX * perPixel}
         className="map-view__region">{biomes[g.biome]}</text>)}
+      {locations.map(l => <g key={l.key} className="map-view__location" transform={place(l)} onClick={() => open(l)}>
+        <title>{l.name}</title>
+        {icon(l, locationPx, <circle r={2.5} className="map-view__location-dot" />)}
+        {locationNames && <text x={(l.icon && iconUrl(l.icon) ? locationPx : 5) / 2 + 3} fontSize={LOCATION_NAME_PX} className="map-view__location-name">{l.name}</text>}
+      </g>)}
+      {major.map(l => <g key={l.key} className="map-view__landmark" transform={place(l)} onClick={() => open(l)}>
+        <title>{l.name}</title>
+        {icon(l, l.symbol.px * growth, <path d={l.symbol.path} transform={`scale(${growth})`} className={`map-view__symbol map-view__symbol--${l.kind}`} />)}
+      </g>)}
       {markers.map(m => <circle key={m.key} cx={at(m).x} cy={at(m).y} r={r} strokeWidth={r / 3}
         className={cx("map-view__marker", m.done && "map-view__marker--done", m.to && "map-view__marker--link")}
         onClick={() => open(m)}>

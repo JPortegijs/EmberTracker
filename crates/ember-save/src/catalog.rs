@@ -91,7 +91,8 @@ pub struct Marker {
     /// The flag bit that must be set; without one, any non-zero value counts.
     #[serde(default)]
     pub bit: Option<u32>,
-    /// Icon file name for collectibles; empty for other markers.
+    /// Icon file name: the item's icon for collectibles, the in-game map marker's icon for spires,
+    /// shrines, sanctums, obelisks and locations; empty for other markers.
     #[serde(default)]
     pub icon: String,
     #[serde(default)]
@@ -288,7 +289,7 @@ fn entries<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<KnowledgeEntry>
 
 /// The catalogue layout this crate reads. Bump it when the JSON or the way it's built changes, so
 /// stored catalogues written by an older app version are rebuilt instead of misread.
-pub const FORMAT: u32 = 5;
+pub const FORMAT: u32 = 6;
 
 fn current() -> &'static RwLock<Arc<Catalog>> {
     static CATALOG: OnceLock<RwLock<Arc<Catalog>>> = OnceLock::new();

@@ -37,7 +37,8 @@ pub struct Entry {
     /// The collection set an entry belongs to; empty when it has none.
     pub group: String,
     pub done: bool,
-    /// Icon file name (`<icons folder>/<icon>.png`, see `ember-gamedata`) for items.
+    /// Icon file name (`<icons folder>/<icon>.png`, see `ember-gamedata`) for items, and the map
+    /// marker icon for places.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
     /// An event, DLC or Twitch-drop item, or a leftover test item. It only counts toward its

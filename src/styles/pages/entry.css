@@ -1,9 +1,24 @@
+/* The side column (map, facts) runs beside the title and the content; narrow windows stack it under the title. The
+   content row takes any extra height, so the title panel stays as short as its content. */
 .entry {
   display: grid;
+  grid-template-areas: "hero side" "main side";
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: auto 1fr;
+  align-items: start;
   gap: 20px;
 }
 
+@media (max-width: 1100px) {
+  .entry {
+    grid-template-areas: "hero" "side" "main";
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+}
+
 .entry__hero {
+  grid-area: hero;
   display: flex;
   align-items: center;
   gap: 22px;
@@ -33,23 +48,18 @@
   align-self: flex-start;
 }
 
-.entry__layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
-  align-items: start;
-  gap: 20px;
-}
-
-@media (max-width: 1100px) {
-  .entry__layout {
-    grid-template-columns: 1fr;
-  }
-}
-
 .entry__main,
 .entry__side {
   display: grid;
   gap: 20px;
+}
+
+.entry__main {
+  grid-area: main;
+}
+
+.entry__side {
+  grid-area: side;
 }
 
 .entry__panel {

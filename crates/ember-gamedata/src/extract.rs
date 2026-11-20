@@ -11,7 +11,7 @@ use std::{
 use crate::tools::{hidden_command, Tools};
 
 /// The resource types the catalogue is built from.
-pub const RESOURCE_TYPES: [&str; 10] = [
+pub const RESOURCE_TYPES: [&str; 11] = [
     "keen::SkillTreeResource",
     "keen::ItemInfo",
     "keen::ItemKnowledgeResource",
@@ -22,6 +22,7 @@ pub const RESOURCE_TYPES: [&str; 10] = [
     "keen::SceneResource",
     "keen::NpcCollection",
     "keen::JournalRegistryResource",
+    "keen::MapMarkerRegistryResource",
 ];
 
 const MOD_ID: &str = "embertracker_export";

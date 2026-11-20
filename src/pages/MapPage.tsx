@@ -1,13 +1,15 @@
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
-import { LoaderCircle, Map as MapIcon, Search } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle, Map as MapIcon, Search } from "lucide-react";
 import { EmptyState } from "../components/EmptyState";
 import { MapView, type MapMarker } from "../components/MapView";
 import { Select } from "../components/Select";
 import { cx } from "../lib/cx";
 import { pct } from "../lib/format";
+import { iconsByKind, landmarks, MAJOR_LANDMARKS, type LandmarkKind } from "../lib/landmarks";
 import { BIOME_COLOURS, useMapImage } from "../lib/mapImage";
 import { BIOMES_PATH, entryLink } from "../routes";
+import { useGameData } from "../state/GameDataContext";
 import { useSaves } from "../state/SavesContext";
 import type { Report } from "../types/report";
 
@@ -55,6 +57,14 @@ function MapExplorer({ report }: { report: Report }) {
   }, [placed, category, status, query]);
   const focus = useMemo(() => query && markers.length > 0 ? markers.map(m => m.pos) : undefined, [query, markers]);
   const biomes = useMemo(() => report.biomes.map(b => b.name), [report]);
+  const showLandmarks = params.get("landmarks") !== "off";
+  const { iconUrl } = useGameData();
+  const legendIcons = useMemo(() => iconsByKind(landmarks(report)), [report]);
+  const legendIcon = (kind: LandmarkKind) => {
+    const key = legendIcons.get(kind);
+    const url = key && iconUrl(key);
+    return url ? <img className="map-legend__icon" src={url} alt="" /> : null;
+  };
 
   return <div className="map-page">
     <div className="map-page__map">
@@ -62,7 +72,8 @@ function MapExplorer({ report }: { report: Report }) {
         <LoaderCircle className="loading-panel__spinner u-spin" size={26} /><span>Drawing the map…</span>
       </div>}
       {image === null && <p className="notice notice--info">The game data has no biome map, so there's nothing to draw.</p>}
-      {image && <MapView fill image={image} scale={report.catalogue.mapScale} markers={markers} biomes={biomes} focus={focus} />}
+      {image && <MapView fill image={image} scale={report.catalogue.mapScale} markers={markers} biomes={biomes} focus={focus}
+        landmarks={showLandmarks ? landmarks(report) : undefined} />}
     </div>
     <aside className="panel map-page__side"><div className="map-page__side-body">
       <label className="search-field">
@@ -95,6 +106,26 @@ function MapExplorer({ report }: { report: Report }) {
         <div className="map-legend__row">
           <svg className="map-legend__swatch" viewBox="0 0 1 1"><circle cx={0.5} cy={0.5} r={0.4} strokeWidth={0.12} className="map-view__marker map-view__marker--done" /></svg>
           <span className="map-legend__name">Found</span>
+        </div>
+      </div>
+      <div className="map-legend">
+        <div className="map-legend__head">
+          <span className="eyebrow">Landmarks</span>
+          <button className="button button--text" onClick={() => set("landmarks", showLandmarks ? "off" : "")}>
+            {showLandmarks ? <><EyeOff size={14} /> Hide</> : <><Eye size={14} /> Show</>}
+          </button>
+        </div>
+        {[...MAJOR_LANDMARKS].reverse().map(s => <div key={s.kind} className="map-legend__row">
+          {legendIcon(s.kind) ?? <svg className="map-legend__swatch" viewBox="-8 -13 16 20">
+            <path d={s.path} className={`map-view__symbol map-view__symbol--${s.kind}`} />
+          </svg>}
+          <span className="map-legend__name">{s.label}</span>
+        </div>)}
+        <div className="map-legend__row">
+          {legendIcon("location") ?? <svg className="map-legend__swatch" viewBox="-4 -4 8 8">
+            <circle r={2.5} className="map-view__location-dot" />
+          </svg>}
+          <span className="map-legend__name">Named places, shown when zoomed in</span>
         </div>
       </div>
       <p className="copy copy--fine">

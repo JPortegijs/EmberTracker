@@ -1,10 +1,12 @@
 -- EmberTracker export. Read-only: needs only the `export` capability and never patches game files.
 --
 -- Exports what lives in content data that `kfc-parser unpack` doesn't extract: the English text
--- table (text ID -> text) and the item icons. Resources themselves are unpacked with kfc-parser.
+-- table (text ID -> text), the item and map marker icons and the map's height map. Resources
+-- themselves are unpacked with kfc-parser.
 --
 -- Output: <export dir>/translations-en.json
 --         <export dir>/icons/<item objectId>.png   about 64 px
+--         <export dir>/icons/<texture guid>.png    map marker icons, 32 to 128 px
 --         <export dir>/map/height.bin              the map's height map, raw R16
 
 if not loader.features.export then
@@ -106,3 +108,30 @@ for _, texture in ipairs(game.assets.get_resources_by_type("keen::UiTextureResou
 	end
 end
 print(string.format("[embertracker] %d map parts exported", map_parts))
+
+-- Map marker icons: each marker type in the registry names a small uncompressed UI texture. They
+-- go next to the item icons, named after the texture's GUID.
+local marker_icons, marker_failures, done = 0, 0, {}
+local registry = game.assets.get_resources_by_type("keen::MapMarkerRegistryResource")[1].data
+for _, marker_type in ipairs(registry.mapMarkers.values) do
+	local guid = marker_type.icon.image
+	local key = tostring(guid)
+	if guid and not done[key] then
+		done[key] = true
+		local ok, err = pcall(function()
+			local texture = game.assets.get_resource(guid, "keen::UiTextureResource")
+			if not texture then return end
+			local t = texture.data
+			local pixels = game.assets.get_content(t.data.hash):read_data()
+			local icon = image.decode_texture(pixels, t.format, t.size.x, t.size.y)
+			pixels:close()
+			io.export("icons/" .. key .. ".png", image.encode(icon, "png"))
+			marker_icons = marker_icons + 1
+		end)
+		if not ok then
+			marker_failures = marker_failures + 1
+			print("[embertracker] marker icon " .. key .. ": " .. tostring(err))
+		end
+	end
+end
+print(string.format("[embertracker] %d map marker icons exported, %d failed", marker_icons, marker_failures))

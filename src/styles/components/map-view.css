@@ -68,6 +68,68 @@
   dominant-baseline: middle;
 }
 
+/* Landmarks: drawn in screen pixels (their group is scaled), so sizes and stroke widths here are pixels. They show the
+   game's map marker icons, or a drawn symbol until the game data has been extracted. */
+.map-view__landmark,
+.map-view__location {
+  cursor: pointer;
+}
+
+.map-view__landmark-icon {
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .8));
+  transition: filter .2s;
+}
+
+.map-view__landmark:hover .map-view__landmark-icon,
+.map-view__location:hover .map-view__landmark-icon {
+  filter: drop-shadow(0 0 4px var(--yellow));
+}
+
+.map-view__symbol {
+  stroke: rgba(10, 8, 6, .9);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  fill-rule: evenodd;
+  transition: fill .2s;
+}
+
+.map-view__symbol--spire {
+  fill: #dfe8ff;
+}
+
+.map-view__symbol--obelisk {
+  fill: #b9c7d6;
+}
+
+.map-view__symbol--sanctum,
+.map-view__symbol--shrine {
+  fill: #ffd27a;
+}
+
+.map-view__landmark:hover .map-view__symbol {
+  fill: var(--yellow);
+}
+
+.map-view__location-dot {
+  fill: #f1e3c0;
+  stroke: rgba(10, 8, 6, .9);
+  stroke-width: 1.2;
+}
+
+.map-view__location-name {
+  fill: #f1e3c0;
+  font-style: italic;
+  dominant-baseline: middle;
+  paint-order: stroke;
+  stroke: rgba(10, 8, 6, .85);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.map-view__location:hover .map-view__location-name {
+  fill: var(--yellow);
+}
+
 .map-view__marker {
   fill: var(--ember);
   stroke: var(--ink);

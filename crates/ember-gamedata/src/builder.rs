@@ -114,9 +114,44 @@ struct LocaTag {
     loca_tag: Option<String>,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MapMarkerLine {
+    marker_type: Option<String>,
+}
+
 struct Template {
     name: String,
     loca_tag: Option<String>,
+    /// The GUID of the marker type the in-game map shows it with, if any.
+    marker_type: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MarkerRegistry {
+    map_markers: MarkerTypes,
+}
+
+#[derive(Deserialize)]
+struct MarkerTypes {
+    keys: Vec<MarkerTypeKey>,
+    values: Vec<MarkerType>,
+}
+
+#[derive(Deserialize)]
+struct MarkerTypeKey {
+    value: u32,
+}
+
+#[derive(Deserialize)]
+struct MarkerType {
+    icon: MarkerImage,
+}
+
+#[derive(Deserialize)]
+struct MarkerImage {
+    image: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -139,6 +174,8 @@ struct BiomeMap {
 pub struct Resources {
     items: Vec<ItemInfo>,
     templates: HashMap<String, Template>,
+    /// Map marker type ID -> the GUID of its icon texture.
+    marker_icons: HashMap<u32, String>,
     biome_map: Option<BiomeMap>,
     quest_entities: Option<Vec<Value>>,
     quest_items: Option<Vec<Value>>,
@@ -167,14 +204,24 @@ impl Resources {
             "keen::ItemInfo" => self.items.push(parse(ty, line)?),
             "keen::ecs::TemplateResource" => {
                 let t: TemplateLine = parse(ty, line)?;
-                let loca_tag = t
-                    .components
-                    .iter()
-                    .find(|c| c.ty == "keen::ecs::LocaTagComponent")
-                    .and_then(|c| c.value.as_ref())
-                    .and_then(|v| serde_json::from_str::<LocaTag>(v.get()).ok())
+                let component = |ty: &str| t.components.iter().find(|c| c.ty == ty).and_then(|c| c.value.as_ref()).map(|v| v.get());
+                let loca_tag = component("keen::ecs::LocaTagComponent")
+                    .and_then(|v| serde_json::from_str::<LocaTag>(v).ok())
                     .and_then(|l| l.loca_tag);
-                self.templates.insert(t.guid, Template { name: t.name.unwrap_or_default(), loca_tag });
+                let marker_type = component("keen::ecs::MapMarker")
+                    .and_then(|v| serde_json::from_str::<MapMarkerLine>(v).ok())
+                    .and_then(|m| m.marker_type);
+                self.templates.insert(t.guid, Template { name: t.name.unwrap_or_default(), loca_tag, marker_type });
+            }
+            "keen::MapMarkerRegistryResource" => {
+                let registry: MarkerRegistry = parse(ty, line)?;
+                let types = registry.map_markers;
+                self.marker_icons = types
+                    .keys
+                    .into_iter()
+                    .zip(types.values)
+                    .filter_map(|(k, v)| Some((k.value, v.icon.image?)))
+                    .collect();
             }
             "keen::BiomeMapResource" if line.contains(MAIN_SCENE) => {
                 let map: BiomeMap = parse(ty, line)?;
@@ -231,15 +278,20 @@ impl Texts {
     }
 
     fn by_guid(&self, guid: &str) -> Option<String> {
-        let hex: String = guid.chars().filter(|c| *c != '-').collect();
-        if hex.len() != 32 {
-            return None;
-        }
-        let b: Vec<u8> = (0..16).map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16)).collect::<Result<_, _>>().ok()?;
-        let ordered = [b[3], b[2], b[1], b[0], b[5], b[4], b[7], b[6]].into_iter().chain(b[8..].iter().copied());
-        let id = ordered.fold(0x811c_9dc5u32, |x, v| (x ^ v as u32).wrapping_mul(0x0100_0193));
-        self.by_id(id as u64)
+        self.by_id(guid_id(guid)? as u64)
     }
+}
+
+/// FNV-1a over a GUID's bytes in Microsoft layout: how text IDs and map marker type IDs are
+/// derived from GUIDs.
+fn guid_id(guid: &str) -> Option<u32> {
+    let hex: String = guid.chars().filter(|c| *c != '-').collect();
+    if hex.len() != 32 {
+        return None;
+    }
+    let b: Vec<u8> = (0..16).map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16)).collect::<Result<_, _>>().ok()?;
+    let ordered = [b[3], b[2], b[1], b[0], b[5], b[4], b[7], b[6]].into_iter().chain(b[8..].iter().copied());
+    Some(ordered.fold(0x811c_9dc5u32, |x, v| (x ^ v as u32).wrapping_mul(0x0100_0193)))
 }
 
 // ---- JSON helpers ---------------------------------------------------------------------------
@@ -389,6 +441,8 @@ pub struct Built {
 struct Entity {
     template: String,
     label: Option<String>,
+    /// The icon the in-game map shows it with; empty when it has none or it wasn't exported.
+    map_icon: String,
     x: f64,
     z: f64,
     biome: String,
@@ -557,7 +611,7 @@ fn missing(what: &str) -> String {
     format!("the game data has no {what}")
 }
 
-/// `icons` holds the keys of exported icons: the item's objectId as lowercase hex without dashes.
+/// `icons` holds the keys of exported icons: an item's objectId or a marker icon's texture GUID, as lowercase hex without dashes.
 pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build: &str) -> Result<Built, String> {
     let mut used_icons = HashSet::new();
     let mut icon_for = |object_id: Option<&str>| -> String {
@@ -675,9 +729,14 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
                 .filter(|&id| id != 0)
                 .map(|id| id as u32)
                 .collect();
+            let marker_icon = template
+                .and_then(|t| t.marker_type.as_deref())
+                .and_then(guid_id)
+                .and_then(|id| res.marker_icons.get(&id));
             Entity {
                 template: template.map(|t| t.name.clone()).unwrap_or_default(),
                 label: template.and_then(|t| t.loca_tag.as_deref()).and_then(|g| texts.by_guid(g)),
+                map_icon: marker_icon.map(|g| icon_for(Some(g))).unwrap_or_default(),
                 x,
                 z,
                 biome: biome_at(x, z),
@@ -692,6 +751,28 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
         }
     }
     let biome_of_flag = |id: u32| entity_by_flag.get(&id).map(|e| e.biome.clone());
+    // A place's map icon comes from the object that sets its flag, or else from the nearest object
+    // with an icon close by: an obelisk's prop sets the flag, but its map label carries the icon.
+    let marked: Vec<&Entity> = entities.iter().filter(|e| !e.map_icon.is_empty()).collect();
+    let mut flag_icons: HashMap<u32, &str> = HashMap::new();
+    for e in &marked {
+        for &id in &e.flags {
+            flag_icons.entry(id).or_insert(&e.map_icon);
+        }
+    }
+    let map_icon = |id: u32, at: Option<Pos>| -> String {
+        const NEARBY: f64 = 40.0;
+        let near = || {
+            let [x, z] = at.map(|[x, z]| [x as f64, z as f64])?;
+            marked
+                .iter()
+                .map(|e| (e, (e.x - x).hypot(e.z - z)))
+                .filter(|(_, d)| *d <= NEARBY)
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+                .map(|(e, _)| e.map_icon.as_str())
+        };
+        flag_icons.get(&id).copied().or_else(near).unwrap_or_default().to_string()
+    };
 
     let template_biome = |e: &Entity| {
         let t = e.template.to_lowercase();
@@ -915,7 +996,10 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
                 scope: scope.unwrap_or_else(|| scope_of(m.id)),
                 group: m.group,
                 bit: m.bit.filter(|&b| b != 0),
-                icon: m.icon,
+                icon: match kind {
+                    "spire" | "shrine" | "sanctum" | "obelisk" | "location" if m.icon.is_empty() => map_icon(m.id, m.pos),
+                    _ => m.icon,
+                },
                 pos: m.pos,
                 text: m.text,
                 steps: m.steps,

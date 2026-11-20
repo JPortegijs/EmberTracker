@@ -1,6 +1,6 @@
 [package]
 name = "embertracker"
-version = "0.7.0"
+version = "0.7.1"
 description = "Local-first Enshrouded progress companion"
 authors = ["EmberTracker"]
 edition = "2021"

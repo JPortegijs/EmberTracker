@@ -1,6 +1,6 @@
 [package]
 name = "ember-gamedata"
-version = "0.1.0"
+version = "0.7.1"
 description = "Builds EmberTracker's catalogue and item icons from the player's installed copy of Enshrouded"
 edition = "2021"
 license = "MIT"

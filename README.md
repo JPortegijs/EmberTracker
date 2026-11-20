@@ -1,8 +1,8 @@
-# EmberTracker — Windows 11 (v0.7.0)
+# EmberTracker — Windows 11 (v0.7.1)
 
 A local-first, read-only Enshrouded progress companion. It finds your saves, reads them without ever writing to them, and shows only the progress your saves can prove. Anything the save format doesn't expose is shown as **Unknown**, never as 0%.
 
-## What v0.7.0 reads
+## What v0.7.1 reads
 
 Enshrouded 1.0 saves (`character0.ksd`, `world0.ksd`, …) use an **SV2C** container: a table of named sections, each with an `S2BH` block header, optional zstd compression and an XXH3 checksum. (Pre-1.0 saves used a different `KSC1` container; those are detected and reported as unsupported.)
 
@@ -59,6 +59,8 @@ cargo run --example inspect -- "C:\path\to\character0.ksd" "C:\path\to\world0.ks
 `inspect` prints every section (compression, sizes, checksum) and the full progress report as JSON. It's the quickest way to check the parser against a real save.
 
 Every push to `main` and every pull request runs `.github/workflows/ci.yml`: the type check and interface build, and the tests of `ember-save`, `ember-gamedata` and the app. Pushing a `v*` tag runs `release.yml`, which tests again and publishes the installer as a GitHub release.
+
+To release, set the same version in `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, both crates' `Cargo.toml` and the two version lines at the top of this README, then update the lock files (`cargo update -p <crate> --offline` in `src-tauri` and the crates). Commit it as "Release vX.Y.Z", tag it `vX.Y.Z` and push the commit and the tag.
 
 ## Architecture
 

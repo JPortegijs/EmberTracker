@@ -49,3 +49,5 @@ jobs:
             Download **EmberTracker___VERSION___x64-setup.exe** below and run it. No admin rights or extra software needed on Windows 11.
 
             The installer isn't code-signed, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
+
+            On first start, after an update that changes the stored data, and after each Enshrouded update, EmberTracker extracts the game data (catalogue, icons and map) from your own copy of the game. This takes about a minute and waits until Enshrouded is closed; until then the app uses its built-in catalogue. Your saves are only ever read, never changed.

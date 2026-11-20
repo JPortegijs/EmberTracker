@@ -367,10 +367,10 @@ fn merged_by_name(entries: Vec<Entry>) -> Vec<Entry> {
 pub const BIOMES: [&str; 8] = [
     "Springlands",
     "Revelwood",
+    "Blackmire",
     "Nomad Highlands",
     "Kindlewastes",
     "Albaneve Summits",
-    "Blackmire",
     "Veilwater Basin",
     "Cinder's Cradle",
 ];

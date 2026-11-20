@@ -4,7 +4,7 @@ import { mapGrid } from "../api/saves";
 import type { Report } from "../types/report";
 
 /** Biome colours, in report biome order (Springlands first). */
-export const BIOME_COLOURS = ["#86a94e", "#4f8a55", "#b9a05c", "#d4a35b", "#c9d4de", "#6c5a7c", "#47939a", "#b0553a"];
+export const BIOME_COLOURS = ["#86a94e", "#4f8a55", "#6c5a7c", "#b9a05c", "#d4a35b", "#c9d4de", "#47939a", "#b0553a"];
 const OUTSIDE = "#1d1813";
 const WATER = "#2c4a5c";
 const COAST = "#1b2f3b";

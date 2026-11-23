@@ -3,10 +3,18 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  max-height: calc(100vh - 220px);
+  max-height: calc(100vh - 152px);
   background: var(--surface-well);
   border: 1px solid var(--line);
-  overflow: hidden;
+}
+
+.map-view::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -1px;
+  pointer-events: none;
+  background: var(--corner-brackets);
 }
 
 .map-view--compact {
@@ -65,7 +73,6 @@
 
 .map-view__name {
   fill: var(--text);
-  dominant-baseline: middle;
 }
 
 /* Landmarks: drawn in screen pixels (their group is scaled), so sizes and stroke widths here are pixels. They show the
@@ -130,21 +137,43 @@
   fill: var(--yellow);
 }
 
-.map-view__marker {
-  fill: var(--ember);
-  stroke: var(--ink);
-  transition: fill .2s;
-}
-
-.map-view__marker--done {
-  fill: var(--green);
-}
-
+/* Markers: diamonds like the logo's, a light outline around the found or missing colour on a dark rim that keeps
+   them visible on any terrain. The diamond and its name are one target. */
 .map-view__marker--link {
   cursor: pointer;
 }
 
-.map-view__marker--link:hover {
+.map-view__marker-rim {
+  fill: rgba(10, 8, 6, .85);
+}
+
+.map-view__marker-shape {
+  fill: var(--marker-missing);
+  stroke: var(--white);
+  stroke-linejoin: miter;
+  transition: fill .2s, stroke .2s;
+}
+
+.map-view__marker--done .map-view__marker-shape {
+  fill: var(--marker-found);
+}
+
+.map-view__marker .map-view__name {
+  pointer-events: auto;
+  transition: fill .2s;
+}
+
+/* A white diamond outlined in its own colour; yellow would vanish on the light biomes. */
+.map-view__marker--link:hover .map-view__marker-shape {
+  fill: var(--white);
+  stroke: var(--marker-missing);
+}
+
+.map-view__marker--done.map-view__marker--link:hover .map-view__marker-shape {
+  stroke: var(--marker-found);
+}
+
+.map-view__marker--link:hover .map-view__name {
   fill: var(--yellow);
 }
 

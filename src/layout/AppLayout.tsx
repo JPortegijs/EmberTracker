@@ -7,7 +7,6 @@ import { useSaves } from "../state/SavesContext";
 import { Footer } from "./Footer";
 import { PageHeading } from "./PageHeading";
 import { Sidebar } from "./Sidebar";
-import { Topbar } from "./Topbar";
 
 /** Pages that fill the window instead of scrolling as a whole. */
 const FIT_PATHS = [OVERVIEW_PATH, MAP_PATH];
@@ -19,7 +18,6 @@ export function AppLayout() {
 
   return <div className="app-shell">
     <Sidebar />
-    <Topbar />
     <main className="app-shell__main">
       <div className={cx("app-shell__content", FIT_PATHS.includes(pathname) && "app-shell__content--fit")}>
         <PageHeading />

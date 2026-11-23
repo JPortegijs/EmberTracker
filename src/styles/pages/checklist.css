@@ -18,13 +18,6 @@
   flex: 1 1 260px;
 }
 
-.checklist__count {
-  margin-left: auto;
-  color: var(--dim);
-  font-size: 15px;
-  font-style: italic;
-}
-
 .checklist__section {
   display: grid;
   gap: 18px;

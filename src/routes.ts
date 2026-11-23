@@ -14,8 +14,6 @@ export type Section = {
   utility?: boolean;
 };
 
-const journeyIntro = "Your Enshrouded journey, gathered in one place.";
-
 export const OVERVIEW_PATH = "/";
 export const SETTINGS_PATH = "/settings";
 export const BIOMES_PATH = "/biomes";
@@ -36,14 +34,19 @@ export function checklistLink(category?: string, biome?: string) {
 }
 
 export const sections: Section[] = [
-  { path: OVERVIEW_PATH, label: "Overview", hint: "Dashboard", icon: Activity, title: "The road to 100%", intro: "Only what your saves can prove. Everything else is marked unknown, not missing." },
-  { path: MAP_PATH, label: "Map", hint: "Fog of war & places", icon: MapIcon, title: "Map of Embervale", intro: "What this character has uncovered, with every place the game tracks." },
-  { path: BIOMES_PATH, label: "Biomes", hint: "Progress per biome", icon: Mountain, title: "Biomes", intro: "Every biome of Embervale, from the Springlands to Cinder's Cradle." },
-  { path: "/collections", label: "Collections", hint: "Items & gear", icon: Boxes, title: "Collections", intro: journeyIntro, group: "collections" },
-  { path: "/progression", label: "Progression", hint: "Wells, roots & quests", icon: Trophy, title: "Progression", intro: journeyIntro, group: "progression" },
-  { path: "/exploration", label: "Exploration", hint: "Map & lore", icon: Compass, title: "Exploration", intro: journeyIntro, group: "exploration" },
-  { path: CHECKLIST_PATH, label: "Still to find", hint: "Everything, item by item", icon: ListChecks, title: "Still to find", intro: "Every item, place and note the game tracks, with what you've found and what's left." },
-  { path: SETTINGS_PATH, label: "Settings", hint: "Save files & preferences", icon: Settings, title: "Settings", intro: "How EmberTracker finds and reads your saves.", utility: true },
+  // The overview first, then from the shortest label to the longest. Each hint is set a little wider than its label
+  // (the hint's smaller italic needs more letters for that).
+  { path: OVERVIEW_PATH, label: "Overview", hint: "All your progress", icon: Activity, title: "The road to 100%", intro: "Only what your saves can prove. Everything else is marked unknown, not missing." },
+  { path: MAP_PATH, label: "Map", hint: "The world", icon: MapIcon, title: "Map of Embervale", intro: "What this character has uncovered, with every place the game tracks." },
+  { path: BIOMES_PATH, label: "Biomes", hint: "Eight regions", icon: Mountain, title: "Biomes", intro: "Every biome of Embervale, from the Springlands to Cinder's Cradle." },
+  { path: CHECKLIST_PATH, label: "Checklist", hint: "Everything listed", icon: ListChecks, title: "Checklist", intro: "Every item, place and note the game tracks, with what you've found and what's left." },
+  { path: "/exploration", label: "Exploration", hint: "Shrines, spires & lore", icon: Compass, title: "Exploration", group: "exploration",
+    intro: "The shrines, sanctums, spires and obelisks you've reached, the places you've discovered and the lore you've read." },
+  { path: "/progression", label: "Progression", hint: "Wells, roots & quests", icon: Trophy, title: "Progression", group: "progression",
+    intro: "Elixir Wells cleared, Shroud Roots destroyed, recipes learned, survivors rescued and quests completed." },
+  { path: "/collections", label: "Collections", hint: "Items & journal sets", icon: Boxes, title: "Collections", group: "collections",
+    intro: "Every item you've picked up, and how far along each of the journal's collection sets is." },
+  { path: SETTINGS_PATH, label: "Settings", hint: "Saves & folders", icon: Settings, title: "Settings", intro: "How EmberTracker finds and reads your saves.", utility: true },
 ];
 
 /** Entry pages aren't in the sidebar. */

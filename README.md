@@ -22,7 +22,7 @@ Enshrouded 1.0 saves (`character0.ksd`, `world0.ksd`, …) use an **SV2C** conta
 | Quests (the journal's quests) | Completed, exact total; quests that share a name count once. A region's own quests count toward its biome; survivor and Flame quests have no biome | character knowledge flags | No |
 | Per biome (all eight) | Every category above that has a biome; each row opens the checklist for that biome, and the percentage averages the rows. The share of the biome's map uncovered is shown beside it, not averaged in | the same flags, grouped by biome | — |
 
-The **Still to find** page (`/checklist`) lists every entry of every category as a tile with its in-game icon, found or not. It filters by category, biome, status and name. An item, and a recipe for it, only has a biome when the game places the item in the world or lists it in a journal set; the rest come from loot, crafting and terrain, and the page says so when a biome filter is active. The filters live in the URL, so category cards and biome rows link straight to a filtered view.
+The **Checklist** page (`/checklist`) lists every entry of every category as a tile with its in-game icon, found or not. It filters by category, biome, status and name. An item, and a recipe for it, only has a biome when the game places the item in the world or lists it in a journal set; the rest come from loot, crafting and terrain, and the page says so when a biome filter is active. The filters live in the URL, so category cards and biome rows link straight to a filtered view.
 
 Every tile opens a **detail page** (`/entry/<category>/<id>`) with what the game files say about it: an item's description, lore, "where to get it" hint, rarity, level, variants (picked up, used, inspected), the recipes that make it with their ingredients and station, the journal sets it belongs to and the recipes it's used in; a quest's giver, recommended level, description and steps; a lore entry's text and collection; a survivor's crafting station. Anything with a place in the world shows it on a small map. Ingredients and related entries link to their own pages.
 
@@ -69,7 +69,7 @@ To release, set the same version in `package.json`, `package-lock.json`, `src-ta
   - `api/` typed wrappers around the Tauri commands
   - `state/SavesContext.tsx` scanning, analysis, save selection and the change watcher, shared through `useSaves()`
   - `state/GameDataContext.tsx` follows the game data job, re-analyses when a new catalogue arrives and serves icon URLs
-  - `layout/` app shell: sidebar, top bar, page heading
+  - `layout/` app shell: sidebar, page heading, and footer (with game data progress, the save watcher and the update notice)
   - `pages/` one component per route
   - `components/` reusable UI (category cards and rows, entry tiles, the zoomable map, badges, progress bars, save file rows, empty state)
   - `lib/` formatting and `localStorage` helpers and the map image (`mapImage.ts`), `types/` report types
@@ -93,7 +93,7 @@ To release, set the same version in `package.json`, `package-lock.json`, `src-ta
 
 ## Game data
 
-The catalogue and item icons come from the player's own copy of Enshrouded, so they always match the installed version and the game's artwork never ships with the app. Nothing needs to be run by hand. On start, and every ten minutes, the app compares the game's Steam build with the stored data. When they differ, or there's no data yet, it rebuilds it in the background. This takes about a minute and the top bar shows progress. If the game is running it waits until it's closed, because EML needs the game files unlocked. Until the first run finishes, and on PCs without the game, the app uses the catalogue embedded in `ember-save` and shows generic icons.
+The catalogue and item icons come from the player's own copy of Enshrouded, so they always match the installed version and the game's artwork never ships with the app. Nothing needs to be run by hand. On start, and every ten minutes, the app compares the game's Steam build with the stored data. When they differ, or there's no data yet, it rebuilds it in the background. This takes about a minute and the footer shows progress. If the game is running it waits until it's closed, because EML needs the game files unlocked. Until the first run finishes, and on PCs without the game, the app uses the catalogue embedded in `ember-save` and shows generic icons.
 
 A refresh:
 

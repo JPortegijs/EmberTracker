@@ -34,12 +34,19 @@ const ZOOM_STEP = 1.5;
 /** Pointer movement, in pixels, after which a press is a drag rather than a click. */
 const DRAG_THRESHOLD = 4;
 /** On-screen sizes, in pixels. */
-const MARKER_PX = 5;
+const MARKER_PX = 4;
 const NAME_PX = 14;
 const REGION_PX = 20;
 const LOCATION_NAME_PX = 12;
+/** Half the cap height of the body font (Alegreya), in em: the baseline offset that centres a name on its marker. */
+const CAP_MIDDLE = 0.637 / 2;
 /** Landmark icons grow with the zoom (with the fourth root of the zoomed-in area), up to this many times their size. */
 const MAX_ICON_GROWTH = 3;
+/** Markers grow with the zoom like landmark icons, but less. */
+const MAX_MARKER_GROWTH = 1.5;
+
+/** The points of a diamond around `x`, `y`, `d` from its centre to each corner. */
+export const diamond = (x: number, y: number, d: number) => `${x},${y - d} ${x + d},${y} ${x},${y + d} ${x - d},${y}`;
 
 /** The view around `places`, with some room around them; the whole map without places. */
 function fit(places: Pos[], size: number, scale: number, ratio: number): Wanted {
@@ -146,18 +153,23 @@ export function MapView({ image, scale, markers, biomes, landmarks = [], focus, 
     if (m.to && !drag.current?.moved) navigate(m.to);
   };
 
-  const r = Math.max(MARKER_PX * perPixel, 1.2);
+  const shown = (Math.min(view.w, size) * Math.min(view.h, size)) / (size * size);
+  const growth = Math.min(MAX_ICON_GROWTH, Math.max(1, shown ** -0.25));
+  const r = MARKER_PX * perPixel * Math.min(MAX_MARKER_GROWTH, growth);
+  /** Half the marker diamond's diagonal, so it covers about as much as a circle of radius `r`. */
+  const d = r * 1.25;
   const at = (m: { pos: Pos }) => ({ x: m.pos[0] / scale, y: size - m.pos[1] / scale });
   const inView = ({ x, y }: { x: number; y: number }) => x >= view.x && x <= view.x + view.w && y >= view.y && y <= view.y + view.h;
-  const shown = (Math.min(view.w, size) * Math.min(view.h, size)) / (size * size);
   const named = shown <= NAMES_FROM_ZOOM ? markers.filter(m => m.name && inView(at(m))) : [];
   const showNames = named.length > 0 && named.length <= MAX_NAMED_MARKERS;
+  const namedKeys = new Set(showNames ? named.map(m => m.key) : []);
+  // Named markers last, so other markers don't cover their names.
+  const ordered = namedKeys.size ? [...markers.filter(m => !namedKeys.has(m.key)), ...named] : markers;
   const showRegions = biomes && shown >= REGIONS_FROM_ZOOM;
   const inViewLocations = shown <= LOCATIONS_FROM_ZOOM ? landmarks.filter(l => l.kind === "location" && inView(at(l))) : [];
   const locations = inViewLocations.length <= MAX_LOCATIONS ? inViewLocations : [];
   const locationNames = shown <= LOCATION_NAMES_FROM_ZOOM && locations.length <= MAX_LOCATION_NAMES;
   const major = MAJOR_LANDMARKS.flatMap(s => landmarks.filter(l => l.kind === s.kind).map(l => ({ ...l, symbol: s })));
-  const growth = Math.min(MAX_ICON_GROWTH, Math.max(1, shown ** -0.25));
   const locationPx = LOCATION_PX * growth;
   /** A landmark's game icon, or `fallback` until the game data has been extracted. */
   const icon = (l: Landmark, px: number, fallback: ReactNode) => {
@@ -182,13 +194,17 @@ export function MapView({ image, scale, markers, biomes, landmarks = [], focus, 
         <title>{l.name}</title>
         {icon(l, l.symbol.px * growth, <path d={l.symbol.path} transform={`scale(${growth})`} className={`map-view__symbol map-view__symbol--${l.kind}`} />)}
       </g>)}
-      {markers.map(m => <circle key={m.key} cx={at(m).x} cy={at(m).y} r={r} strokeWidth={r / 3}
-        className={cx("map-view__marker", m.done && "map-view__marker--done", m.to && "map-view__marker--link")}
-        onClick={() => open(m)}>
-        <title>{m.label}</title>
-      </circle>)}
-      {showNames && named.map(m => <text key={m.key} x={at(m).x + r * 1.8} y={at(m).y} fontSize={NAME_PX * perPixel}
-        strokeWidth={NAME_PX * perPixel / 4} className="map-view__name">{m.name}</text>)}
+      {ordered.map(m => {
+        const { x, y } = at(m);
+        return <g key={m.key} className={cx("map-view__marker", m.done && "map-view__marker--done", m.to && "map-view__marker--link")}
+          onClick={() => open(m)}>
+          <title>{m.label}</title>
+          <polygon points={diamond(x, y, d + r * 0.3)} className="map-view__marker-rim" />
+          <polygon points={diamond(x, y, d)} strokeWidth={r / 5} className="map-view__marker-shape" />
+          {namedKeys.has(m.key) && <text x={x + d + r} y={y + NAME_PX * perPixel * CAP_MIDDLE}
+            fontSize={NAME_PX * perPixel} strokeWidth={NAME_PX * perPixel / 4} className="map-view__name">{m.name}</text>}
+        </g>;
+      })}
     </svg>
     <div className="map-view__controls">
       <button className="map-view__button" onClick={() => zoom(1 / ZOOM_STEP)} title="Zoom in"><Plus size={16} /></button>

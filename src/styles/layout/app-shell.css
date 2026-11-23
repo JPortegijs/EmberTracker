@@ -3,9 +3,8 @@
   position: relative;
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: 1fr auto;
   grid-template-areas:
-    "sidebar header"
     "sidebar main"
     "sidebar footer";
   height: 100vh;
@@ -50,13 +49,6 @@
 .app-shell__sidebar {
   grid-area: sidebar;
   z-index: 1;
-}
-
-.app-shell__topbar {
-  grid-area: header;
-  position: sticky;
-  top: 0;
-  z-index: 5;
 }
 
 .app-shell__main {

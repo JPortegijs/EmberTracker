@@ -36,9 +36,31 @@
   white-space: nowrap;
 }
 
-.app-footer__icon {
-  flex-shrink: 0;
-  color: var(--sand);
+/* Whether the save is watched for changes */
+.app-footer__watch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 6px;
+  padding: 4px 11px;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--dim);
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition: border-color .2s, color .2s;
+}
+
+.app-footer__watch:hover {
+  border-color: var(--sand);
+}
+
+.app-footer__watch--on {
+  border-color: var(--line-gold);
+  box-shadow: 0 0 12px #ecd79914;
+  color: var(--gold);
 }
 
 .app-footer__separator {

@@ -8,7 +8,7 @@ import { ProgressBar } from "./ProgressBar";
 export function CategoryCard({ c }: { c: Category }) {
   const foundOnly = isFoundOnly(c);
   const missing = c.entries.filter(e => !e.done && isCounted(e)).length;
-  const linkLabel = foundOnly ? `Show ${c.entries.length} found` : missing ? `${missing} still to find` : "All found";
+  const linkLabel = foundOnly ? `Show ${c.entries.length} found` : missing ? `${missing} missing` : "All found";
 
   return <section className="panel stat-card">
     <div className="stat-card__head">

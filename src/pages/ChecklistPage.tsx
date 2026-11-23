@@ -10,7 +10,7 @@ import { useSaves } from "../state/SavesContext";
 import type { Category, Entry, Report } from "../types/report";
 
 const STATUSES = [
-  { id: "missing", label: "To find" },
+  { id: "missing", label: "Missing" },
   { id: "found", label: "Found" },
   { id: "all", label: "All" },
 ] as const;
@@ -62,7 +62,6 @@ function Checklist({ report }: { report: Report }) {
       .filter(s => s.total > 0);
   }, [categories, category, biome, status, query]);
 
-  const count = shown.reduce((n, s) => n + s.entries.length, 0);
   // An item only has a biome when the game places it in the world or lists it in a journal set.
   const withoutBiomes = biome && biome !== NO_BIOME
     ? categories.filter(c => (!category || c.id === category) && !c.entries.some(e => e.biome))
@@ -80,10 +79,9 @@ function Checklist({ report }: { report: Report }) {
         options={[{ value: "", label: "All biomes" }, ...biomeNames.map(b => ({ value: b, label: b })), { value: NO_BIOME, label: "No biome" }]} />
       <div className="segmented">
         {STATUSES.map(s => <button key={s.id} className={cx("segmented__option", s.id === status && "segmented__option--active")} onClick={() => set("status", s.id === "missing" ? "" : s.id)}>
-          {s.label}
+          <span className="segmented__label">{s.label}</span>
         </button>)}
       </div>
-      <span className="checklist__count">{count.toLocaleString()} shown</span>
     </div>
 
     {shown.map(s => <ChecklistSection key={s.c.id} {...s} biomes={biomeNames} biomeFiltered={!!biome} />)}

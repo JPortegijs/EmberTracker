@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { AlertTriangle, Hourglass, LoaderCircle, RotateCw } from "lucide-react";
 import type { GameDataStep } from "../api/gameData";
 import { useGameData } from "../state/GameDataContext";
@@ -10,10 +11,10 @@ const STEPS: Record<GameDataStep, string> = {
   saving: "saving",
 };
 
-/** Shows the background game data update; hidden while everything is up to date. */
-export function GameDataPill() {
+/** Shows the background game data update; `idle` while everything is up to date. */
+export function GameDataPill({ idle = null }: { idle?: ReactNode }) {
   const { status, retry } = useGameData();
-  if (!status) return null;
+  if (!status) return idle;
 
   if (status.state === "working") {
     return <span className="status-pill" title="EmberTracker reads item names, icons and places from your copy of Enshrouded so they match your game version. This takes about a minute.">
@@ -31,5 +32,5 @@ export function GameDataPill() {
       <button className="status-pill__action" onClick={retry}><RotateCw size={12} />TRY AGAIN</button>
     </span>;
   }
-  return null;
+  return idle;
 }

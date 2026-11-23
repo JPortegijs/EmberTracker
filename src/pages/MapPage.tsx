@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Eye, EyeOff, LoaderCircle, Map as MapIcon, Search } from "lucide-react";
 import { EmptyState } from "../components/EmptyState";
-import { MapView, type MapMarker } from "../components/MapView";
+import { diamond, MapView, type MapMarker } from "../components/MapView";
 import { Select } from "../components/Select";
 import { cx } from "../lib/cx";
 import { pct } from "../lib/format";
@@ -14,11 +14,13 @@ import { useSaves } from "../state/SavesContext";
 import type { Report } from "../types/report";
 
 const STATUSES = [
-  { id: "missing", label: "To find" },
+  { id: "missing", label: "Missing" },
   { id: "found", label: "Found" },
   { id: "all", label: "All" },
 ] as const;
 type Status = (typeof STATUSES)[number]["id"];
+const LEGEND_RIM = diamond(0.5, 0.5, 0.5);
+const LEGEND_DIAMOND = diamond(0.5, 0.5, 0.4);
 
 export function MapPage() {
   const { report } = useSaves();
@@ -84,7 +86,7 @@ function MapExplorer({ report }: { report: Report }) {
         options={[{ value: "", label: "Everything with a place" }, ...placed.map(c => ({ value: c.id, label: c.title }))]} />
       <div className="segmented">
         {STATUSES.map(s => <button key={s.id} className={cx("segmented__option", s.id === status && "segmented__option--active")} onClick={() => set("status", s.id === "missing" ? "" : s.id)}>
-          {s.label}
+          <span className="segmented__label">{s.label}</span>
         </button>)}
       </div>
       <p className="copy copy--fine">
@@ -100,11 +102,15 @@ function MapExplorer({ report }: { report: Report }) {
           <b className="map-legend__value">{pct(b.revealed)}</b>
         </Link>)}
         <div className="map-legend__row">
-          <svg className="map-legend__swatch" viewBox="0 0 1 1"><circle cx={0.5} cy={0.5} r={0.4} strokeWidth={0.12} className="map-view__marker" /></svg>
-          <span className="map-legend__name">Still to find</span>
+          <svg className="map-legend__swatch" viewBox="0 0 1 1"><g className="map-view__marker">
+            <polygon points={LEGEND_RIM} className="map-view__marker-rim" /><polygon points={LEGEND_DIAMOND} strokeWidth={0.065} className="map-view__marker-shape" />
+          </g></svg>
+          <span className="map-legend__name">Missing</span>
         </div>
         <div className="map-legend__row">
-          <svg className="map-legend__swatch" viewBox="0 0 1 1"><circle cx={0.5} cy={0.5} r={0.4} strokeWidth={0.12} className="map-view__marker map-view__marker--done" /></svg>
+          <svg className="map-legend__swatch" viewBox="0 0 1 1"><g className="map-view__marker map-view__marker--done">
+            <polygon points={LEGEND_RIM} className="map-view__marker-rim" /><polygon points={LEGEND_DIAMOND} strokeWidth={0.065} className="map-view__marker-shape" />
+          </g></svg>
           <span className="map-legend__name">Found</span>
         </div>
       </div>

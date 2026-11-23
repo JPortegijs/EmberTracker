@@ -134,16 +134,25 @@
 }
 
 .segmented__option {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
   height: 40px;
   padding: 0 14px;
   background: none;
   border: 0;
   color: var(--dim);
-  font: 700 11px var(--caps);
+  font: 700 11px/1 var(--caps);
   letter-spacing: 1.4px;
   text-transform: uppercase;
   cursor: pointer;
   transition: color .2s, background .2s;
+}
+
+/* Centres the capitals rather than the font's line box, which sits them off-centre */
+.segmented__label {
+  text-box: trim-both cap alphabetic;
 }
 
 .segmented__option + .segmented__option {

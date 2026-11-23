@@ -51,7 +51,7 @@ function EntryDetails({ report }: { report: Report }) {
 function DetailView({ d, report }: { d: Detail; report: Report }) {
   const { entry } = d;
   const image = useMapImage(report);
-  const status = entry.done ? "Found" : entry.limited ? "Not found · event, DLC or Twitch drop" : "Still to find";
+  const status = entry.done ? "Found" : entry.limited ? "Missing · event, DLC or Twitch drop" : "Missing";
   const where = [d.categoryTitle, entry.biome, entry.group].filter(Boolean).join(" · ");
 
   return <div className="entry">

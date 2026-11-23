@@ -9,7 +9,15 @@ export function setTimeFormat(f: TimeFormat) {
   regional = { locale: supported ? f.locale! : undefined, hour12: f.hour12 ?? undefined };
 }
 
-export const pct = (n: number | null, digits = 0) => (n === null ? "—" : `${n.toFixed(digits)}%`);
+/** `n` rounded to `digits` decimals, except that anything short of 100 never rounds up to 100. */
+export function roundPercent(n: number, digits = 0) {
+  const rounded = n.toFixed(digits);
+  if (n >= 100 - 1e-9 || Number(rounded) < 100) return rounded;
+  const step = 10 ** digits;
+  return (Math.floor(n * step) / step).toFixed(digits);
+}
+
+export const pct = (n: number | null, digits = 0) => (n === null ? "—" : `${roundPercent(n, digits)}%`);
 
 export const fmtSize = (n: number) =>
   n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;

@@ -12,7 +12,7 @@
 }
 
 .map-page__map {
-  height: calc(100vh - 220px);
+  height: calc(100vh - 152px);
 }
 
 /* The panel's corner decorations reach past its edges, so the scrolling happens on the body inside it. */

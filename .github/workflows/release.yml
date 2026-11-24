@@ -51,3 +51,20 @@ jobs:
             The installer isn't code-signed, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
 
             On first start, after an update that changes the stored data, and after each Enshrouded update, EmberTracker extracts the game data (catalogue, icons and map) from your own copy of the game. This takes about a minute and waits until Enshrouded is closed; until then the app uses its built-in catalogue. Your saves are only ever read, never changed.
+
+      # Set these repository variables from Partner Center's Product identity page to build the Store package.
+      - name: Microsoft Store package
+        if: vars.MSIX_IDENTITY_NAME != ''
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: ./scripts/build-msix.ps1 -SkipBuild -IdentityName $env:MSIX_IDENTITY_NAME -Publisher $env:MSIX_PUBLISHER -PublisherDisplayName $env:MSIX_PUBLISHER_DISPLAY_NAME
+
+      - uses: actions/upload-artifact@v4
+        if: vars.MSIX_IDENTITY_NAME != ''
+        with:
+          name: EmberTracker-msix
+          path: src-tauri/target/msix/*.msix
+          if-no-files-found: error

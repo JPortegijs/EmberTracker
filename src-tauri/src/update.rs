@@ -1,5 +1,5 @@
 //! Tells the player when a newer EmberTracker is out, by asking GitHub for the latest release. Nothing is
-//! downloaded or installed: the interface links to the release page.
+//! downloaded or installed: the interface links to the release page. The Store build skips this.
 
 use std::time::Duration;
 
@@ -24,8 +24,12 @@ fn parse(version: &str) -> Option<(u32, u32, u32)> {
     parts.next().is_none().then_some(version)
 }
 
-/// The latest release's version when it's newer than `current`. Errors (offline, rate limited) count as no update.
+/// The latest release's version when it's newer than `current`. Errors (offline, rate limited) count as no update,
+/// and so does running from the Store package, which the Store keeps up to date.
 pub fn newer_than(current: &str) -> Option<String> {
+    if crate::package::packaged() {
+        return None;
+    }
     let release: Release = ureq::get(LATEST_RELEASE_API)
         .set("User-Agent", concat!("EmberTracker/", env!("CARGO_PKG_VERSION")))
         .set("Accept", "application/vnd.github+json")

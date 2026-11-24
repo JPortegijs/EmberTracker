@@ -91,8 +91,15 @@ impl GameData {
         self.status.lock().unwrap().state = state;
     }
 
-    /// Ends the current wait, e.g. when the player asks to try again.
+    /// Ends the current wait, e.g. when the player asks to try again. Leaves the failure right away, so
+    /// the interface sees the new attempt start instead of the old failure.
     pub fn retry(&self) {
+        {
+            let mut status = self.status.lock().unwrap();
+            if matches!(status.state, State::Failed { .. }) {
+                status.state = State::Checking;
+            }
+        }
         *self.wake.0.lock().unwrap() = true;
         self.wake.1.notify_all();
     }

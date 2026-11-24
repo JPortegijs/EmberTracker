@@ -1,4 +1,5 @@
 mod gamedata;
+mod package;
 mod regional;
 mod update;
 
@@ -221,7 +222,14 @@ fn open_releases_page() -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            let game_data = GameData::load(app.path().app_local_data_dir()?.join("gamedata"));
+            let data_dir = match package::local_data_dir(&app.config().identifier) {
+                Some(dir) => {
+                    app.asset_protocol_scope().allow_directory(dir.join("gamedata"), true)?;
+                    dir
+                }
+                None => app.path().app_local_data_dir()?,
+            };
+            let game_data = GameData::load(data_dir.join("gamedata"));
             game_data.start();
             app.manage(game_data);
             app.manage(Analysed::default());

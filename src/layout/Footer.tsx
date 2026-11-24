@@ -1,7 +1,5 @@
-import { useEffect, useState } from "react";
-import { ArrowUpCircle, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { version } from "../../package.json";
-import { checkForUpdate, openReleasesPage } from "../api/updates";
 import { GameDataPill } from "../components/GameDataPill";
 import { cx } from "../lib/cx";
 import { fmtTime } from "../lib/format";
@@ -9,10 +7,6 @@ import { useSaves } from "../state/SavesContext";
 
 export function Footer() {
   const { report, watching, setWatching, analysedAt } = useSaves();
-  const [newer, setNewer] = useState<string | null>(null);
-  useEffect(() => {
-    checkForUpdate().then(setNewer).catch(() => {});
-  }, []);
 
   return <footer className="app-shell__footer app-footer">
     <GameDataPill idle={<span>EMBERTRACKER <i className="app-footer__diamond">◆</i> BUILT FOR THE FLAMEBORN</span>} />
@@ -26,10 +20,6 @@ export function Footer() {
         <span className="app-footer__separator" />
       </>}
       <span className="app-footer__version">v{version}</span>
-      {newer && <button className="app-footer__update" onClick={() => openReleasesPage().catch(() => {})}
-        title="Open the release page to download it">
-        <ArrowUpCircle size={13} /> v{newer} available
-      </button>}
     </span>
   </footer>;
 }

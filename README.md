@@ -69,12 +69,12 @@ To release, set the same version in `package.json`, `package-lock.json`, `src-ta
   - `api/` typed wrappers around the Tauri commands
   - `state/SavesContext.tsx` scanning, analysis, save selection and the change watcher, shared through `useSaves()`
   - `state/GameDataContext.tsx` follows the game data job, re-analyses when a new catalogue arrives and serves icon URLs
-  - `layout/` app shell: sidebar, page heading, and footer (with game data progress, the save watcher and the update notice)
+  - `layout/` app shell: sidebar, page heading, and footer (with game data progress and the save watcher)
   - `pages/` one component per route
   - `components/` reusable UI (category cards and rows, entry tiles, the zoomable map, badges, progress bars, save file rows, empty state)
   - `lib/` formatting and `localStorage` helpers and the map image (`mapImage.ts`), `types/` report types
   - `styles/` plain CSS with BEM class names (`.block__element--modifier`), imported through `main.css` in layers: `settings/` (tokens), `generic/` (reset, scrollbar, keyframes), `base/` (document defaults), `components/`, `layout/` (app shell), `pages/` (one block per route) and `utilities/` (`u-` prefix). `boot.css` styles the loader in `index.html` that shows until React mounts. No inline styles: dynamic values go through element attributes (`<progress value>`, SVG `stroke-dasharray`, the map's `viewBox`).
-- `src-tauri/src/lib.rs` — Tauri commands: `scan_saves` (Steam via registry and default paths, local saves, custom folder), `analyse_saves`, `entry_detail` and `map_grid` (both from the flags of the last analysis; the map is sent as raw bytes), `map_terrain` (the stored height map as raw bytes), `file_stamps` (change detection), `game_data_status`, `retry_game_data`, `check_for_update` and `open_releases_page` (see `update.rs`), and `time_format`, the Windows regional format (`regional.rs`), which dates and times follow because the WebView uses the display language.
+- `src-tauri/src/lib.rs` — Tauri commands: `scan_saves` (Steam via registry and default paths, local saves, custom folder), `analyse_saves`, `entry_detail` and `map_grid` (both from the flags of the last analysis; the map is sent as raw bytes), `map_terrain` (the stored height map as raw bytes), `file_stamps` (change detection), `game_data_status`, `retry_game_data`, and `time_format`, the Windows regional format (`regional.rs`), which dates and times follow because the WebView uses the display language.
 - Pages render inside an error boundary (`components/ErrorBoundary.tsx`), so a page that fails shows the error with a way back instead of a blank window.
 - `crates/ember-save/` — standalone, read-only parser:
   - `container.rs` SV2C container, checksums, zstd sections
@@ -150,7 +150,7 @@ How the builder recognises things:
 3. Report checksum mismatches and unrecognised layouts instead of guessing.
 4. Version the catalogue against game builds.
 
-Network use: on start the app asks GitHub's API for the latest EmberTracker release and, when it's newer, shows a link to it in the footer; nothing is downloaded or installed. The game data refresh downloads EML once (see Game data). No save data ever leaves the PC.
+Network use: the game data refresh downloads EML once (see Game data); nothing else goes online. No save data ever leaves the PC.
 
 ## Licence
 

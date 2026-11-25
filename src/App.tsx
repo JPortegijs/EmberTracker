@@ -2,11 +2,13 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { AppLayout } from "./layout/AppLayout";
 import { BiomesPage } from "./pages/BiomesPage";
 import { CategoryPage } from "./pages/CategoryPage";
+import { CharacterPage } from "./pages/CharacterPage";
 import { ChecklistPage } from "./pages/ChecklistPage";
 import { EntryPage } from "./pages/EntryPage";
 import { MapPage } from "./pages/MapPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { StoragePage } from "./pages/StoragePage";
 import { GameDataProvider } from "./state/GameDataContext";
 import { SavesProvider } from "./state/SavesContext";
 
@@ -24,6 +26,9 @@ export default function App() {
             <Route path="checklist" element={<ChecklistPage />} />
             <Route path="map" element={<MapPage />} />
             <Route path="entry/:category/:id" element={<EntryPage />} />
+            <Route path="character" element={<CharacterPage />} />
+            <Route path="character/storage" element={<StoragePage />} />
+            <Route path="storage" element={<Navigate to="/character/storage" replace />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="saves" element={<Navigate to="/settings" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />

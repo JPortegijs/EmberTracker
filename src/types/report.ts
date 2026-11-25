@@ -38,6 +38,8 @@ export type Entry = {
   icon?: string;
   limited?: boolean;
   pos?: Pos;
+  /** An item's debug name, which says what kind of item it is (`Armor_T5_Warrior_Tank_Helmet`). */
+  code?: string;
 };
 
 export type Category = {

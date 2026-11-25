@@ -1,5 +1,8 @@
 import { useLocation } from "react-router";
-import { Activity, Boxes, Compass, ListChecks, Map as MapIcon, Mountain, ScrollText, Settings, Trophy, type LucideIcon } from "lucide-react";
+import {
+  Activity, Boxes, Compass, ListChecks, Map as MapIcon, Mountain, ScrollText, Settings, Trophy, UserRound, Warehouse,
+  type LucideIcon,
+} from "lucide-react";
 import type { Group } from "./types/report";
 
 export type Section = {
@@ -19,6 +22,8 @@ export const SETTINGS_PATH = "/settings";
 export const BIOMES_PATH = "/biomes";
 export const CHECKLIST_PATH = "/checklist";
 export const MAP_PATH = "/map";
+export const CHARACTER_PATH = "/character";
+export const STORAGE_PATH = `${CHARACTER_PATH}/storage`;
 const ENTRY_PATH = "/entry";
 
 /** Link to one entry's detail page. */
@@ -55,10 +60,18 @@ const entrySection: Section = {
   intro: "What the game files and your saves say about this entry.",
 };
 
+/** The character's own pages, opened from the character card rather than the sidebar list. */
+export const characterSections: Section[] = [
+  { path: CHARACTER_PATH, label: "Character", hint: "", icon: UserRound, title: "Your character",
+    intro: "Who you're playing, and the plans you keep for this character." },
+  { path: STORAGE_PATH, label: "Storage plan", hint: "Twenty chests", icon: Warehouse, title: "Storage plan",
+    intro: "Twenty chests, and which of your items goes into which." },
+];
+
 export const sectionForGroup = (group: Group) => sections.find(s => s.group === group)!;
 
 export function useCurrentSection() {
   const { pathname } = useLocation();
   if (pathname.startsWith(`${ENTRY_PATH}/`)) return entrySection;
-  return sections.find(s => s.path === pathname) ?? sections[0];
+  return [...sections, ...characterSections].find(s => s.path === pathname) ?? sections[0];
 }

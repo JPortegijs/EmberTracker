@@ -42,6 +42,8 @@
 @import "./pages/checklist.css";
 @import "./pages/entry.css";
 @import "./pages/map.css";
+@import "./pages/character.css";
+@import "./pages/storage.css";
 @import "./pages/settings.css";
 
 /* Utilities: single-purpose helpers, last so they win */

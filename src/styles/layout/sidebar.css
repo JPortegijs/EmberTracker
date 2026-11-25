@@ -73,14 +73,48 @@
   white-space: nowrap;
 }
 
-/* The selected character */
+/* The selected character; opens the character page */
 .world-card {
   position: relative;
+  display: block;
   margin-bottom: 32px;
-  padding: 18px 18px 17px;
+  padding: 18px 18px 14px;
   background: linear-gradient(160deg, #2b2117, #17120e);
   border: 1px solid var(--line-gold);
   box-shadow: inset 0 1px 0 #ecd79914, 0 8px 24px #00000066;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.world-card:hover,
+.world-card--active {
+  border-color: var(--gold);
+  box-shadow: inset 0 1px 0 #ecd79914, 0 8px 24px #00000066, 0 0 14px #ecd79926;
+}
+
+.world-card:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.world-card__open {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--dim);
+  font: 700 10px var(--caps);
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  transition: color .2s;
+}
+
+.world-card:hover .world-card__open,
+.world-card--active .world-card__open {
+  color: var(--gold);
 }
 
 .world-card::after {

@@ -1,7 +1,7 @@
 import { NavLink } from "react-router";
-import { Flame } from "lucide-react";
+import { ChevronRight, Flame } from "lucide-react";
 import { cx } from "../lib/cx";
-import { OVERVIEW_PATH, sections, type Section } from "../routes";
+import { CHARACTER_PATH, OVERVIEW_PATH, sections, type Section } from "../routes";
 import { useSaves } from "../state/SavesContext";
 
 function NavItem({ s }: { s: Section }) {
@@ -18,13 +18,18 @@ export function Sidebar() {
       <div className="brand__mark"><Flame className="brand__flame" size={22} /></div>
       <div><div className="brand__name">EMBER<span className="brand__accent">TRACKER</span></div><div className="brand__tagline">FLAMEBORN COMPANION</div></div>
     </div>
-    <div className="world-card">
-      <div className="world-card__top"><span className="eyebrow world-card__label">ACTIVE CHARACTER</span>{report && <span className="pulse-dot" />}</div>
+    <NavLink to={CHARACTER_PATH} className={({ isActive }) => cx("world-card", isActive && "world-card--active")}
+      title="Open your character page">
+      <div className="world-card__top">
+        <span className="eyebrow world-card__label">ACTIVE CHARACTER</span>
+        {report && <span className="pulse-dot" />}
+      </div>
       {report ? <>
         <div className="world-card__name">{report.character.name ?? "Unnamed Flameborn"}</div>
         <div className="world-card__note">Level {report.character.level ?? "?"} · {report.world ? report.world.name ?? "with world save" : "no world save"}</div>
       </> : <div className="world-card__note">No save loaded yet</div>}
-    </div>
+      <div className="world-card__open">Character &amp; plans <ChevronRight size={14} /></div>
+    </NavLink>
     <nav className="nav">
       <div className="nav__label">YOUR JOURNEY</div>
       <div className="nav__list">

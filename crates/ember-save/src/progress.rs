@@ -47,6 +47,10 @@ pub struct Entry {
     pub limited: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pos: Option<Pos>,
+    /// An item's debug name (that of its first variant), which says what kind of item it is:
+    /// `Armor_T5_Warrior_Tank_Helmet`, `Food_T2_raw_fruit_Strawberry`. Empty for everything else.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub code: String,
 }
 
 impl Entry {
@@ -60,6 +64,7 @@ impl Entry {
             icon: (!icon.is_empty()).then(|| icon.into()),
             limited: false,
             pos: None,
+            code: String::new(),
         }
     }
 }
@@ -191,7 +196,11 @@ pub fn categories(
     let by_name = |kind: KnowledgeKind, category: Option<&str>, done: &dyn Fn(u32) -> bool| {
         let mut named: BTreeMap<&str, Entry> = BTreeMap::new();
         for k in cat.knowledge.iter().filter(|k| k.kind == kind && category.is_none_or(|c| k.category == c)) {
-            let e = named.entry(k.name.as_str()).or_insert_with(|| Entry { limited: true, ..Entry::new(k.id, &k.name, "", "", false, "") });
+            let e = named.entry(k.name.as_str()).or_insert_with(|| Entry {
+                limited: true,
+                code: if kind == KnowledgeKind::Item { k.debug_name.clone() } else { String::new() },
+                ..Entry::new(k.id, &k.name, "", "", false, "")
+            });
             e.done |= done(flags(k.id));
             e.limited &= is_limited(&k.debug_name);
             if e.icon.is_none() && !k.icon.is_empty() {

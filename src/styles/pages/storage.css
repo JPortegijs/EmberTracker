@@ -1,0 +1,263 @@
+.storage {
+  display: grid;
+  gap: 20px;
+}
+
+/* Accent colour per row of chests, used by the jump chips and the row panels */
+.storage--raw { --accent: #c9b78f; }
+.storage--arcane { --accent: #b996f0; }
+.storage--creatures { --accent: var(--blood); }
+.storage--kitchen { --accent: var(--green); }
+.storage--building { --accent: #d39a5b; }
+.storage--combat { --accent: var(--ember); }
+.storage--display { --accent: var(--gold); }
+.storage--overflow { --accent: var(--dim); }
+
+.storage__summary {
+  display: grid;
+  gap: 20px;
+}
+
+.storage__stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.storage__stat {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--line-soft);
+}
+
+.storage__stat-value {
+  color: var(--white);
+  font: 600 34px/1 var(--display);
+}
+
+.storage__stat-label {
+  font-size: 10px;
+}
+
+.storage__jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.storage__chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px 0 0;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font: 15px var(--body);
+  cursor: pointer;
+  transition: border-color .2s, color .2s;
+}
+
+.storage__chip:hover {
+  border-color: var(--accent);
+  color: var(--white);
+}
+
+.storage__chip-number {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-width: 30px;
+  border-right: 1px solid var(--line);
+  color: var(--accent);
+  font: 700 12px var(--caps);
+}
+
+.storage-category {
+  display: grid;
+  gap: 20px;
+  border-top: 2px solid var(--accent);
+}
+
+.storage-category__title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.storage-category__badge {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  transform: rotate(45deg);
+  background: radial-gradient(circle, #2b2117, #120e0b 80%);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+}
+
+.storage-category__badge svg {
+  transform: rotate(-45deg);
+}
+
+.storage-category__near {
+  color: var(--dim);
+  font-size: 15px;
+  font-style: italic;
+}
+
+.storage-category__tally {
+  color: var(--muted);
+  font-size: 16px;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.storage-category__chests {
+  display: grid;
+  grid-auto-columns: 340px;
+  grid-auto-flow: column;
+  gap: 14px;
+  padding-bottom: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+
+/* Big chests scroll inside the card, so every card in a row is the same height without making the row huge */
+.chest {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  max-height: 560px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--line);
+  scroll-snap-align: start;
+  scroll-margin-top: 12px;
+}
+
+.chest__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: linear-gradient(90deg, #ffffff08, transparent);
+  border-bottom: 1px solid var(--line);
+}
+
+.chest__number {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font: 700 14px var(--caps);
+  letter-spacing: 1px;
+}
+
+.chest__heading {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.chest__name {
+  margin: 0;
+  color: var(--white);
+  font: 600 21px/1.15 var(--display);
+}
+
+.chest__note {
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 14px;
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chest__tally {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.chest__body {
+  overflow-y: auto;
+  padding-bottom: 6px;
+}
+
+.chest__empty {
+  padding: 14px;
+}
+
+.chest__section-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 13px 6px;
+  background: #0f0c0a;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--accent);
+  font-size: 10px;
+}
+
+.chest__section-count {
+  color: var(--dim);
+  letter-spacing: 0;
+}
+
+.chest__items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  align-content: start;
+  gap: 2px 8px;
+  margin: 0;
+  padding: 8px 10px;
+  list-style: none;
+}
+
+.chest__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid transparent;
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color .2s, color .2s;
+}
+
+.chest__item:hover {
+  border-color: var(--line-gold);
+  color: var(--gold);
+}
+
+.chest__item--missing {
+  opacity: .45;
+}
+
+.chest__item--missing:hover {
+  opacity: 1;
+}
+
+.chest__item-name {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .storage__stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

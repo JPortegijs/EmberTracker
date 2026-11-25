@@ -1,0 +1,89 @@
+import { useMemo, type ReactNode } from "react";
+import { Link } from "react-router";
+import { BookOpen, ChevronRight, Clock, Globe, House, Sparkle, Sparkles, UserRound, type LucideIcon } from "lucide-react";
+import { EmptyState } from "../components/EmptyState";
+import { fmtDate } from "../lib/format";
+import { fillPlan } from "../lib/storagePlan";
+import { characterSections, STORAGE_PATH } from "../routes";
+import { useSaves } from "../state/SavesContext";
+import type { Report } from "../types/report";
+
+export function CharacterPage() {
+  const { report } = useSaves();
+  if (!report) {
+    return <EmptyState icon={<UserRound />} title="Your character">
+      Select a character save in Settings to see this character and the plans you keep for it.
+    </EmptyState>;
+  }
+  return <Character report={report} />;
+}
+
+function Character({ report }: { report: Report }) {
+  const { character, world } = report;
+  return <div className="character">
+    <section className="panel hero">
+      <div className="hero__top">
+        <div className="hero__crest" title="Character level">
+          <div className="hero__crest-inner">
+            <div className="hero__crest-text">
+              <span className="hero__crest-label">LEVEL</span>
+              <strong className="hero__crest-value">{character.level ?? "?"}</strong>
+            </div>
+          </div>
+        </div>
+        <div className="hero__identity">
+          <span className="eyebrow eyebrow--gold">ACTIVE CHARACTER</span>
+          <h2 className="hero__name">{character.name ?? "Unnamed Flameborn"}</h2>
+          <div className="hero__meta">
+            <span className="hero__meta-item"><Globe size={15} />{world ? world.name ?? "Unnamed world" : "No world save selected"}</span>
+            {world?.savedAt && <span className="hero__meta-item"><Clock size={15} />Saved {fmtDate(world.savedAt * 1000)}</span>}
+          </div>
+        </div>
+      </div>
+      <div className="hero__stats">
+        <Fact icon={Sparkle} label="Experience" value={character.xp?.toLocaleString() ?? "—"} />
+        <Fact icon={Sparkles} label="Skill ranks" value={character.skillRanks ?? "—"} />
+        <Fact icon={BookOpen} label="Skills learned" value={character.skills.length} />
+        <Fact icon={House} label="Bases" value={world?.bases ?? "—"} />
+      </div>
+    </section>
+
+    <div className="eyebrow character__heading">YOUR PLANS</div>
+    <div className="character__plans">
+      <StoragePlanCard report={report} />
+    </div>
+  </div>;
+}
+
+function Fact({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: ReactNode }) {
+  return <div className="hero__stat">
+    <Icon size={18} className="hero__stat-icon" />
+    <strong className="hero__stat-value">{value}</strong>
+    <span className="eyebrow hero__stat-label">{label}</span>
+  </div>;
+}
+
+function StoragePlanCard({ report }: { report: Report }) {
+  const section = characterSections.find(s => s.path === STORAGE_PATH)!;
+  const { chests, items, found } = useMemo(() => {
+    const chests = fillPlan(report.categories).flatMap(g => g.chests);
+    const items = chests.flatMap(c => c.sections.flatMap(s => s.items));
+    return { chests: chests.length, items: items.length, found: items.filter(i => i.entry.done).length };
+  }, [report]);
+
+  return <Link className="panel plan-card" to={STORAGE_PATH}>
+    <div className="plan-card__head">
+      <div className="icon-badge"><section.icon size={22} /></div>
+      <div>
+        <h3 className="plan-card__title">{section.title}</h3>
+        <p className="copy plan-card__text">{section.intro}</p>
+      </div>
+    </div>
+    <div className="plan-card__facts">
+      <span><b>{chests}</b> chests</span>
+      <span><b>{items.toLocaleString()}</b> items</span>
+      <span><b>{found.toLocaleString()}</b> picked up</span>
+    </div>
+    <span className="plan-card__open">Open {section.title.toLowerCase()} <ChevronRight size={15} /></span>
+  </Link>;
+}

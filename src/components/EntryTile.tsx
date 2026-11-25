@@ -14,15 +14,15 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   spires: TowerControl, obelisks: Milestone, locations: MapPin, lore: BookOpen, journal: Gem, quests: ScrollText,
 };
 
-export function EntryIcon({ category, icon, large }: { category: string; icon?: string; large?: boolean }) {
+export function EntryIcon({ category, icon, large, small }: { category: string; icon?: string; large?: boolean; small?: boolean }) {
   const { iconUrl } = useGameData();
   const [broken, setBroken] = useState(false);
   const src = icon ? iconUrl(icon) : null;
   const Fallback = CATEGORY_ICONS[category] ?? Package;
-  return <div className={cx("tile__icon", large && "tile__icon--large")}>
+  return <div className={cx("tile__icon", large && "tile__icon--large", small && "tile__icon--small")}>
     {src && !broken
       ? <img className="tile__image" src={src} alt="" loading="lazy" onError={() => setBroken(true)} />
-      : <Fallback size={large ? 34 : 22} />}
+      : <Fallback size={large ? 34 : small ? 16 : 22} />}
   </div>;
 }
 

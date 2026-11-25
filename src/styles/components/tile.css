@@ -48,6 +48,16 @@
   height: 88px;
 }
 
+.tile__icon--small {
+  width: 34px;
+  height: 34px;
+}
+
+.tile__icon--small .tile__image {
+  width: 30px;
+  height: 30px;
+}
+
 .tile__text {
   display: grid;
   flex: 1;

@@ -1,6 +1,6 @@
 [package]
 name = "ember-save"
-version = "0.9.0"
+version = "0.10.0"
 description = "Read-only parser for Enshrouded 1.0 save files"
 edition = "2021"
 license = "MIT"

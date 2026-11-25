@@ -1,7 +1,7 @@
 {
   "id": "embertracker_export",
   "name": "EmberTracker export",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "capabilities": ["export"],
   "description": "Read-only: exports the game's English text table and item icons for EmberTracker's catalogue.",
   "authors": ["EmberTracker"]

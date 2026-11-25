@@ -1,13 +1,14 @@
 -- EmberTracker export. Read-only: needs only the `export` capability and never patches game files.
 --
 -- Exports what lives in content data that `kfc-parser unpack` doesn't extract: the English text
--- table (text ID -> text), the item and map marker icons and the map's height map. Resources
+-- table (text ID -> text), the item and map marker icons and the map's height maps. Resources
 -- themselves are unpacked with kfc-parser.
 --
 -- Output: <export dir>/translations-en.json
 --         <export dir>/icons/<item objectId>.png   about 64 px
 --         <export dir>/icons/<texture guid>.png    map marker icons, 32 to 128 px
 --         <export dir>/map/height.bin              the map's height map, raw R16
+--         <export dir>/map/detail/<x>-<y>.bc4      its detail height tiles, raw BC4
 
 if not loader.features.export then
 	print("[embertracker] export capability is off; run with `emm.exe run -g <game> --export`")
@@ -91,13 +92,18 @@ print(string.format("[embertracker] %d icons exported, %d skipped, %d failed", i
 
 -- The in-game map is drawn by a shader from parts of the UiMapResource texture. Its height map
 -- (R16, one value per biome map cell, row 0 in the north) is uncompressed, so its bytes are
--- exported as they are.
+-- exported as they are. So are its DetailHeight(x,y) tiles: BC4 without mips, the fine relief
+-- on top of the height map, with x from the west and y from the south.
 local MAP_PARTS = {
 	_map_shader_parameters_baseHeight = "map/height.bin",
 }
-local map_parts = 0
+local map_parts, detail_tiles = 0, 0
 for _, texture in ipairs(game.assets.get_resources_by_type("keen::UiTextureResource")) do
 	local file = MAP_PARTS[texture.data.debugName]
+	local x, y = texture.data.debugName:match("^DetailHeight%((%d+),(%d+)%)$")
+	if x and texture.data.format == "BC4_unorm_block" then
+		file = "map/detail/" .. x .. "-" .. y .. ".bc4"
+	end
 	if file then
 		local ok, err = pcall(function()
 			local pixels = game.assets.get_content(texture.data.data.hash):read_data()

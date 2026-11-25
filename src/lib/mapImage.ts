@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { mapTerrain } from "../api/gameData";
+import { gameDataStatus, mapDetail, mapTerrain } from "../api/gameData";
 import { mapGrid } from "../api/saves";
 import type { Report } from "../types/report";
 
@@ -17,11 +17,21 @@ const CONTOUR_STEP = 1200;
 const RELIEF = 1400;
 /** Cells per block when looking for a spot to put each biome's name. */
 const LABEL_BLOCK = 16;
+/** Height units per step of a detail height tile, whose values are offsets around 127 from the height map. */
+const DETAIL_SCALE = 6;
+const DETAIL_ZERO = 127;
+/** Rendered detail tiles kept for reuse. */
+const DETAIL_CACHE = 32;
 
 /** Where a biome's name goes: `biome` is the report biome index, `x` and `y` are map cells. */
 export type MapRegion = { biome: number; x: number; y: number };
+/**
+ * The map in finer detail: `tiles` × `tiles` images that each cover a square of the map. `tile` renders the one at
+ * `column` from the west and `row` from the north as an image URL, or null when there's none.
+ */
+export type MapDetail = { tiles: number; tile: (column: number, row: number) => Promise<string | null> };
 /** `terrain`: drawn with relief and water; without it biomes are flat colours. */
-export type MapImage = { url: string; size: number; hasFog: boolean; terrain: boolean; regions: MapRegion[] };
+export type MapImage = { url: string; size: number; hasFog: boolean; terrain: boolean; regions: MapRegion[]; detail: MapDetail | null };
 
 const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 
@@ -73,7 +83,152 @@ function regions(biomeAt: (x: number, y: number) => number, size: number): MapRe
   return [...best].map(([biome, i]) => ({ biome, x: (i % n) * LABEL_BLOCK + half, y: Math.floor(i / n) * LABEL_BLOCK + half }));
 }
 
-function render(cells: Uint8Array, heights: Uint16Array): MapImage | null {
+/** A BC4 texture's values, row by row; null unless it's square. */
+function decodeBc4(bytes: Uint8Array) {
+  // BC4 keeps 8 bytes per 4 × 4 pixels: two end values, then a 3-bit palette index per pixel.
+  const side = Math.round(Math.sqrt(bytes.length * 2));
+  if (!side || side % 4 || side * side !== bytes.length * 2) return null;
+  const values = new Uint8Array(side * side);
+  const palette = new Float32Array(8);
+  const blocks = side / 4;
+  for (let block = 0, o = 0; o < bytes.length; block++, o += 8) {
+    const [a, b] = [bytes[o], bytes[o + 1]];
+    palette[0] = a;
+    palette[1] = b;
+    if (a > b) for (let i = 1; i < 7; i++) palette[i + 1] = ((7 - i) * a + i * b) / 7;
+    else {
+      for (let i = 1; i < 5; i++) palette[i + 1] = ((5 - i) * a + i * b) / 5;
+      palette[6] = 0;
+      palette[7] = 255;
+    }
+    const low = bytes[o + 2] | bytes[o + 3] << 8 | bytes[o + 4] << 16;
+    const high = bytes[o + 5] | bytes[o + 6] << 8 | bytes[o + 7] << 16;
+    const [x, y] = [(block % blocks) * 4, Math.floor(block / blocks) * 4];
+    for (let i = 0; i < 16; i++) {
+      const index = i < 8 ? (low >> (3 * i)) & 7 : (high >> (3 * (i - 8))) & 7;
+      values[(y + (i >> 2)) * side + x + (i & 3)] = palette[index];
+    }
+  }
+  return { side, values };
+}
+
+/**
+ * Renders detail tiles like `render` draws the whole map, but with the detail height's fine relief on top and with
+ * colours, fog and heights blended between cells. Contour lines follow the height map alone, so they stay smooth.
+ */
+function detailRenderer(cells: Uint8Array, heights: Uint16Array, sea: number, tiles: number): MapDetail {
+  const size = Math.round(Math.sqrt(cells.length));
+  const palette = [OUTSIDE, ...BIOME_COLOURS].map(rgb);
+  const [water, coast] = [rgb(WATER), rgb(COAST)];
+  const clamp = (v: number) => Math.min(size - 1, Math.max(0, v));
+  // The slope per cell, blended between cells below, so the relief has no steps at cell edges.
+  const slopes = new Float32Array(size * size);
+  const height = (x: number, y: number) => heights[clamp(y) * size + clamp(x)];
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    slopes[y * size + x] = (height(x + 1, y) - height(x - 1, y)) - (height(x, y + 1) - height(x, y - 1));
+  }
+
+  function draw(column: number, row: number, side: number, detail: Uint8Array) {
+    const perCell = side / (size / tiles);
+    const [left, top] = [column * (size / tiles), row * (size / tiles)];
+    const at = (x: number, y: number) => Math.min(side - 1, Math.max(0, y)) * side + Math.min(side - 1, Math.max(0, x));
+    // Where a pixel's centre falls between the centres of the four cells around it.
+    const corner = new Int32Array(side * side);
+    const weights = new Float32Array(side * side * 2);
+    const base = new Float32Array(side * side);
+    const fine = new Float32Array(side * side);
+    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
+      const p = y * side + x;
+      const u = Math.min(size - 1.001, Math.max(0, left + (x + 0.5) / perCell - 0.5));
+      const v = Math.min(size - 1.001, Math.max(0, top + (y + 0.5) / perCell - 0.5));
+      const [cx, cy] = [Math.floor(u), Math.floor(v)];
+      const [fx, fy] = [u - cx, v - cy];
+      const i = cy * size + cx;
+      corner[p] = i;
+      weights[p * 2] = fx;
+      weights[p * 2 + 1] = fy;
+      base[p] = (heights[i] * (1 - fx) + heights[i + 1] * fx) * (1 - fy) + (heights[i + size] * (1 - fx) + heights[i + size + 1] * fx) * fy;
+      fine[p] = base[p] + DETAIL_SCALE * (detail[p] - DETAIL_ZERO);
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = side;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    const image = context.createImageData(side, side);
+    const reach = Math.max(1, Math.round(perCell / 2));
+    const wet = (x: number, y: number) => fine[at(x, y)] <= sea;
+    const band = (x: number, y: number) => Math.floor(base[at(x, y)] / CONTOUR_STEP);
+    const around = [0, 0, 0, 0];
+    const share = [0, 0, 0, 0];
+    const data = image.data;
+    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
+      const p = y * side + x;
+      const i = corner[p];
+      const [fx, fy] = [weights[p * 2], weights[p * 2 + 1]];
+      around[0] = i; around[1] = i + 1; around[2] = i + size; around[3] = i + size + 1;
+      share[0] = (1 - fx) * (1 - fy); share[1] = fx * (1 - fy); share[2] = (1 - fx) * fy; share[3] = fx * fy;
+      let revealed = 0;
+      let [r, g, b] = [0, 0, 0];
+      let k = 1;
+      for (let j = 0; j < 4; j++) if (cells[around[j]] & REVEALED) revealed += share[j];
+      if (wet(x, y)) {
+        [r, g, b] = wet(x - reach, y) && wet(x + reach, y) && wet(x, y - reach) && wet(x, y + reach) ? water : coast;
+      } else {
+        for (let j = 0; j < 4; j++) {
+          const biome = palette[cells[around[j]] & ~REVEALED] ?? palette[0];
+          r += biome[0] * share[j];
+          g += biome[1] * share[j];
+          b += biome[2] * share[j];
+        }
+        const slope = (slopes[i] * (1 - fx) + slopes[i + 1] * fx) * (1 - fy) + (slopes[i + size] * (1 - fx) + slopes[i + size + 1] * fx) * fy
+          + DETAIL_SCALE * perCell * ((detail[at(x + 1, y)] - detail[at(x - 1, y)]) - (detail[at(x, y + 1)] - detail[at(x, y - 1)]));
+        k = Math.max(0.4, Math.min(1.3, 1 - slope / RELIEF));
+        if (band(x - 1, y) !== band(x + 1, y) || band(x, y - 1) !== band(x, y + 1)) k *= 0.82;
+      }
+      const hidden = HIDDEN + (k - 1) * HIDDEN * 0.6;
+      k = hidden + (k - hidden) * revealed;
+      data[p * 4] = r * k;
+      data[p * 4 + 1] = g * k;
+      data[p * 4 + 2] = b * k;
+      data[p * 4 + 3] = 255;
+    }
+    context.putImageData(image, 0, 0);
+    return new Promise<string | null>(resolve => canvas.toBlob(blob => resolve(blob && URL.createObjectURL(blob))));
+  }
+
+  const cache = new Map<string, Promise<string | null>>();
+  // One tile at a time, each in its own task, so drawing several doesn't freeze the page.
+  let queue: Promise<unknown> = Promise.resolve();
+  return {
+    tiles,
+    tile(column, row) {
+      const key = `${column},${row}`;
+      const cached = cache.get(key);
+      if (cached) {
+        cache.delete(key);
+        cache.set(key, cached);
+        return cached;
+      }
+      const job = queue.then(async () => {
+        const bytes = await mapDetail(column, tiles - 1 - row);
+        await new Promise(resolve => setTimeout(resolve));
+        const decoded = decodeBc4(bytes);
+        return decoded ? draw(column, row, decoded.side, decoded.values) : null;
+      }).catch(() => null);
+      queue = job;
+      cache.set(key, job);
+      if (cache.size > DETAIL_CACHE) {
+        const [oldest, url] = cache.entries().next().value!;
+        cache.delete(oldest);
+        url.then(u => u && URL.revokeObjectURL(u));
+      }
+      return job;
+    },
+  };
+}
+
+function render(cells: Uint8Array, heights: Uint16Array, detailTiles: number): MapImage | null {
   const size = Math.round(Math.sqrt(cells.length));
   if (!size || size * size !== cells.length) return null;
   const terrain = heights.length === cells.length;
@@ -111,7 +266,8 @@ function render(cells: Uint8Array, heights: Uint16Array): MapImage | null {
   }
   context.putImageData(image, 0, 0);
   const biomeAt = (x: number, y: number) => wet(x, y) ? -1 : (cells[y * size + x] & ~REVEALED) - 1;
-  return { url: canvas.toDataURL(), size, hasFog, terrain, regions: regions(biomeAt, size) };
+  const detail = terrain && detailTiles > 0 && size % detailTiles === 0 ? detailRenderer(cells, heights, sea, detailTiles) : null;
+  return { url: canvas.toDataURL(), size, hasFog, terrain, regions: regions(biomeAt, size), detail };
 }
 
 let cache: { report: Report; image: MapImage | null } | null = null;
@@ -123,8 +279,8 @@ export function useMapImage(report: Report | null) {
     if (!report) return setImage(null);
     if (cache?.report === report) return setImage(cache.image);
     let live = true;
-    Promise.all([mapGrid(), mapTerrain().catch(() => new Uint16Array())])
-      .then(([cells, heights]) => render(cells, heights))
+    Promise.all([mapGrid(), mapTerrain().catch(() => new Uint16Array()), gameDataStatus().then(s => s.detailTiles ?? 0, () => 0)])
+      .then(([cells, heights, detailTiles]) => render(cells, heights, detailTiles))
       .catch(() => null)
       .then(result => {
         cache = { report, image: result };

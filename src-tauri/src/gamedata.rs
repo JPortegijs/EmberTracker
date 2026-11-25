@@ -9,7 +9,7 @@ use std::{
     time::Duration,
 };
 
-use ember_gamedata::{Step, Stored};
+use ember_gamedata::{Detail, Step, Stored};
 use serde::Serialize;
 
 const WHILE_GAME_RUNS: Duration = Duration::from_secs(20);
@@ -42,6 +42,10 @@ pub struct Status {
     has_terrain: bool,
     #[serde(skip)]
     terrain: Option<PathBuf>,
+    /// The map's detail height tiles per side, for [`GameData::detail_tile`]; 0 without them.
+    detail_tiles: usize,
+    #[serde(skip)]
+    detail: Option<Detail>,
 }
 
 pub struct GameData {
@@ -61,6 +65,8 @@ impl GameData {
             generation: 0,
             has_terrain: false,
             terrain: None,
+            detail_tiles: 0,
+            detail: None,
         };
         if let Some(s) = stored {
             Self::apply(&mut status, s);
@@ -73,6 +79,8 @@ impl GameData {
         status.catalog_build = stored.catalog.game_build.clone();
         status.has_terrain = stored.terrain.is_some();
         status.terrain = stored.terrain;
+        status.detail_tiles = stored.detail.as_ref().map_or(0, |d| d.tiles);
+        status.detail = stored.detail;
         let heights = status.terrain.as_deref().and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
         ember_save::catalog::install(stored.catalog.with_terrain(&heights));
     }
@@ -84,6 +92,12 @@ impl GameData {
     /// The raw height map of the installed game data, if it has one.
     pub fn terrain(&self) -> Option<Vec<u8>> {
         let path = self.status.lock().unwrap().terrain.clone()?;
+        std::fs::read(path).ok()
+    }
+
+    /// The raw BC4 bytes of a detail height tile of the installed game data, if it has them.
+    pub fn detail_tile(&self, x: usize, y: usize) -> Option<Vec<u8>> {
+        let path = self.status.lock().unwrap().detail.as_ref()?.tile(x, y)?;
         std::fs::read(path).ok()
     }
 

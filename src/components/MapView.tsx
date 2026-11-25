@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { Minus, Plus, RotateCcw } from "lucide-react";
 import { cx } from "../lib/cx";
 import { LOCATION_PX, MAJOR_LANDMARKS, type Landmark } from "../lib/landmarks";
-import type { MapImage } from "../lib/mapImage";
+import type { MapDetail, MapImage } from "../lib/mapImage";
 import { useGameData } from "../state/GameDataContext";
 import type { Pos } from "../types/report";
 
@@ -30,6 +30,8 @@ const MAX_LOCATIONS = 200;
 /** Location names are written when the view shows at most this share of the map's area and at most so many are in view. */
 const LOCATION_NAMES_FROM_ZOOM = 0.06;
 const MAX_LOCATION_NAMES = 80;
+/** Detail tiles are drawn once a map cell is at least this many pixels wide. */
+const DETAIL_FROM_PX = 4;
 const ZOOM_STEP = 1.5;
 /** Pointer movement, in pixels, after which a press is a drag rather than a click. */
 const DRAG_THRESHOLD = 4;
@@ -71,6 +73,37 @@ function show(wanted: Wanted, size: number, ratio: number): View {
 
 const centreOf = (v: View): Wanted => ({ cx: v.x + v.w / 2, cy: v.y + v.h / 2, w: v.w });
 
+/** The detail tiles over `view` as "column,row" keys, or none when cells are drawn smaller than `DETAIL_FROM_PX`. */
+function detailKeys(detail: MapDetail | null, view: View, size: number, perPixel: number) {
+  if (!detail || perPixel > 1 / DETAIL_FROM_PX) return [];
+  const cells = size / detail.tiles;
+  const span = (start: number, length: number) =>
+    [Math.max(0, Math.floor(start / cells)), Math.min(detail.tiles - 1, Math.floor((start + length) / cells))];
+  const [[c0, c1], [r0, r1]] = [span(view.x, view.w), span(view.y, view.h)];
+  const keys: string[] = [];
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) keys.push(`${c},${r}`);
+  return keys;
+}
+
+/** The image URLs of the detail tiles of `keys` that are ready, by key. */
+function useDetailTiles(detail: MapDetail | null, keys: string[]) {
+  const [ready, setReady] = useState<{ detail: MapDetail | null; urls: Record<string, string> }>({ detail, urls: {} });
+  const wanted = keys.join(" ");
+  useEffect(() => {
+    if (!detail || !wanted) return;
+    let live = true;
+    for (const key of wanted.split(" ")) {
+      const [column, row] = key.split(",").map(Number);
+      detail.tile(column, row).then(url => {
+        if (!live || !url) return;
+        setReady(r => r.detail === detail && r.urls[key] === url ? r : { detail, urls: { ...(r.detail === detail ? r.urls : {}), [key]: url } });
+      });
+    }
+    return () => { live = false; };
+  }, [detail, wanted]);
+  return ready.detail === detail ? keys.filter(k => ready.urls[k]).map(k => ({ key: k, url: ready.urls[k] })) : [];
+}
+
 /**
  * The map image with markers, zoomed by changing the SVG's viewBox. The view is in map cells: `scale` metres each,
  * row 0 in the north. `biomes` names the image's regions, in report biome order. `landmarks` are drawn under the
@@ -108,6 +141,8 @@ export function MapView({ image, scale, markers, biomes, landmarks = [], focus, 
   const ratio = box.height / box.width;
   const view = show(wanted ?? fit(JSON.parse(focusKey) as Pos[], size, scale, ratio), size, ratio);
   const perPixel = view.w / box.width;
+  const detailTiles = useDetailTiles(image.detail, detailKeys(image.detail, view, size, perPixel));
+  const tileCells = image.detail ? size / image.detail.tiles : 0;
 
   const toMap = (clientX: number, clientY: number) => {
     const rect = svg.current!.getBoundingClientRect();
@@ -183,6 +218,11 @@ export function MapView({ image, scale, markers, biomes, landmarks = [], focus, 
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
       <image href={image.url} x={0} y={0} width={size} height={size} preserveAspectRatio="none"
         className={cx("map-view__image", image.terrain && "map-view__image--smooth")} />
+      {detailTiles.map(({ key, url }) => {
+        const [column, row] = key.split(",").map(Number);
+        return <image key={key} href={url} x={column * tileCells} y={row * tileCells} width={tileCells} height={tileCells}
+          preserveAspectRatio="none" className="map-view__image map-view__image--smooth" />;
+      })}
       {showRegions && image.regions.map(g => biomes[g.biome] && <text key={g.biome} x={g.x} y={g.y} fontSize={REGION_PX * perPixel}
         className="map-view__region">{biomes[g.biome]}</text>)}
       {locations.map(l => <g key={l.key} className="map-view__location" transform={place(l)} onClick={() => open(l)}>

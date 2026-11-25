@@ -184,6 +184,13 @@ fn map_terrain(game_data: State<Arc<GameData>>) -> Response {
     Response::new(game_data.terrain().unwrap_or_default())
 }
 
+/// A tile of the in-game map's detail height as raw BC4, x from the west and y from the south;
+/// empty when the game data has none.
+#[tauri::command(async)]
+fn map_detail(game_data: State<Arc<GameData>>, x: usize, y: usize) -> Response {
+    Response::new(game_data.detail_tile(x, y).unwrap_or_default())
+}
+
 #[tauri::command]
 fn file_stamps(paths: Vec<String>) -> Vec<Option<u64>> {
     paths.iter().map(|p| modified_ms(Path::new(p))).collect()
@@ -218,6 +225,7 @@ pub fn run() {
             entry_detail,
             map_grid,
             map_terrain,
+            map_detail,
             file_stamps,
             game_data_status,
             retry_game_data,

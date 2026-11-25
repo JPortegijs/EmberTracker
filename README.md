@@ -30,6 +30,8 @@ The **Map** page (`/map`) draws the biome map, brightened where the character ha
 
 The **Character** page (`/character`) opens from the character card at the top of the sidebar. It shows the character's level, experience, skills, bases and when the world was last saved, and the plans kept for it. The **storage plan** (`/character/storage`) is one of them: twenty numbered chests, from Wood & Plants to Overflow & Unsorted, shown in themed rows that scroll sideways, each chest split into sections. Every storable item (materials, gear, ammunition, food, building pieces, seedlings, instruments, collectibles, gems and tools) has exactly one chest. It searches by item, section or chest name and dims the items this character hasn't picked up yet. The plan lives in `src/lib/storagePlan.ts`: sections name items, and rules match the item's debug name (sent as `code` on item entries) for the rest, sorted by tier. An item goes into the first chest that names it, then the first rule that takes it; anything left goes into Overflow.
 
+The **build planner** (`/character/build`) is the other plan: a top-down grid of a Flame Altar's build zone, with the altar in the middle and north up. The altar level (1 to 4) sets the zone to 40, 80, 120 or 160 m a side, and each cell is 2 m, the size of the game's foundations and walls. Floor, wall, door, home, workspace, path, farmland, water and garden tiles are painted with a brush or a rectangle; the eraser, or dragging with the right button, clears them. Strokes can be undone, the side panel shows the area of each tile and where the pointer is from the altar, and cells outside a lowered zone are kept for when it's raised again. Homes and workspaces that touch along an edge count as one room; the panel counts both and compares the homes with the game's survivors once a world save is selected. The plan doesn't need a save and is kept in `localStorage`; the model lives in `src/lib/buildPlan.ts`.
+
 The overall percentage averages only the categories that count toward it and lists which ones it used. The world save's `world_knowledge` section uses the same layout as the character's knowledge; its other sections are validated and listed. All totals, names and biomes come from the game files (see below).
 
 The app rescans the selected saves every 5 seconds and recalculates when the game writes a new save. A save caught mid-write is retried automatically.
@@ -66,7 +68,7 @@ To release, set the same version in `package.json`, `package-lock.json`, `src-ta
 
 ## Architecture
 
-- `src/` — React UI with routes `/`, `/collections`, `/progression`, `/exploration`, `/biomes`, `/checklist`, `/map`, `/entry/:category/:id`, `/character`, `/character/storage` and `/settings` (save files; `/saves` redirects there) (Vite and Tauri both serve `index.html` for unknown paths):
+- `src/` — React UI with routes `/`, `/collections`, `/progression`, `/exploration`, `/biomes`, `/checklist`, `/map`, `/entry/:category/:id`, `/character`, `/character/storage`, `/character/build` and `/settings` (save files; `/saves` redirects there) (Vite and Tauri both serve `index.html` for unknown paths):
   - `App.tsx` router and providers, `routes.ts` navigation sections and page titles
   - `api/` typed wrappers around the Tauri commands
   - `state/SavesContext.tsx` scanning, analysis, save selection and the change watcher, shared through `useSaves()`
@@ -74,7 +76,7 @@ To release, set the same version in `package.json`, `package-lock.json`, `src-ta
   - `layout/` app shell: sidebar, page heading, and footer (with game data progress and the save watcher)
   - `pages/` one component per route
   - `components/` reusable UI (category cards and rows, entry tiles, the zoomable map, badges, progress bars, save file rows, empty state)
-  - `lib/` formatting and `localStorage` helpers and the map image (`mapImage.ts`), `types/` report types
+  - `lib/` formatting and `localStorage` helpers, the map image (`mapImage.ts`), the storage plan and the build planner's model (`buildPlan.ts`), `types/` report types
   - `styles/` plain CSS with BEM class names (`.block__element--modifier`), imported through `main.css` in layers: `settings/` (tokens), `generic/` (reset, scrollbar, keyframes), `base/` (document defaults), `components/`, `layout/` (app shell), `pages/` (one block per route) and `utilities/` (`u-` prefix). `boot.css` styles the loader in `index.html` that shows until React mounts. No inline styles: dynamic values go through element attributes (`<progress value>`, SVG `stroke-dasharray`, the map's `viewBox`).
 - `src-tauri/src/lib.rs` — Tauri commands: `scan_saves` (Steam via registry and default paths, local saves, custom folder), `analyse_saves`, `entry_detail` and `map_grid` (both from the flags of the last analysis; the map is sent as raw bytes), `map_terrain` (the stored height map as raw bytes), `file_stamps` (change detection), `game_data_status`, `retry_game_data`, and `time_format`, the Windows regional format (`regional.rs`), which dates and times follow because the WebView uses the display language.
 - Pages render inside an error boundary (`components/ErrorBoundary.tsx`), so a page that fails shows the error with a way back instead of a blank window.

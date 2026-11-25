@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { AppLayout } from "./layout/AppLayout";
 import { BiomesPage } from "./pages/BiomesPage";
+import { BuildPlannerPage } from "./pages/BuildPlannerPage";
 import { CategoryPage } from "./pages/CategoryPage";
 import { CharacterPage } from "./pages/CharacterPage";
 import { ChecklistPage } from "./pages/ChecklistPage";
@@ -28,6 +29,7 @@ export default function App() {
             <Route path="entry/:category/:id" element={<EntryPage />} />
             <Route path="character" element={<CharacterPage />} />
             <Route path="character/storage" element={<StoragePage />} />
+            <Route path="character/build" element={<BuildPlannerPage />} />
             <Route path="storage" element={<Navigate to="/character/storage" replace />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="saves" element={<Navigate to="/settings" replace />} />

@@ -1,0 +1,296 @@
+/* The build planner: the altar's zone on the left, tools and tiles on the right */
+.build-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 20px;
+}
+
+@media (max-width: 1100px) {
+  .build-page {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The panel's corner decorations reach past its edges, so the scrolling happens on the body inside it. */
+.build-page__side {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.build-page__side-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 20px;
+  min-height: 0;
+  padding: 22px;
+}
+
+/* Wide windows: the page fills the space under the heading, like the map page. */
+@media (min-width: 1201px) {
+  .build-page {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .build-page__side {
+    align-self: stretch;
+    min-height: 0;
+  }
+
+  .build-page__side-body {
+    overflow-y: auto;
+  }
+}
+
+/* Tile colours, shared by the board and the palette */
+.build-tile--floor { --tile: #c49a62; }
+.build-tile--wall { --tile: #ddd3c2; }
+.build-tile--door { --tile: var(--ember); }
+.build-tile--home { --tile: #d9707e; }
+.build-tile--workspace { --tile: #9a7fe0; }
+.build-tile--path { --tile: #8c7d66; }
+.build-tile--farm { --tile: #b8a04a; }
+.build-tile--water { --tile: #3f8fd0; }
+.build-tile--garden { --tile: #5aa55a; }
+
+.build-board {
+  position: relative;
+  height: calc(100vh - 152px);
+  background: var(--surface-well);
+  border: 1px solid var(--line);
+}
+
+.build-board::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background: var(--corner-brackets);
+}
+
+@media (min-width: 1201px) {
+  .build-board {
+    height: 100%;
+  }
+}
+
+.build-board__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.build-board__zone {
+  fill: #1a140f;
+}
+
+.build-board__tiles {
+  fill: var(--tile);
+  fill-opacity: .85;
+}
+
+.build-board__grid line {
+  stroke: #9f966b1f;
+  stroke-width: 1px;
+}
+
+.build-board__line--major line {
+  stroke: #9f966b4d;
+}
+
+.build-board__line--axis line {
+  stroke: #ecd79966;
+  stroke-dasharray: 4 4;
+}
+
+.build-board__edge {
+  fill: none;
+  stroke: var(--sand);
+  stroke-width: 1.5px;
+}
+
+.build-board__altar {
+  color: var(--yellow);
+  pointer-events: none;
+}
+
+.build-board__altar rect {
+  fill: var(--darkbrown);
+  stroke: var(--ember);
+  stroke-width: 1.5px;
+}
+
+.build-board__preview {
+  fill: var(--tile);
+  fill-opacity: .4;
+  stroke: var(--tile);
+  stroke-width: 1.5px;
+  pointer-events: none;
+}
+
+.build-board__preview--erase {
+  --tile: var(--blood);
+  fill-opacity: .15;
+  stroke-dasharray: 4 3;
+}
+
+.build-board__hover {
+  fill: #ffffff1a;
+  stroke: var(--gold);
+  stroke-width: 1.5px;
+  pointer-events: none;
+}
+
+.build-board__north {
+  fill: var(--sand);
+  font-family: var(--caps);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.build-group {
+  display: grid;
+  gap: 8px;
+}
+
+.build-group__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.build-group__note {
+  color: var(--dim);
+  font-size: 14px;
+  font-style: italic;
+}
+
+.build-tool {
+  gap: 8px;
+}
+
+.build-facts {
+  display: flex;
+  gap: 20px;
+  color: var(--dim);
+  font-size: 15px;
+  font-style: italic;
+}
+
+.build-facts b {
+  color: var(--white);
+  font-style: normal;
+  font-weight: 400;
+}
+
+.build-facts__ok {
+  color: var(--green);
+}
+
+.build-palette {
+  display: grid;
+}
+
+.build-palette__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 8px;
+  background: none;
+  border: 1px solid transparent;
+  border-top-color: var(--line-soft);
+  color: var(--muted);
+  font: 15px var(--body);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .2s, background .2s, color .2s;
+}
+
+.build-palette__item:hover {
+  color: var(--white);
+}
+.build-palette__item--active {
+  background: #ecd79914;
+  border-color: var(--line-gold);
+  color: var(--white);
+}
+
+.build-palette__swatch {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  background: var(--tile);
+  box-shadow: inset 0 0 0 1px #00000055;
+}
+
+.build-palette__swatch--icon {
+  background: none;
+  box-shadow: none;
+  color: var(--blood);
+}
+
+.build-palette__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.build-palette__name {
+  line-height: 1.2;
+}
+
+.build-palette__hint {
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 13px;
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.build-palette__value {
+  flex-shrink: 0;
+  color: var(--white);
+  font-size: 14px;
+}
+
+.build-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.build-actions__button {
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+  height: 38px;
+  padding: 0 6px;
+}
+
+.build-actions__button:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.build-readout {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--line-soft);
+  color: var(--text);
+  font-size: 15px;
+}
+
+.build-readout__name {
+  display: block;
+  color: var(--gold);
+  font-weight: 400;
+}

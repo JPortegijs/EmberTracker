@@ -3,8 +3,9 @@ import { Link } from "react-router";
 import { BookOpen, ChevronRight, Clock, Globe, House, Sparkle, Sparkles, UserRound, type LucideIcon } from "lucide-react";
 import { EmptyState } from "../components/EmptyState";
 import { fmtDate } from "../lib/format";
+import { altarSize, CELL_METRES, countRooms, loadPlan, tally } from "../lib/buildPlan";
 import { fillPlan } from "../lib/storagePlan";
-import { characterSections, STORAGE_PATH } from "../routes";
+import { BUILD_PATH, characterSections, STORAGE_PATH } from "../routes";
 import { useSaves } from "../state/SavesContext";
 import type { Report } from "../types/report";
 
@@ -51,6 +52,7 @@ function Character({ report }: { report: Report }) {
     <div className="eyebrow character__heading">YOUR PLANS</div>
     <div className="character__plans">
       <StoragePlanCard report={report} />
+      <BuildPlanCard />
     </div>
   </div>;
 }
@@ -83,6 +85,33 @@ function StoragePlanCard({ report }: { report: Report }) {
       <span><b>{chests}</b> chests</span>
       <span><b>{items.toLocaleString()}</b> items</span>
       <span><b>{found.toLocaleString()}</b> picked up</span>
+    </div>
+    <span className="plan-card__open">Open {section.title.toLowerCase()} <ChevronRight size={15} /></span>
+  </Link>;
+}
+
+function BuildPlanCard() {
+  const section = characterSections.find(s => s.path === BUILD_PATH)!;
+  const { level, painted, homes } = useMemo(() => {
+    const { level, cells } = loadPlan();
+    const { counts } = tally(cells, level);
+    return { level, painted: Object.values(counts).reduce((n, c) => n + c, 0), homes: countRooms(cells, "home", level) };
+  }, []);
+  const size = altarSize(level);
+
+  return <Link className="panel plan-card" to={BUILD_PATH}>
+    <div className="plan-card__head">
+      <div className="icon-badge"><section.icon size={22} /></div>
+      <div>
+        <h3 className="plan-card__title">{section.title}</h3>
+        <p className="copy plan-card__text">{section.intro}</p>
+      </div>
+    </div>
+    <div className="plan-card__facts">
+      <span>Altar level <b>{level}</b></span>
+      <span><b>{size} × {size}</b> m</span>
+      <span><b>{(painted * CELL_METRES * CELL_METRES).toLocaleString()}</b> m² planned</span>
+      <span><b>{homes}</b> {homes === 1 ? "home" : "homes"}</span>
     </div>
     <span className="plan-card__open">Open {section.title.toLowerCase()} <ChevronRight size={15} /></span>
   </Link>;

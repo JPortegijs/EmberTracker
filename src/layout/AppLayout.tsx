@@ -2,14 +2,14 @@ import { Outlet, useLocation } from "react-router";
 import { LoaderCircle } from "lucide-react";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { cx } from "../lib/cx";
-import { MAP_PATH, OVERVIEW_PATH, SETTINGS_PATH } from "../routes";
+import { BUILD_PATH, MAP_PATH, OVERVIEW_PATH, SETTINGS_PATH } from "../routes";
 import { useSaves } from "../state/SavesContext";
 import { Footer } from "./Footer";
 import { PageHeading } from "./PageHeading";
 import { Sidebar } from "./Sidebar";
 
 /** Pages that fill the window instead of scrolling as a whole. */
-const FIT_PATHS = [OVERVIEW_PATH, MAP_PATH];
+const FIT_PATHS = [OVERVIEW_PATH, MAP_PATH, BUILD_PATH];
 
 export function AppLayout() {
   const { error, report, scanning, analysing } = useSaves();

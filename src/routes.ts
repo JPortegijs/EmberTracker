@@ -1,6 +1,6 @@
 import { useLocation } from "react-router";
 import {
-  Activity, Boxes, Compass, ListChecks, Map as MapIcon, Mountain, ScrollText, Settings, Trophy, UserRound, Warehouse,
+  Activity, Boxes, Compass, LandPlot, ListChecks, Map as MapIcon, Mountain, ScrollText, Settings, Trophy, UserRound, Warehouse,
   type LucideIcon,
 } from "lucide-react";
 import type { Group } from "./types/report";
@@ -24,6 +24,7 @@ export const CHECKLIST_PATH = "/checklist";
 export const MAP_PATH = "/map";
 export const CHARACTER_PATH = "/character";
 export const STORAGE_PATH = `${CHARACTER_PATH}/storage`;
+export const BUILD_PATH = `${CHARACTER_PATH}/build`;
 const ENTRY_PATH = "/entry";
 
 /** Link to one entry's detail page. */
@@ -66,6 +67,8 @@ export const characterSections: Section[] = [
     intro: "Who you're playing, and the plans you keep for this character." },
   { path: STORAGE_PATH, label: "Storage plan", hint: "Twenty chests", icon: Warehouse, title: "Storage plan",
     intro: "Twenty chests, and which of your items goes into which." },
+  { path: BUILD_PATH, label: "Build planner", hint: "Lay out a base", icon: LandPlot, title: "Build planner",
+    intro: "Lay out a base from above, on the grid of a Flame Altar's build zone." },
 ];
 
 export const sectionForGroup = (group: Group) => sections.find(s => s.group === group)!;

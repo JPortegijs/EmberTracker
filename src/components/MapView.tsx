@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type R
 import { useNavigate } from "react-router";
 import { Minus, Plus, RotateCcw } from "lucide-react";
 import { cx } from "../lib/cx";
+import { Contours } from "./Contours";
 import { LOCATION_PX, MAJOR_LANDMARKS, type Landmark } from "../lib/landmarks";
 import type { MapDetail, MapImage } from "../lib/mapImage";
 import { useGameData } from "../state/GameDataContext";
@@ -39,7 +40,7 @@ const DRAG_THRESHOLD = 4;
 const MARKER_PX = 4;
 const NAME_PX = 14;
 const REGION_PX = 20;
-const LOCATION_NAME_PX = 12;
+const LOCATION_NAME_PX = 14;
 /** Half the cap height of the body font (Alegreya), in em: the baseline offset that centres a name on its marker. */
 const CAP_MIDDLE = 0.637 / 2;
 /** Landmark icons grow with the zoom (with the fourth root of the zoomed-in area), up to this many times their size. */
@@ -213,6 +214,7 @@ export function MapView({ image, scale, markers, biomes, landmarks = [], focus, 
   };
   const place = (l: Landmark) => `translate(${at(l).x} ${at(l).y}) scale(${perPixel})`;
   return <div className={cx("map-view", compact && "map-view--compact", fill && "map-view--fill")}>
+    <Contours mirrored />
     <svg ref={svg} className={cx("map-view__canvas", drag.current?.moved && "map-view__canvas--dragging")}
       viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>

@@ -5,6 +5,12 @@
   gap: 16px;
 }
 
+/* A finished biome, lit gold like a completed stop on the overview's road */
+.stat-card--complete {
+  border-color: var(--line-gold);
+  box-shadow: inset 0 1px 0 #ecd79912, 0 14px 34px #00000073, var(--glow-gold);
+}
+
 .stat-card__head {
   display: flex;
   justify-content: space-between;
@@ -41,35 +47,6 @@
 
 .stat-card__link {
   align-self: flex-start;
-}
-
-/* A compact category or biome line on the overview. */
-.stat-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  gap: 8px 12px;
-  padding: 13px 0;
-  border-top: 1px solid var(--line-soft);
-  color: var(--muted);
-  font-size: 16px;
-}
-
-.stat-row__title {
-  color: var(--white);
-  font: 600 21px/1.2 var(--display);
-}
-
-.stat-row__value {
-  color: var(--dim);
-  font-size: 15px;
-  font-weight: 400;
-  font-style: italic;
-  white-space: nowrap;
-}
-
-.stat-row__bar {
-  grid-column: 1 / -1;
 }
 
 /* The per-category rows on a biome card. */

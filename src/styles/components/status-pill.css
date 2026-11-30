@@ -6,7 +6,7 @@
   border: 1px solid var(--line-gold);
   border-radius: 999px;
   color: var(--sand);
-  font: 700 11px var(--caps);
+  font: 700 13px var(--caps);
   letter-spacing: 1.5px;
   white-space: nowrap;
 }

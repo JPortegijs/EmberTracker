@@ -14,7 +14,7 @@
   background: var(--surface-raised);
   border: 1px solid var(--line);
   color: var(--gold);
-  font: 700 11px var(--caps);
+  font: 700 13px var(--caps);
   letter-spacing: 1.4px;
   text-transform: uppercase;
   cursor: pointer;
@@ -24,12 +24,13 @@
 .select__button:hover,
 .select__button--open {
   border-color: var(--sand);
+  box-shadow: var(--glow-gold);
 }
 
 .select__button:focus-visible {
   outline: none;
   border-color: var(--sand);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring), var(--glow-gold);
 }
 
 .select__chevron {
@@ -106,7 +107,7 @@
 
 .search-field:focus-within {
   border-color: var(--sand);
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring), var(--glow-gold);
 }
 
 .search-field__icon {
@@ -143,7 +144,7 @@
   background: none;
   border: 0;
   color: var(--dim);
-  font: 700 11px/1 var(--caps);
+  font: 700 13px/1 var(--caps);
   letter-spacing: 1.4px;
   text-transform: uppercase;
   cursor: pointer;
@@ -166,4 +167,5 @@
 .segmented__option--active {
   background: #ecd79914;
   color: var(--gold);
+  text-shadow: 0 0 10px #ecd79966;
 }

@@ -6,11 +6,12 @@
   padding: 8px 12px 8px 8px;
   background: var(--surface-sunken);
   border: 1px solid var(--line);
-  transition: border-color .2s;
+  transition: border-color .2s, box-shadow .2s;
 }
 
 .tile:hover {
   border-color: var(--line-gold);
+  box-shadow: var(--glow-gold);
 }
 
 .tile--link:hover .tile__name {
@@ -28,8 +29,12 @@
   width: 48px;
   height: 48px;
   background: radial-gradient(circle, #2b2117, #120e0b 75%);
-  border: 1px solid var(--line-soft);
   color: var(--sand);
+}
+
+/* Found: the icon sits in a warm light, like a lit stop on the overview's road */
+.tile--done .tile__icon {
+  background: radial-gradient(circle, #e8913a2e, #120e0b 75%);
 }
 
 .tile__icon--large {
@@ -82,7 +87,7 @@
 .tile__meta {
   overflow: hidden;
   color: var(--dim);
-  font-size: 13px;
+  font-size: 15px;
   font-style: italic;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -95,4 +100,5 @@
 
 .tile--done .tile__status {
   color: var(--green);
+  filter: drop-shadow(0 0 4px #89e19166);
 }

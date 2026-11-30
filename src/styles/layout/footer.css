@@ -8,7 +8,7 @@
   background: #0d0d0db3;
   backdrop-filter: blur(8px);
   color: var(--dim);
-  font: 600 11px var(--caps);
+  font: 600 13px var(--caps);
   letter-spacing: 1.6px;
 }
 
@@ -20,6 +20,14 @@
   left: 0;
   height: 1px;
   background: linear-gradient(90deg, var(--line-gold), var(--line-soft) 60%);
+}
+
+/* Gives way to the status on narrow windows rather than wrapping */
+.app-footer__tagline {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-footer__diamond {
@@ -73,6 +81,6 @@
 
 .app-footer__version {
   color: var(--muted);
-  font: 13px var(--body);
+  font: 15px var(--body);
   letter-spacing: .5px;
 }

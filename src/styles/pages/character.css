@@ -51,7 +51,7 @@
 
 .hero__crest-label {
   color: var(--sand);
-  font: 700 10px/1 var(--caps);
+  font: 700 12px/1 var(--caps);
   letter-spacing: 2px;
 }
 
@@ -133,7 +133,7 @@
 }
 
 .hero__stat-label {
-  font-size: 10px;
+  font-size: 12px;
 }
 
 @media (max-width: 1100px) {
@@ -190,11 +190,12 @@
   gap: 18px;
   color: inherit;
   text-decoration: none;
-  transition: border-color .2s;
+  transition: border-color .2s, box-shadow .2s;
 }
 
 .plan-card:hover {
   border-color: var(--line-gold);
+  box-shadow: inset 0 1px 0 #ecd79912, 0 14px 34px #00000073, var(--glow-gold);
 }
 
 .plan-card__head {
@@ -233,7 +234,7 @@
   align-items: center;
   gap: 4px;
   color: var(--sand);
-  font: 700 11px var(--caps);
+  font: 700 13px var(--caps);
   letter-spacing: 1.4px;
   text-transform: uppercase;
   transition: color .2s;

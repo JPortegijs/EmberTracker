@@ -34,6 +34,10 @@
   --surface-well: #0a0807;
   --surface-sunken: #0f0c0acc;
   --focus-ring: 0 0 0 3px #ecd79914;
+  /* Ember warmth from a panel's top-left corner, layered over its surface */
+  --glow-panel: radial-gradient(ellipse 70% 60% at 0% 0%, #e8913a12, transparent 70%);
+  /* Around whatever is hovered, selected or complete */
+  --glow-gold: 0 0 14px #ecd79926;
 
   /* Fonts */
   --display: 'Cormorant Garamond', Georgia, serif;

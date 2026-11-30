@@ -20,7 +20,9 @@
 @import "./components/button.css";
 @import "./components/feedback.css";
 @import "./components/indicators.css";
-@import "./components/ring.css";
+@import "./components/ember-dial.css";
+@import "./components/gauge.css";
+@import "./components/contours.css";
 @import "./components/stat.css";
 @import "./components/form.css";
 @import "./components/tile.css";

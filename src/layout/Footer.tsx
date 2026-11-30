@@ -9,7 +9,7 @@ export function Footer() {
   const { report, watching, setWatching, analysedAt } = useSaves();
 
   return <footer className="app-shell__footer app-footer">
-    <GameDataPill idle={<span>EMBERTRACKER <i className="app-footer__diamond">◆</i> BUILT FOR THE FLAMEBORN</span>} />
+    <GameDataPill idle={<span className="app-footer__tagline">EMBERTRACKER <i className="app-footer__diamond">◆</i> BUILT FOR THE FLAMEBORN</span>} />
     <span className="app-footer__status">
       {report && <>
         <button className={cx("app-footer__watch", watching && "app-footer__watch--on")} onClick={() => setWatching(!watching)}

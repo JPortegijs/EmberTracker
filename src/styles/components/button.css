@@ -5,11 +5,11 @@
   padding: 0;
   background: none;
   border: 0;
-  font: 700 12px var(--caps);
+  font: 700 14px var(--caps);
   letter-spacing: 1.5px;
   text-transform: uppercase;
   cursor: pointer;
-  transition: color .2s, text-shadow .2s, border-color .2s, filter .2s;
+  transition: color .2s, text-shadow .2s, border-color .2s, box-shadow .2s, filter .2s;
 }
 
 /* The main call to action, shaped like a banner. */
@@ -44,6 +44,7 @@
 
 .button--secondary:hover {
   border-color: var(--gold);
+  box-shadow: var(--glow-gold);
   color: var(--yellow);
 }
 

@@ -40,6 +40,7 @@
 
 .file-row--chosen .file-row__type {
   border-color: var(--line-gold);
+  box-shadow: var(--glow-gold);
   color: var(--gold);
 }
 

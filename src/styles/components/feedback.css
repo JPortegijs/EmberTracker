@@ -80,7 +80,7 @@
   background: var(--surface-well);
   border: 1px solid var(--line);
   color: var(--blood);
-  font-size: 13px;
+  font-size: 15px;
   overflow-wrap: anywhere;
   user-select: text;
 }

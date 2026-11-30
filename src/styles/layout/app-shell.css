@@ -1,5 +1,5 @@
 .app-shell {
-  --sidebar-width: 290px;
+  --sidebar-width: 300px;
   position: relative;
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
@@ -83,21 +83,15 @@
   }
 }
 
-@media (max-width: 1100px) {
-  .app-shell {
-    --sidebar-width: 270px;
-  }
-}
-
-/* Icons only; after the media query so it wins at every width. */
+/* Icons only. */
 .app-shell--collapsed {
   --sidebar-width: 76px;
 }
 
-/* Sits on the sidebar's edge, level with the logo, so it stays in place whether the sidebar is open or not. */
+/* Centred where the sidebar's edge meets the footer's 1px top rule (the footer is 52px tall). */
 .app-shell__collapse {
   position: absolute;
-  top: 40px;
+  bottom: 51.5px;
   left: var(--sidebar-width);
   z-index: 6;
   display: grid;
@@ -105,7 +99,7 @@
   width: 26px;
   height: 26px;
   padding: 0;
-  transform: translateX(-50%);
+  transform: translate(-50%, 50%);
   background: none;
   border: 0;
   color: var(--sand);

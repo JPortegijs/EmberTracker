@@ -1,6 +1,6 @@
 .eyebrow {
   color: var(--sand);
-  font: 700 12px var(--caps);
+  font: 700 14px var(--caps);
   letter-spacing: 2px;
   text-transform: uppercase;
 }
@@ -28,5 +28,5 @@
   background: var(--surface-well);
   border: 1px solid #ffffff08;
   color: var(--dim);
-  font: 13px Consolas, monospace;
+  font: 15px Consolas, monospace;
 }

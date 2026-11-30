@@ -250,7 +250,7 @@
 .build-palette__hint {
   overflow: hidden;
   color: var(--dim);
-  font-size: 13px;
+  font-size: 15px;
   font-style: italic;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -44,6 +44,10 @@
   color: var(--green);
 }
 
+.entry__status svg {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 55%, transparent));
+}
+
 .entry__back {
   align-self: flex-start;
 }

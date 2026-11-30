@@ -26,7 +26,7 @@
 }
 
 .page-heading__eyebrow::before {
-  content: '';
+  content: "";
   width: 8px;
   height: 8px;
   transform: rotate(45deg);
@@ -38,8 +38,10 @@
   margin: 0 0 10px;
   color: var(--white);
   font: 600 58px/1.05 var(--display);
-  letter-spacing: .3px;
-  text-shadow: 0 2px 2px #0006, 0 0 40px #e8913a26;
+  letter-spacing: 0.3px;
+  text-shadow:
+    0 2px 2px #0006,
+    0 0 40px #e8913a26;
 }
 
 .page-heading__intro {

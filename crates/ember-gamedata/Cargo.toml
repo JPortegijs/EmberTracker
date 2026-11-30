@@ -1,17 +1,21 @@
 [package]
 name = "ember-gamedata"
-version = "0.11.0"
 description = "Builds EmberTracker's catalogue and item icons from the player's installed copy of Enshrouded"
-edition = "2021"
-license = "MIT"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
 
 [dependencies]
-ember-save = { path = "../ember-save" }
+ember-save.workspace = true
 regex = "1"
-serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["raw_value"] }
+serde.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
 sha2 = "0.10"
 ureq = "2"
 
 [target.'cfg(windows)'.dependencies]
-winreg = "0.55"
+winreg.workspace = true

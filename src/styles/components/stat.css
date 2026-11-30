@@ -8,7 +8,10 @@
 /* A finished biome, lit gold like a completed stop on the overview's road */
 .stat-card--complete {
   border-color: var(--line-gold);
-  box-shadow: inset 0 1px 0 #ecd79912, 0 14px 34px #00000073, var(--glow-gold);
+  box-shadow:
+    inset 0 1px 0 #ecd79912,
+    0 14px 34px #00000073,
+    var(--glow-gold);
 }
 
 .stat-card__head {
@@ -69,12 +72,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: color .2s;
+  transition: color 0.2s;
 }
 
 .biome-parts__chevron {
   color: var(--dim);
-  transition: color .2s;
+  transition: color 0.2s;
 }
 
 .biome-parts__row--link:hover .biome-parts__label,

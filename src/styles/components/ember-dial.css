@@ -11,12 +11,14 @@
 
 /* Inner disc behind the number */
 .ember-dial::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 21%;
   border-radius: 50%;
   background: radial-gradient(circle at 50% 35%, #2b2117, #120e0b 75%);
-  box-shadow: inset 0 0 18px #000a, 0 0 44px #e8913a2e;
+  box-shadow:
+    inset 0 0 18px #000a,
+    0 0 44px #e8913a2e;
 }
 
 .ember-dial__chart {
@@ -45,9 +47,15 @@
   filter: drop-shadow(0 0 8px #e8913aaa);
 }
 
-.ember-dial__stop--start { stop-color: #874b00; }
-.ember-dial__stop--middle { stop-color: var(--ember); }
-.ember-dial__stop--end { stop-color: var(--gold); }
+.ember-dial__stop--start {
+  stop-color: #874b00;
+}
+.ember-dial__stop--middle {
+  stop-color: var(--ember);
+}
+.ember-dial__stop--end {
+  stop-color: var(--gold);
+}
 
 .ember-dial__arc {
   fill: none;
@@ -82,14 +90,14 @@
 
 .ember-dial__number {
   color: var(--white);
-  font: 600 clamp(40px, 23cqi, 72px)/.95 var(--display);
+  font: 600 clamp(40px, 23cqi, 72px)/0.95 var(--display);
   text-shadow: 0 0 18px #ecd79955;
 }
 
 .ember-dial__unit {
   margin-left: 2px;
   color: var(--sand);
-  font-size: .42em;
+  font-size: 0.42em;
 }
 
 .ember-dial__label {

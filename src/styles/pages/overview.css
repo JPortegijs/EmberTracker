@@ -76,7 +76,7 @@
   margin: 0;
   color: var(--white);
   font: 600 clamp(32px, 4cqi, 46px)/1.05 var(--display);
-  letter-spacing: .3px;
+  letter-spacing: 0.3px;
 }
 
 .flame-banner__world {
@@ -144,7 +144,7 @@
 }
 
 .road__stop:not(:last-child)::after {
-  content: '';
+  content: "";
   position: absolute;
   top: 23px;
   left: calc(50% + 28px);
@@ -183,7 +183,7 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  transition: box-shadow .2s;
+  transition: box-shadow 0.2s;
 }
 
 .road__link:focus-visible .road__node {
@@ -244,7 +244,7 @@
   font: 700 12px/1.3 var(--caps);
   letter-spacing: 1.2px;
   text-transform: uppercase;
-  transition: color .2s;
+  transition: color 0.2s;
 }
 
 .road__link:hover .road__name,
@@ -335,7 +335,9 @@
   transform: rotate(45deg);
   background: #0f0c0a;
   border: 1px solid var(--sand);
-  transition: border-color .2s, box-shadow .2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .reach__numeral {
@@ -362,7 +364,7 @@
 .reach__what {
   color: var(--white);
   font: 600 19px/1.2 var(--display);
-  transition: color .2s;
+  transition: color 0.2s;
 }
 
 .reach__row:hover .reach__what,
@@ -392,7 +394,7 @@
   background: var(--gold);
   border-color: var(--gold);
   box-shadow: none;
-  opacity: .85;
+  opacity: 0.85;
 }
 
 /* The categories that count toward the overall percentage */
@@ -429,7 +431,7 @@
   font: 700 12px/1.35 var(--caps);
   letter-spacing: 1.3px;
   text-transform: uppercase;
-  transition: color .2s;
+  transition: color 0.2s;
 }
 
 .gauges__item:hover .gauges__title,
@@ -471,7 +473,7 @@
 .ledger__title {
   color: var(--text);
   font-size: 15px;
-  transition: color .2s;
+  transition: color 0.2s;
 }
 
 .ledger__row:hover .ledger__title,
@@ -604,4 +606,3 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-

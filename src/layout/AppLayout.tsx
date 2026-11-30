@@ -31,21 +31,31 @@ export function AppLayout() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  return <div className={cx("app-shell", collapsed && "app-shell--collapsed")}>
-    <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />
-    <main className="app-shell__main">
-      <div className={cx("app-shell__content", FIT_PATHS.includes(pathname) && "app-shell__content--fit")}>
-        <PageHeading />
-        {error && <div className="notice notice--error">{error}</div>}
-        {report?.warnings.map((w, i) => <p className="notice notice--warning" key={i}>{w}</p>)}
-        {loading
-          ? <div className="panel loading-panel">
+  return (
+    <div className={cx("app-shell", collapsed && "app-shell--collapsed")}>
+      <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />
+      <main className="app-shell__main">
+        <div className={cx("app-shell__content", FIT_PATHS.includes(pathname) && "app-shell__content--fit")}>
+          <PageHeading />
+          {error && <div className="notice notice--error">{error}</div>}
+          {report?.warnings.map((w, i) => (
+            <p className="notice notice--warning" key={i}>
+              {w}
+            </p>
+          ))}
+          {loading ? (
+            <div className="panel loading-panel">
               <LoaderCircle className="loading-panel__spinner u-spin" size={26} />
               <span>{scanning ? "Looking for your saves…" : "Reading your save…"}</span>
             </div>
-          : <ErrorBoundary resetKey={pathname}><Outlet /></ErrorBoundary>}
-      </div>
-    </main>
-    <Footer />
-  </div>;
+          ) : (
+            <ErrorBoundary resetKey={pathname}>
+              <Outlet />
+            </ErrorBoundary>
+          )}
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
 }

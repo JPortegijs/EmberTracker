@@ -45,7 +45,12 @@ export function countRooms(cells: Cells, tile: Tile, level: AltarLevel) {
     seen.add(key);
     while (stack.length > 0) {
       const { x, z } = parseKey(stack.pop()!);
-      for (const n of [{ x: x + 1, z }, { x: x - 1, z }, { x, z: z + 1 }, { x, z: z - 1 }]) {
+      for (const n of [
+        { x: x + 1, z },
+        { x: x - 1, z },
+        { x, z: z + 1 },
+        { x, z: z - 1 },
+      ]) {
         const k = cellKey(n);
         if (cells[k] === tile && !seen.has(k) && inZone(n, level)) {
           seen.add(k);
@@ -130,9 +135,10 @@ const isTile = (v: unknown): v is Tile => TILES.some(t => t.id === v);
 export function loadPlan(): BuildPlan {
   try {
     const raw = JSON.parse(localStorage.getItem(PLAN_KEY) ?? "{}");
-    const level = ALTAR_LEVELS.some(l => l.level === raw.level) ? raw.level as AltarLevel : 1;
-    const cells = Object.fromEntries(Object.entries(raw.cells ?? {})
-      .filter(([key, tile]) => /^-?\d+,-?\d+$/.test(key) && isTile(tile))) as Cells;
+    const level = ALTAR_LEVELS.some(l => l.level === raw.level) ? (raw.level as AltarLevel) : 1;
+    const cells = Object.fromEntries(
+      Object.entries(raw.cells ?? {}).filter(([key, tile]) => /^-?\d+,-?\d+$/.test(key) && isTile(tile)),
+    ) as Cells;
     return { level, cells };
   } catch {
     return { level: 1, cells: {} };

@@ -7,13 +7,12 @@
   max-height: calc(100vh - 152px);
   background:
     radial-gradient(ellipse 40% 90% at 0% 50%, #e8913a1f, transparent 70%),
-    radial-gradient(ellipse 40% 90% at 100% 50%, #e8913a14, transparent 70%),
-    var(--surface-panel);
+    radial-gradient(ellipse 40% 90% at 100% 50%, #e8913a14, transparent 70%), var(--surface-panel);
   border: 1px solid var(--line);
 }
 
 .map-view::before {
-  content: '';
+  content: "";
   position: absolute;
   z-index: 1;
   inset: -1px;
@@ -55,22 +54,28 @@
   image-rendering: auto;
 }
 
+/* The fog of war: the uncovered map shows through where the mask is opaque, over the map as hidden in the fog.
+   Smoothed with the terrain, it blends between cells. */
+.map-view__fog {
+  mask-type: alpha;
+}
+
 /* Text on the map: a dark outline under the letters keeps them legible on any terrain. */
 .map-view__region,
 .map-view__name {
   paint-order: stroke;
-  stroke: rgba(10, 8, 6, .85);
+  stroke: rgba(10, 8, 6, 0.85);
   stroke-linejoin: round;
   pointer-events: none;
 }
 
 .map-view__region {
-  fill: rgba(255, 248, 230, .85);
-  stroke-width: .35em;
-  stroke: rgba(10, 8, 6, .55);
+  fill: rgba(255, 248, 230, 0.85);
+  stroke-width: 0.35em;
+  stroke: rgba(10, 8, 6, 0.55);
   font-family: var(--display);
   font-weight: 700;
-  letter-spacing: .12em;
+  letter-spacing: 0.12em;
   text-anchor: middle;
   dominant-baseline: middle;
   text-transform: uppercase;
@@ -88,8 +93,8 @@
 }
 
 .map-view__landmark-icon {
-  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .8));
-  transition: filter .2s;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.8));
+  transition: filter 0.2s;
 }
 
 .map-view__landmark:hover .map-view__landmark-icon,
@@ -98,11 +103,11 @@
 }
 
 .map-view__symbol {
-  stroke: rgba(10, 8, 6, .9);
+  stroke: rgba(10, 8, 6, 0.9);
   stroke-width: 1.3;
   stroke-linejoin: round;
   fill-rule: evenodd;
-  transition: fill .2s;
+  transition: fill 0.2s;
 }
 
 .map-view__symbol--spire {
@@ -124,7 +129,7 @@
 
 .map-view__location-dot {
   fill: #f1e3c0;
-  stroke: rgba(10, 8, 6, .9);
+  stroke: rgba(10, 8, 6, 0.9);
   stroke-width: 1.2;
 }
 
@@ -133,7 +138,7 @@
   font-style: italic;
   dominant-baseline: middle;
   paint-order: stroke;
-  stroke: rgba(10, 8, 6, .85);
+  stroke: rgba(10, 8, 6, 0.85);
   stroke-width: 3;
   stroke-linejoin: round;
 }
@@ -149,14 +154,16 @@
 }
 
 .map-view__marker-rim {
-  fill: rgba(10, 8, 6, .85);
+  fill: rgba(10, 8, 6, 0.85);
 }
 
 .map-view__marker-shape {
   fill: var(--marker-missing);
   stroke: var(--white);
   stroke-linejoin: miter;
-  transition: fill .2s, stroke .2s;
+  transition:
+    fill 0.2s,
+    stroke 0.2s;
 }
 
 .map-view__marker--done .map-view__marker-shape {
@@ -165,7 +172,7 @@
 
 .map-view__marker .map-view__name {
   pointer-events: auto;
-  transition: fill .2s;
+  transition: fill 0.2s;
 }
 
 /* A white diamond outlined in its own colour; yellow would vanish on the light biomes. */
@@ -199,7 +206,9 @@
   border: 1px solid var(--line-gold);
   color: var(--gold);
   cursor: pointer;
-  transition: border-color .2s, color .2s;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
 }
 
 .map-view__button:hover {

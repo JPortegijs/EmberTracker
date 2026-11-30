@@ -46,7 +46,12 @@ fn tail(bytes: &[u8]) -> String {
 
 /// Streams every resource of [`RESOURCE_TYPES`] to `on_resource` as (type, JSON) without writing
 /// them to disk. `work` is the working directory, where kfc-parser keeps its type cache.
-pub fn unpack(tools: &Tools, game: &Path, work: &Path, mut on_resource: impl FnMut(&str, &str) -> Result<(), String>) -> Result<(), String> {
+pub fn unpack(
+    tools: &Tools,
+    game: &Path,
+    work: &Path,
+    mut on_resource: impl FnMut(&str, &str) -> Result<(), String>,
+) -> Result<(), String> {
     let filter = RESOURCE_TYPES.iter().map(|t| format!("t{t}")).collect::<Vec<_>>().join(",");
     let mut child = hidden_command(&tools.kfc_parser)
         .args(["unpack", "-g"])

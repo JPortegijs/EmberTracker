@@ -6,7 +6,9 @@
   padding: 8px 12px 8px 8px;
   background: var(--surface-sunken);
   border: 1px solid var(--line);
-  transition: border-color .2s, box-shadow .2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .tile:hover {

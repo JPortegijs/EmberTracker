@@ -9,7 +9,12 @@
   letter-spacing: 1.5px;
   text-transform: uppercase;
   cursor: pointer;
-  transition: color .2s, text-shadow .2s, border-color .2s, box-shadow .2s, filter .2s;
+  transition:
+    color 0.2s,
+    text-shadow 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s,
+    filter 0.2s;
 }
 
 /* The main call to action, shaped like a banner. */
@@ -29,7 +34,7 @@
 }
 
 .button--primary:disabled {
-  filter: grayscale(.5) brightness(.7);
+  filter: grayscale(0.5) brightness(0.7);
   cursor: wait;
 }
 

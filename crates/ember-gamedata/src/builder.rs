@@ -205,9 +205,8 @@ impl Resources {
             "keen::ecs::TemplateResource" => {
                 let t: TemplateLine = parse(ty, line)?;
                 let component = |ty: &str| t.components.iter().find(|c| c.ty == ty).and_then(|c| c.value.as_ref()).map(|v| v.get());
-                let loca_tag = component("keen::ecs::LocaTagComponent")
-                    .and_then(|v| serde_json::from_str::<LocaTag>(v).ok())
-                    .and_then(|l| l.loca_tag);
+                let loca_tag =
+                    component("keen::ecs::LocaTagComponent").and_then(|v| serde_json::from_str::<LocaTag>(v).ok()).and_then(|l| l.loca_tag);
                 let marker_type = component("keen::ecs::MapMarker")
                     .and_then(|v| serde_json::from_str::<MapMarkerLine>(v).ok())
                     .and_then(|m| m.marker_type);
@@ -216,12 +215,7 @@ impl Resources {
             "keen::MapMarkerRegistryResource" => {
                 let registry: MarkerRegistry = parse(ty, line)?;
                 let types = registry.map_markers;
-                self.marker_icons = types
-                    .keys
-                    .into_iter()
-                    .zip(types.values)
-                    .filter_map(|(k, v)| Some((k.value, v.icon.image?)))
-                    .collect();
+                self.marker_icons = types.keys.into_iter().zip(types.values).filter_map(|(k, v)| Some((k.value, v.icon.image?))).collect();
             }
             "keen::BiomeMapResource" if line.contains(MAIN_SCENE) => {
                 let map: BiomeMap = parse(ty, line)?;
@@ -469,22 +463,13 @@ struct Landmark {
 /// The closest landmark in the same biome.
 fn nearest<'a>(landmarks: &'a [Landmark], biome: &str, x: f64, z: f64) -> Option<&'a str> {
     let distance = |l: &Landmark| (l.x - x).powi(2) + (l.z - z).powi(2);
-    landmarks
-        .iter()
-        .filter(|l| l.biome == biome)
-        .min_by(|a, b| distance(a).total_cmp(&distance(b)))
-        .map(|l| l.name.as_str())
+    landmarks.iter().filter(|l| l.biome == biome).min_by(|a, b| distance(a).total_cmp(&distance(b))).map(|l| l.name.as_str())
 }
 
 /// Names places after their nearest landmark, in order within a biome from south to north, then
 /// west to east. Places in a biome without landmarks are numbered instead.
 fn named(mut places: Vec<Place>, label: &str, landmarks: &[Landmark]) -> Vec<Named> {
-    places.sort_by(|a, b| {
-        biome_rank(&a.biome)
-            .cmp(&biome_rank(&b.biome))
-            .then(a.z.total_cmp(&b.z))
-            .then(a.x.total_cmp(&b.x))
-    });
+    places.sort_by(|a, b| biome_rank(&a.biome).cmp(&biome_rank(&b.biome)).then(a.z.total_cmp(&b.z)).then(a.x.total_cmp(&b.x)));
     let mut counters: HashMap<String, usize> = HashMap::new();
     let places = places
         .into_iter()
@@ -695,7 +680,8 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
 
     // Placed objects.
     let gk = res.game_knowledge.as_ref().ok_or_else(|| missing("knowledge flags"))?;
-    let flag_set = |key: &str| -> HashSet<u32> { list(gk, &[key, "values"]).iter().map(|v| num(v, &["id", "id", "value"]) as u32).collect() };
+    let flag_set =
+        |key: &str| -> HashSet<u32> { list(gk, &[key, "values"]).iter().map(|v| num(v, &["id", "id", "value"]) as u32).collect() };
     let character_flags = flag_set("playerKnowledge");
     let world_flags = flag_set("worldKnowledge");
     let scope_of = |id: u32| match (character_flags.contains(&id), world_flags.contains(&id)) {
@@ -719,20 +705,22 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
         .iter()
         .map(|e| {
             let template = res.templates.get(text(e, &["templateGuid"]));
-            let (x, z) = (num_f(e, &["transform", "position", "x"]) / 2f64.powi(32), num_f(e, &["transform", "position", "z"]) / 2f64.powi(32));
+            let (x, z) =
+                (num_f(e, &["transform", "position", "x"]) / 2f64.powi(32), num_f(e, &["transform", "position", "z"]) / 2f64.powi(32));
             let flags = list(e, &["unlockOperations"])
                 .iter()
                 .map(|o| {
                     let id = at(o, &["unlockOperation", "knowledgeId"]);
-                    if id.get("id").is_some() { num(id, &["id", "value"]) } else { num(id, &["value"]) }
+                    if id.get("id").is_some() {
+                        num(id, &["id", "value"])
+                    } else {
+                        num(id, &["value"])
+                    }
                 })
                 .filter(|&id| id != 0)
                 .map(|id| id as u32)
                 .collect();
-            let marker_icon = template
-                .and_then(|t| t.marker_type.as_deref())
-                .and_then(guid_id)
-                .and_then(|id| res.marker_icons.get(&id));
+            let marker_icon = template.and_then(|t| t.marker_type.as_deref()).and_then(guid_id).and_then(|id| res.marker_icons.get(&id));
             Entity {
                 template: template.map(|t| t.name.clone()).unwrap_or_default(),
                 label: template.and_then(|t| t.loca_tag.as_deref()).and_then(|g| texts.by_guid(g)),
@@ -832,7 +820,11 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
         let well = num(s, &["amount"]) == 3;
         let name = (well && tutorial.is_match(&e.template)).then(|| "Elixir Well (tutorial)".to_string());
         let place = Place { id, biome: e.biome.clone(), name, x: e.x, z: e.z };
-        if well { wells.push(place) } else { roots.push(place) }
+        if well {
+            wells.push(place)
+        } else {
+            roots.push(place)
+        }
     }
     let reward = |kind: &'static str| move |p: Named| RewardOut { id: p.id, kind, biome: p.biome, name: p.name, pos: p.pos };
     let mut rewards: Vec<RewardOut> = named(wells, "Elixir Well", &landmarks)
@@ -851,8 +843,12 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
         .iter()
         .filter(|e| spire_marker.is_match(&e.template))
         .map(|e| {
-            let top = e.flags.iter().copied().filter(|id| character_flags.contains(id) && !world_flags.contains(id) && !label_flags.contains(id)).last();
-            let name = SPIRE_NAMES.iter().find(|(k, _)| e.template.contains(k)).map_or("Ancient Spire".into(), |(_, n)| format!("Ancient Spire ({n})"));
+            let top =
+                e.flags.iter().copied().rfind(|id| character_flags.contains(id) && !world_flags.contains(id) && !label_flags.contains(id));
+            let name = SPIRE_NAMES
+                .iter()
+                .find(|(k, _)| e.template.contains(k))
+                .map_or("Ancient Spire".into(), |(_, n)| format!("Ancient Spire ({n})"));
             Candidate::new(top.or(e.flags.first().copied()).unwrap_or(0), e.biome.clone(), name).at(Some(pos(e.x, e.z)))
         })
         .collect();
@@ -918,7 +914,6 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
         })
         .collect();
 
-
     // The journal's item collections. Biome sets are named after their biome, and clothes
     // categories carry it in the category name.
     let clothes = Regex::new(r"^Clothes - (.+)$").unwrap();
@@ -930,11 +925,8 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
         for set in list(category, &["entries"]) {
             let set_name = texts.by_id(num(set, &["setName", "value"])).unwrap_or_default();
             let biome_set = is_biome(&set_name);
-            let biome = if biome_set {
-                set_name.clone()
-            } else {
-                clothes_biome.clone().filter(|b| is_biome(b)).unwrap_or_else(|| OTHER.into())
-            };
+            let biome =
+                if biome_set { set_name.clone() } else { clothes_biome.clone().filter(|b| is_biome(b)).unwrap_or_else(|| OTHER.into()) };
             let group = if biome_set {
                 category_name.clone()
             } else if clothes_biome.is_some() {
@@ -980,7 +972,8 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
         }
     }
 
-    let places = |list: Vec<Place>, label: &str| -> Vec<Candidate> { named(list, label, &landmarks).into_iter().map(Candidate::from).collect() };
+    let places =
+        |list: Vec<Place>, label: &str| -> Vec<Candidate> { named(list, label, &landmarks).into_iter().map(Candidate::from).collect() };
     let mut markers: Vec<MarkerOut> = Vec::new();
     let mut add_markers = |kind: &'static str, list: Vec<Candidate>, scope: Option<&'static str>| {
         let mut seen = HashSet::new();
@@ -1015,10 +1008,8 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
     add_markers("spire", spires, None);
     // An obelisk sets the flag of the lore entry that holds its text, and takes that entry's title.
     let lore_by_id: HashMap<u32, &Candidate> = lore.iter().map(|l| (l.id, l)).collect();
-    let obelisks = placed(r"^prop_ancient_obelisk_")
-        .into_iter()
-        .map(|p| Place { name: lore_by_id.get(&p.id).map(|l| l.name.clone()), ..p })
-        .collect();
+    let obelisks =
+        placed(r"^prop_ancient_obelisk_").into_iter().map(|p| Place { name: lore_by_id.get(&p.id).map(|l| l.name.clone()), ..p }).collect();
     let obelisks = places(obelisks, "Ancient Obelisk")
         .into_iter()
         .map(|c| Candidate { text: lore_by_id.get(&c.id).map(|l| l.text.clone()).unwrap_or_default(), ..c })
@@ -1135,16 +1126,26 @@ mod tests {
 
     #[test]
     fn numbers_places_per_biome_south_to_north_without_landmarks() {
-        let places = named(vec![place(1, "Revelwood", 0.0, 5.0), place(2, "Springlands", 0.0, 9.0), place(3, "Springlands", 0.0, 1.0)], "Shrine", &[]);
+        let places = named(
+            vec![place(1, "Revelwood", 0.0, 5.0), place(2, "Springlands", 0.0, 9.0), place(3, "Springlands", 0.0, 1.0)],
+            "Shrine",
+            &[],
+        );
         assert_eq!(names(&places), [(3, "Shrine 1"), (2, "Shrine 2"), (1, "Shrine 1")]);
     }
 
     #[test]
     fn names_places_after_the_nearest_landmark_in_their_biome() {
         let landmark = |name: &str, biome: &str, x| Landmark { name: name.into(), biome: biome.into(), x, z: 0.0 };
-        let landmarks = [landmark("Thornhold", "Revelwood", 0.0), landmark("Mill", "Revelwood", 100.0), landmark("Brook", "Springlands", 10.0)];
+        let landmarks =
+            [landmark("Thornhold", "Revelwood", 0.0), landmark("Mill", "Revelwood", 100.0), landmark("Brook", "Springlands", 10.0)];
         let places = named(
-            vec![place(1, "Revelwood", 90.0, 0.0), place(2, "Revelwood", 5.0, 0.0), place(3, "Revelwood", 8.0, 1.0), place(4, "Blackmire", 0.0, 0.0)],
+            vec![
+                place(1, "Revelwood", 90.0, 0.0),
+                place(2, "Revelwood", 5.0, 0.0),
+                place(3, "Revelwood", 8.0, 1.0),
+                place(4, "Blackmire", 0.0, 0.0),
+            ],
             "Shrine",
             &landmarks,
         );

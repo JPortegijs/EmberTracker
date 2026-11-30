@@ -9,8 +9,9 @@ use std::{
     collections::HashSet,
     env,
     fs::{self, File},
+    io::{Read, Seek, SeekFrom},
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::UNIX_EPOCH,
 };
 use tauri::{ipc::Response, Manager, State};
@@ -70,29 +71,33 @@ fn modified_ms(path: &Path) -> Option<u64> {
     Some(modified.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64)
 }
 
+/// Opens the file once: the header tells the kind, and only character and world saves are read in full.
 fn inspect_file(path: &Path, source: &str) -> Option<SaveFile> {
-    let meta = fs::metadata(path).ok()?;
-    let kind = ember_save::identify(&mut File::open(path).ok()?);
+    let mut file = File::open(path).ok()?;
+    let meta = file.metadata().ok()?;
+    let kind = ember_save::identify(&mut file);
     if kind == SaveKind::Unknown {
         return None;
     }
-    let brief = if kind == SaveKind::Character {
-        fs::read(path).ok().and_then(|b| ember_save::character_brief(&b).ok())
-    } else {
-        None
+    let mut read_all = || -> Option<Vec<u8>> {
+        file.seek(SeekFrom::Start(0)).ok()?;
+        let mut bytes = Vec::with_capacity(meta.len() as usize);
+        file.read_to_end(&mut bytes).ok()?;
+        Some(bytes)
     };
-    let world_name = if kind == SaveKind::World {
-        fs::read(path).ok().and_then(|b| ember_save::world_brief(&b).ok().flatten())
-    } else {
-        None
+    let (brief, world_name) = match kind {
+        SaveKind::Character => (read_all().and_then(|b| ember_save::character_brief(&b).ok()), None),
+        SaveKind::World => (None, read_all().and_then(|b| ember_save::world_brief(&b).ok().flatten())),
+        _ => (None, None),
     };
+    let modified_ms = meta.modified().ok().and_then(|m| m.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64);
     Some(SaveFile {
         path: path.display().to_string(),
         name: path.file_name()?.to_string_lossy().into_owned(),
         source: source.into(),
         kind,
         size: meta.len(),
-        modified_ms: modified_ms(path),
+        modified_ms,
         character_name: brief.as_ref().and_then(|b| b.name.clone()),
         level: brief.and_then(|b| b.level),
         world_name,
@@ -138,12 +143,20 @@ fn scan_saves(custom_path: Option<String>) -> ScanResult {
     };
     files.sort_by(|a, b| rank(a.kind).cmp(&rank(b.kind)).then(b.modified_ms.cmp(&a.modified_ms)));
     if files.is_empty() {
-        warnings.push("No Enshrouded saves were found. If you play on another PC or keep Steam somewhere unusual, paste the save folder above.".into());
+        warnings.push(
+            "No Enshrouded saves were found. If you play on another PC or keep Steam somewhere unusual, paste the save folder above."
+                .into(),
+        );
     }
     if files.iter().any(|f| f.kind == SaveKind::Legacy) {
         warnings.push("Some saves are from before Enshrouded 1.0. EmberTracker only reads 1.0 saves.".into());
     }
     ScanResult { files, searched, warnings }
+}
+
+/// Locks `mutex` even when a thread panicked while holding it: the data is replaced whole, never left half-written.
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// The flags of the last analysis, for entry details and the map.
@@ -159,22 +172,21 @@ fn analyse_saves(character_path: String, world_path: Option<String>, analysed: S
         None => None,
     };
     let a = ember_save::analyse_with_flags(&character, world.as_deref()).map_err(|e| e.to_string())?;
-    *analysed.0.lock().unwrap_or_else(|e| e.into_inner()) = a.flags;
+    *lock(&analysed.0) = a.flags;
     Ok(a.report)
 }
 
 /// None when the entry doesn't exist in the last analysis.
 #[tauri::command(async)]
 fn entry_detail(category: String, id: u32, analysed: State<Analysed>) -> Option<Detail> {
-    ember_save::detail::detail(&category, id, &analysed.0.lock().unwrap_or_else(|e| e.into_inner()))
+    ember_save::detail::detail(&category, id, &lock(&analysed.0))
 }
 
 /// The map as raw bytes, row by row from the north (see `ember_save::map::north_up`); empty
 /// when the catalogue has no biome map.
 #[tauri::command(async)]
 fn map_grid(analysed: State<Analysed>) -> Response {
-    let flags = analysed.0.lock().unwrap_or_else(|e| e.into_inner());
-    Response::new(ember_save::map::north_up(flags.fog.as_deref()))
+    Response::new(ember_save::map::north_up(lock(&analysed.0).fog.as_deref()))
 }
 
 /// The in-game map's height map: a little-endian u16 per map cell, row by row from the north;
@@ -191,7 +203,7 @@ fn map_detail(game_data: State<Arc<GameData>>, x: usize, y: usize) -> Response {
     Response::new(game_data.detail_tile(x, y).unwrap_or_default())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn file_stamps(paths: Vec<String>) -> Vec<Option<u64>> {
     paths.iter().map(|p| modified_ms(Path::new(p))).collect()
 }
@@ -206,10 +218,11 @@ fn retry_game_data(game_data: State<Arc<GameData>>) {
     game_data.retry();
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn time_format() -> regional::TimeFormat {
     regional::time_format()
 }
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {

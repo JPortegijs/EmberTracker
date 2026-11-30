@@ -1,6 +1,14 @@
 import { useLocation } from "react-router";
 import {
-  Activity, Boxes, LandPlot, Map as MapIcon, Mountain, ScrollText, Settings, UserRound, Warehouse,
+  Activity,
+  Boxes,
+  LandPlot,
+  Map as MapIcon,
+  Mountain,
+  ScrollText,
+  Settings,
+  UserRound,
+  Warehouse,
   type LucideIcon,
 } from "lucide-react";
 
@@ -40,27 +48,85 @@ export function collectionsLink(category?: string, biome?: string) {
 export const sections: Section[] = [
   // The overview first, then from the shortest label to the longest. Each hint is set a little wider than its label
   // (the hint's smaller italic needs more letters for that).
-  { path: OVERVIEW_PATH, label: "Overview", hint: "All your progress", icon: Activity, title: "The road to 100%", intro: "Only what your saves can prove. Everything else is marked unknown, not missing." },
-  { path: MAP_PATH, label: "Map", hint: "The world", icon: MapIcon, title: "Map of Embervale", intro: "What this character has uncovered, with every place the game tracks." },
-  { path: BIOMES_PATH, label: "Biomes", hint: "Eight regions", icon: Mountain, title: "Biomes", intro: "Every biome of Embervale, from the Springlands to Cinder's Cradle." },
-  { path: COLLECTIONS_PATH, label: "Collections", hint: "Items, places & lore", icon: Boxes, title: "Collections", intro: "Every item, place and note the game tracks, with what you've found and what's left." },
-  { path: SETTINGS_PATH, label: "Settings", hint: "", icon: Settings, title: "Settings", intro: "How EmberTracker finds and reads your saves.", utility: true },
+  {
+    path: OVERVIEW_PATH,
+    label: "Overview",
+    hint: "All your progress",
+    icon: Activity,
+    title: "The road to 100%",
+    intro: "Only what your saves can prove. Everything else is marked unknown, not missing.",
+  },
+  {
+    path: MAP_PATH,
+    label: "Map",
+    hint: "The world",
+    icon: MapIcon,
+    title: "Map of Embervale",
+    intro: "What this character has uncovered, with every place the game tracks.",
+  },
+  {
+    path: BIOMES_PATH,
+    label: "Biomes",
+    hint: "Eight regions",
+    icon: Mountain,
+    title: "Biomes",
+    intro: "Every biome of Embervale, from the Springlands to Cinder's Cradle.",
+  },
+  {
+    path: COLLECTIONS_PATH,
+    label: "Collections",
+    hint: "Items, places & lore",
+    icon: Boxes,
+    title: "Collections",
+    intro: "Every item, place and note the game tracks, with what you've found and what's left.",
+  },
+  {
+    path: SETTINGS_PATH,
+    label: "Settings",
+    hint: "",
+    icon: Settings,
+    title: "Settings",
+    intro: "How EmberTracker finds and reads your saves.",
+    utility: true,
+  },
 ];
 
 /** Entry pages aren't in the sidebar. */
 const entrySection: Section = {
-  path: ENTRY_PATH, label: "Details", hint: "", icon: ScrollText, title: "Details",
+  path: ENTRY_PATH,
+  label: "Details",
+  hint: "",
+  icon: ScrollText,
+  title: "Details",
   intro: "What the game files and your saves say about this entry.",
 };
 
 /** The character's own pages, opened from the character card rather than the sidebar list. */
 export const characterSections: Section[] = [
-  { path: CHARACTER_PATH, label: "Character", hint: "", icon: UserRound, title: "Your character",
-    intro: "Who you're playing, and the plans you keep for this character." },
-  { path: STORAGE_PATH, label: "Storage plan", hint: "Twenty chests", icon: Warehouse, title: "Storage plan",
-    intro: "Twenty chests, and which of your items goes into which." },
-  { path: BUILD_PATH, label: "Build planner", hint: "Lay out a base", icon: LandPlot, title: "Build planner",
-    intro: "Lay out a base from above, on the grid of a Flame Altar's build zone." },
+  {
+    path: CHARACTER_PATH,
+    label: "Character",
+    hint: "",
+    icon: UserRound,
+    title: "Your character",
+    intro: "Who you're playing, and the plans you keep for this character.",
+  },
+  {
+    path: STORAGE_PATH,
+    label: "Storage plan",
+    hint: "Twenty chests",
+    icon: Warehouse,
+    title: "Storage plan",
+    intro: "Twenty chests, and which of your items goes into which.",
+  },
+  {
+    path: BUILD_PATH,
+    label: "Build planner",
+    hint: "Lay out a base",
+    icon: LandPlot,
+    title: "Build planner",
+    intro: "Lay out a base from above, on the grid of a Flame Altar's build zone.",
+  },
 ];
 
 export function useCurrentSection() {

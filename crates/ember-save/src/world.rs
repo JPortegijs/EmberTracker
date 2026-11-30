@@ -19,10 +19,7 @@ fn signature_at(d: &[u8]) -> Result<usize, SaveError> {
 pub fn world_name(d: &[u8]) -> Result<String, SaveError> {
     let at = signature_at(d)?;
     let len = u32_at(d, at + 16).unwrap_or(u32::MAX) as usize;
-    let name = d
-        .get(at + 20..at + 20 + len)
-        .filter(|_| len <= 256)
-        .ok_or_else(|| layout("world name length is out of range"))?;
+    let name = d.get(at + 20..at + 20 + len).filter(|_| len <= 256).ok_or_else(|| layout("world name length is out of range"))?;
     std::str::from_utf8(name).map(str::to_owned).map_err(|_| layout("world name isn't valid text"))
 }
 

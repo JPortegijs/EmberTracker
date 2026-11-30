@@ -98,19 +98,12 @@ fn parse_header(b: &[u8], actual_len: u64) -> Result<Header, SaveError> {
     }
     let table_at = TABLE_FIELD + u32_at(b, TABLE_FIELD).unwrap_or(0) as usize;
     let count = u32_at(b, TABLE_FIELD + 4).unwrap_or(0) as usize;
-    let table_end = count
-        .checked_mul(ENTRY_SIZE)
-        .and_then(|n| n.checked_add(table_at))
-        .ok_or_else(|| layout("section table is out of range"))?;
+    let table_end =
+        count.checked_mul(ENTRY_SIZE).and_then(|n| n.checked_add(table_at)).ok_or_else(|| layout("section table is out of range"))?;
     if table_end as u64 > actual_len {
         return Err(layout("section table is out of range"));
     }
-    Ok(Header {
-        version: u16_at(b, 4).unwrap_or(0),
-        revision: u32_at(b, 28).unwrap_or(0),
-        table_at,
-        count,
-    })
+    Ok(Header { version: u16_at(b, 4).unwrap_or(0), revision: u32_at(b, 28).unwrap_or(0), table_at, count })
 }
 
 /// One table entry, with `name_at` absolute in the file.
@@ -129,13 +122,7 @@ fn parse_entries(tail: &[u8], tail_start: usize, h: &Header) -> Result<Vec<(Stri
         let at = h.table_at + ENTRY_SIZE * i;
         let rel = at - tail_start;
         let field = |k: usize| u32_at(tail, rel + 4 * k).map(|v| v as usize).ok_or_else(|| layout("section table is out of range"));
-        let e = Entry {
-            name_at: at + field(0)?,
-            name_len: field(1)?,
-            offset: field(2)?,
-            size: field(3)?,
-            hash: field(4)? as u32,
-        };
+        let e = Entry { name_at: at + field(0)?, name_len: field(1)?, offset: field(2)?, size: field(3)?, hash: field(4)? as u32 };
         let name = e
             .name_at
             .checked_sub(tail_start)
@@ -192,13 +179,9 @@ impl<'a> Container<'a> {
         if !section.compressed {
             return Ok(body.to_vec());
         }
-        let decoder = ruzstd::decoding::StreamingDecoder::new(body)
-            .map_err(|e| SaveError::Decompress(format!("{}: {e}", section.name)))?;
+        let decoder = ruzstd::decoding::StreamingDecoder::new(body).map_err(|e| SaveError::Decompress(format!("{}: {e}", section.name)))?;
         let mut out = Vec::new();
-        decoder
-            .take(MAX_SECTION_BYTES)
-            .read_to_end(&mut out)
-            .map_err(|e| SaveError::Decompress(format!("{}: {e}", section.name)))?;
+        decoder.take(MAX_SECTION_BYTES).read_to_end(&mut out).map_err(|e| SaveError::Decompress(format!("{}: {e}", section.name)))?;
         Ok(out)
     }
 
@@ -248,7 +231,11 @@ pub(crate) mod testutil {
                 block.push(0);
                 block.push(*compress as u8);
                 block.extend_from_slice(&1u32.to_le_bytes());
-                if *compress { block.extend(zstd_stored(data)) } else { block.extend_from_slice(data) }
+                if *compress {
+                    block.extend(zstd_stored(data))
+                } else {
+                    block.extend_from_slice(data)
+                }
                 block
             })
             .collect();
@@ -262,7 +249,7 @@ pub(crate) mod testutil {
             offsets.push(out.len());
             out.extend_from_slice(b);
         }
-        while out.len() % 16 != 0 {
+        while !out.len().is_multiple_of(16) {
             out.push(0);
         }
         let table_at = out.len();
@@ -270,13 +257,7 @@ pub(crate) mod testutil {
         for (i, b) in blocks.iter().enumerate() {
             let at = table_at + super::ENTRY_SIZE * i;
             let name = sections[i].0.as_bytes();
-            for v in [
-                (name_at - at) as u32,
-                name.len() as u32,
-                offsets[i] as u32,
-                b.len() as u32,
-                xxhash_rust::xxh3::xxh3_64(b) as u32,
-            ] {
+            for v in [(name_at - at) as u32, name.len() as u32, offsets[i] as u32, b.len() as u32, xxhash_rust::xxh3::xxh3_64(b) as u32] {
                 out.extend_from_slice(&v.to_le_bytes());
             }
             name_at += name.len();

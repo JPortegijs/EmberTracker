@@ -4,13 +4,15 @@
 
 use std::{
     path::PathBuf,
-    sync::{Arc, Condvar, Mutex},
+    sync::{Arc, Condvar, Mutex, PoisonError},
     thread,
     time::Duration,
 };
 
 use ember_gamedata::{Detail, Step, Stored};
 use serde::Serialize;
+
+use crate::lock;
 
 const WHILE_GAME_RUNS: Duration = Duration::from_secs(20);
 const BETWEEN_CHECKS: Duration = Duration::from_secs(10 * 60);
@@ -69,58 +71,65 @@ impl GameData {
             detail: None,
         };
         if let Some(s) = stored {
-            Self::apply(&mut status, s);
+            Self::install(s)(&mut status);
         }
         Arc::new(GameData { data_dir, status: Mutex::new(status), wake: (Mutex::new(false), Condvar::new()) })
     }
 
-    fn apply(status: &mut Status, stored: Stored) {
-        status.icon_dir = Some(stored.icons.display().to_string());
-        status.catalog_build = stored.catalog.game_build.clone();
-        status.has_terrain = stored.terrain.is_some();
-        status.terrain = stored.terrain;
-        status.detail_tiles = stored.detail.as_ref().map_or(0, |d| d.tiles);
-        status.detail = stored.detail;
-        let heights = status.terrain.as_deref().and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
+    /// Makes the stored catalogue the one analyses use, and returns how to record it in the status. Reads the height
+    /// map, so call it without holding the status lock.
+    fn install(stored: Stored) -> impl FnOnce(&mut Status) {
+        let heights = stored.terrain.as_deref().and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
+        let icon_dir = stored.icons.display().to_string();
+        let catalog_build = stored.catalog.game_build.clone();
+        let (terrain, detail) = (stored.terrain, stored.detail);
         ember_save::catalog::install(stored.catalog.with_terrain(&heights));
+        move |status| {
+            status.icon_dir = Some(icon_dir);
+            status.catalog_build = catalog_build;
+            status.has_terrain = terrain.is_some();
+            status.terrain = terrain;
+            status.detail_tiles = detail.as_ref().map_or(0, |d| d.tiles);
+            status.detail = detail;
+        }
     }
 
     pub fn status(&self) -> Status {
-        self.status.lock().unwrap().clone()
+        lock(&self.status).clone()
     }
 
     /// The raw height map of the installed game data, if it has one.
     pub fn terrain(&self) -> Option<Vec<u8>> {
-        let path = self.status.lock().unwrap().terrain.clone()?;
+        let path = lock(&self.status).terrain.clone()?;
         std::fs::read(path).ok()
     }
 
     /// The raw BC4 bytes of a detail height tile of the installed game data, if it has them.
     pub fn detail_tile(&self, x: usize, y: usize) -> Option<Vec<u8>> {
-        let path = self.status.lock().unwrap().detail.as_ref()?.tile(x, y)?;
+        let path = lock(&self.status).detail.as_ref()?.tile(x, y)?;
         std::fs::read(path).ok()
     }
 
     fn set(&self, state: State) {
-        self.status.lock().unwrap().state = state;
+        lock(&self.status).state = state;
     }
 
     /// Ends the current wait, e.g. when the player asks to try again. Leaves the failure right away, so
     /// the interface sees the new attempt start instead of the old failure.
     pub fn retry(&self) {
         {
-            let mut status = self.status.lock().unwrap();
+            let mut status = lock(&self.status);
             if matches!(status.state, State::Failed { .. }) {
                 status.state = State::Checking;
             }
         }
-        *self.wake.0.lock().unwrap() = true;
+        *lock(&self.wake.0) = true;
         self.wake.1.notify_all();
     }
 
     fn wait(&self, duration: Duration) {
-        let guard = self.wake.0.lock().unwrap();
-        let (mut woken, _) = self.wake.1.wait_timeout_while(guard, duration, |woken| !*woken).unwrap();
+        let guard = lock(&self.wake.0);
+        let (mut woken, _) = self.wake.1.wait_timeout_while(guard, duration, |woken| !*woken).unwrap_or_else(PoisonError::into_inner);
         *woken = false;
     }
 
@@ -149,8 +158,9 @@ impl GameData {
         }
         match ember_gamedata::refresh(&game, &self.data_dir, &|step| self.set(State::Working { step })) {
             Ok(refreshed) => {
-                let mut status = self.status.lock().unwrap();
-                Self::apply(&mut status, refreshed.stored);
+                let record = Self::install(refreshed.stored);
+                let mut status = lock(&self.status);
+                record(&mut status);
                 status.generation += 1;
                 status.state = State::Ready;
                 BETWEEN_CHECKS

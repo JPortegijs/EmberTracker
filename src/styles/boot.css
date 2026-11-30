@@ -13,7 +13,9 @@ body {
   gap: 18px;
   height: 100vh;
   color: #958a75;
-  font: 600 14px Georgia, serif;
+  font:
+    600 14px Georgia,
+    serif;
   letter-spacing: 2.4px;
 }
 
@@ -29,7 +31,7 @@ body {
 
 @keyframes boot-glow {
   50% {
-    opacity: .3;
+    opacity: 0.3;
     box-shadow: 0 0 4px #e8913a;
   }
 }

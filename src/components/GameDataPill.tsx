@@ -17,20 +17,38 @@ export function GameDataPill({ idle = null }: { idle?: ReactNode }) {
   if (!status) return idle;
 
   if (status.state === "working") {
-    return <span className="status-pill" title="EmberTracker reads item names, icons and places from your copy of Enshrouded so they match your game version. This takes about a minute.">
-      <LoaderCircle className="u-spin" size={14} />UPDATING GAME DATA · {STEPS[status.step].toUpperCase()}
-    </span>;
+    return (
+      <span
+        className="status-pill"
+        title="EmberTracker reads item names, icons and places from your copy of Enshrouded so they match your game version. This takes about a minute."
+      >
+        <LoaderCircle className="u-spin" size={14} />
+        UPDATING GAME DATA · {STEPS[status.step].toUpperCase()}
+      </span>
+    );
   }
   if (status.state === "waitingForGame") {
-    return <span className="status-pill" title="Enshrouded was updated. EmberTracker refreshes its item list and icons as soon as the game is closed.">
-      <Hourglass size={14} />UPDATES WHEN ENSHROUDED CLOSES
-    </span>;
+    return (
+      <span
+        className="status-pill"
+        title="Enshrouded was updated. EmberTracker refreshes its item list and icons as soon as the game is closed."
+      >
+        <Hourglass size={14} />
+        UPDATES WHEN ENSHROUDED CLOSES
+      </span>
+    );
   }
   if (status.state === "failed") {
-    return <span className="status-pill status-pill--error" title={status.message}>
-      <AlertTriangle size={14} />GAME DATA UPDATE FAILED
-      <button className="status-pill__action" onClick={retry}><RotateCw size={12} />TRY AGAIN</button>
-    </span>;
+    return (
+      <span className="status-pill status-pill--error" title={status.message}>
+        <AlertTriangle size={14} />
+        GAME DATA UPDATE FAILED
+        <button className="status-pill__action" onClick={retry}>
+          <RotateCw size={12} />
+          TRY AGAIN
+        </button>
+      </span>
+    );
   }
   return idle;
 }

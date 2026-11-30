@@ -13,7 +13,7 @@
 }
 
 .app-footer::before {
-  content: '';
+  content: "";
   position: absolute;
   top: 0;
   right: 0;
@@ -58,7 +58,9 @@
   font: inherit;
   letter-spacing: inherit;
   cursor: pointer;
-  transition: border-color .2s, color .2s;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
 }
 
 .app-footer__watch:hover {
@@ -82,5 +84,5 @@
 .app-footer__version {
   color: var(--muted);
   font: 15px var(--body);
-  letter-spacing: .5px;
+  letter-spacing: 0.5px;
 }

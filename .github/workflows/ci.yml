@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -22,27 +23,28 @@ jobs:
           cache: npm
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
 
       - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            src-tauri -> target
-            crates/ember-save -> target
-            crates/ember-gamedata -> target
 
       - run: npm ci
+
+      - name: Formatting
+        run: |
+          npm run format:check
+          cargo fmt --all --check
+
+      - name: Lint
+        run: |
+          npm run lint
+          cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Type check and build the interface
         run: npm run build
 
-      - name: Parser tests
-        run: cargo test
-        working-directory: crates/ember-save
+      - name: Interface tests
+        run: npm test
 
-      - name: Game data tests
-        run: cargo test
-        working-directory: crates/ember-gamedata
-
-      - name: App tests
-        run: cargo test
-        working-directory: src-tauri
+      - name: Parser, game data and app tests
+        run: cargo test --workspace

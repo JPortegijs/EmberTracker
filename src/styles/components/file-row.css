@@ -9,7 +9,7 @@
 .file-row--selectable {
   padding-inline: 12px;
   cursor: pointer;
-  transition: background .2s;
+  transition: background 0.2s;
 }
 
 .file-row--selectable:hover {

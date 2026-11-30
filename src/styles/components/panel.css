@@ -3,7 +3,9 @@
   padding: 28px;
   background: var(--glow-panel), var(--surface-panel);
   border: 1px solid var(--line);
-  box-shadow: inset 0 1px 0 #ecd79912, 0 14px 34px #00000073;
+  box-shadow:
+    inset 0 1px 0 #ecd79912,
+    0 14px 34px #00000073;
 }
 
 /* Corner brackets, also drawn on the map's frame */
@@ -20,7 +22,7 @@
 }
 
 .panel::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: -1px;
   pointer-events: none;
@@ -29,7 +31,7 @@
 
 /* Diamond on the top edge */
 .panel::after {
-  content: '';
+  content: "";
   position: absolute;
   top: -4px;
   left: 50%;
@@ -59,7 +61,7 @@
   margin: 8px 0 0;
   color: var(--white);
   font: 600 28px/1.15 var(--display);
-  letter-spacing: .2px;
+  letter-spacing: 0.2px;
 }
 
 .panel__title--flush {

@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { Minus, Plus, RotateCcw } from "lucide-react";
 import { cx } from "../lib/cx";
 import { Contours } from "./Contours";
 import { LOCATION_PX, MAJOR_LANDMARKS, type Landmark } from "../lib/landmarks";
-import type { MapDetail, MapImage } from "../lib/mapImage";
+import type { MapDetail, MapImage, MapLayers } from "../lib/mapImage";
 import { useGameData } from "../state/GameDataContext";
 import type { Pos } from "../types/report";
 
@@ -62,14 +62,14 @@ function fit(places: Pos[], size: number, scale: number, ratio: number): Wanted 
 }
 
 /** Along one axis: the start of a `length` long view centred on `centre`, kept on the map or centring the map. */
-const place = (centre: number, length: number, size: number) =>
+const startOf = (centre: number, length: number, size: number) =>
   length >= size ? (size - length) / 2 : Math.min(size - length, Math.max(0, centre - length / 2));
 
 /** The visible rectangle for `wanted`, zoomed out no further than the whole map and kept over it. */
 function show(wanted: Wanted, size: number, ratio: number): View {
   const w = Math.min(size * Math.max(1, 1 / ratio), Math.max(MIN_ZOOM_CELLS, wanted.w));
   const h = w * ratio;
-  return { x: place(wanted.cx, w, size), y: place(wanted.cy, h, size), w, h };
+  return { x: startOf(wanted.cx, w, size), y: startOf(wanted.cy, h, size), w, h };
 }
 
 const centreOf = (v: View): Wanted => ({ cx: v.x + v.w / 2, cy: v.y + v.h / 2, w: v.w });
@@ -78,31 +78,42 @@ const centreOf = (v: View): Wanted => ({ cx: v.x + v.w / 2, cy: v.y + v.h / 2, w
 function detailKeys(detail: MapDetail | null, view: View, size: number, perPixel: number) {
   if (!detail || perPixel > 1 / DETAIL_FROM_PX) return [];
   const cells = size / detail.tiles;
-  const span = (start: number, length: number) =>
-    [Math.max(0, Math.floor(start / cells)), Math.min(detail.tiles - 1, Math.floor((start + length) / cells))];
+  const span = (start: number, length: number) => [
+    Math.max(0, Math.floor(start / cells)),
+    Math.min(detail.tiles - 1, Math.floor((start + length) / cells)),
+  ];
   const [[c0, c1], [r0, r1]] = [span(view.x, view.w), span(view.y, view.h)];
   const keys: string[] = [];
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) keys.push(`${c},${r}`);
   return keys;
 }
 
-/** The image URLs of the detail tiles of `keys` that are ready, by key. */
+/** The images of the detail tiles of `keys` that are ready, by key. */
 function useDetailTiles(detail: MapDetail | null, keys: string[]) {
-  const [ready, setReady] = useState<{ detail: MapDetail | null; urls: Record<string, string> }>({ detail, urls: {} });
+  const [ready, setReady] = useState<{ detail: MapDetail | null; tiles: Record<string, MapLayers> }>({
+    detail,
+    tiles: {},
+  });
   const wanted = keys.join(" ");
   useEffect(() => {
     if (!detail || !wanted) return;
     let live = true;
     for (const key of wanted.split(" ")) {
       const [column, row] = key.split(",").map(Number);
-      detail.tile(column, row).then(url => {
-        if (!live || !url) return;
-        setReady(r => r.detail === detail && r.urls[key] === url ? r : { detail, urls: { ...(r.detail === detail ? r.urls : {}), [key]: url } });
+      detail.tile(column, row).then(layers => {
+        if (!live || !layers) return;
+        setReady(r =>
+          r.detail === detail && r.tiles[key] === layers
+            ? r
+            : { detail, tiles: { ...(r.detail === detail ? r.tiles : {}), [key]: layers } },
+        );
       });
     }
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [detail, wanted]);
-  return ready.detail === detail ? keys.filter(k => ready.urls[k]).map(k => ({ key: k, url: ready.urls[k] })) : [];
+  return ready.detail === detail ? keys.filter(k => ready.tiles[k]).map(k => ({ key: k, layers: ready.tiles[k] })) : [];
 }
 
 /**
@@ -110,9 +121,24 @@ function useDetailTiles(detail: MapDetail | null, keys: string[]) {
  * row 0 in the north. `biomes` names the image's regions, in report biome order. `landmarks` are drawn under the
  * markers to find your way by. `fill` makes it fill its container.
  */
-export function MapView({ image, scale, markers, biomes, landmarks = [], focus, compact, fill }: {
-  image: MapImage; scale: number; markers: MapMarker[]; biomes?: string[]; landmarks?: Landmark[]; focus?: Pos[];
-  compact?: boolean; fill?: boolean;
+export function MapView({
+  image,
+  scale,
+  markers,
+  biomes,
+  landmarks = [],
+  focus,
+  compact,
+  fill,
+}: {
+  image: MapImage;
+  scale: number;
+  markers: MapMarker[];
+  biomes?: string[];
+  landmarks?: Landmark[];
+  focus?: Pos[];
+  compact?: boolean;
+  fill?: boolean;
 }) {
   const navigate = useNavigate();
   const { iconUrl } = useGameData();
@@ -122,6 +148,8 @@ export function MapView({ image, scale, markers, biomes, landmarks = [], focus, 
   // Null follows `focus`, so the fitted view adapts when the element is resized.
   const [wanted, setWanted] = useState<Wanted | null>(null);
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const fogId = `map-fog-${useId().replace(/:/g, "")}`;
 
   const focusKey = JSON.stringify(focus ?? []);
   useEffect(() => setWanted(null), [focusKey, size, scale]);
@@ -131,7 +159,7 @@ export function MapView({ image, scale, markers, biomes, landmarks = [], focus, 
     if (!el) return;
     const measure = () => {
       const { width, height } = el.getBoundingClientRect();
-      if (width > 0 && height > 0) setBox(b => b.width === width && b.height === height ? b : { width, height });
+      if (width > 0 && height > 0) setBox(b => (b.width === width && b.height === height ? b : { width, height }));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -153,20 +181,27 @@ export function MapView({ image, scale, markers, biomes, landmarks = [], focus, 
     const centre = at ?? { x: view.x + view.w / 2, y: view.y + view.h / 2 };
     const next = show({ ...centreOf(view), w: view.w * factor }, size, ratio);
     const k = next.w / view.w;
-    setWanted({ cx: centre.x - (centre.x - view.x) * k + next.w / 2, cy: centre.y - (centre.y - view.y) * k + next.h / 2, w: next.w });
+    setWanted({
+      cx: centre.x - (centre.x - view.x) * k + next.w / 2,
+      cy: centre.y - (centre.y - view.y) * k + next.h / 2,
+      w: next.w,
+    });
   };
 
-  // React's wheel listener is passive, so it can't stop the page from scrolling.
+  // React's wheel listener is passive, so it can't stop the page from scrolling. The listener stays for the element's
+  // life and reads the current view through this ref.
+  const onWheel = useRef<(e: WheelEvent) => void>(() => undefined);
+  onWheel.current = (e: WheelEvent) => zoom(e.deltaY > 0 ? ZOOM_STEP : 1 / ZOOM_STEP, toMap(e.clientX, e.clientY));
   useEffect(() => {
     const el = svg.current;
     if (!el) return;
-    const onWheel = (e: WheelEvent) => {
+    const listener = (e: WheelEvent) => {
       e.preventDefault();
-      zoom(e.deltaY > 0 ? ZOOM_STEP : 1 / ZOOM_STEP, toMap(e.clientX, e.clientY));
+      onWheel.current(e);
     };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  });
+    el.addEventListener("wheel", listener, { passive: false });
+    return () => el.removeEventListener("wheel", listener);
+  }, []);
 
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     drag.current = { x: e.clientX, y: e.clientY, view, moved: false };
@@ -176,14 +211,20 @@ export function MapView({ image, scale, markers, biomes, landmarks = [], focus, 
     if (!d) return;
     const [dx, dy] = [e.clientX - d.x, e.clientY - d.y];
     if (!d.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
-    if (!d.moved) svg.current!.setPointerCapture(e.pointerId);
+    if (!d.moved) {
+      svg.current!.setPointerCapture(e.pointerId);
+      setDragging(true);
+    }
     d.moved = true;
     const start = centreOf(d.view);
     setWanted({ ...start, cx: start.cx - dx * perPixel, cy: start.cy - dy * perPixel });
   };
   const onPointerUp = () => {
+    setDragging(false);
     // Clear after the click event that follows, so a drag doesn't open a marker.
-    setTimeout(() => { drag.current = null; });
+    setTimeout(() => {
+      drag.current = null;
+    });
   };
   const open = (m: { to?: string }) => {
     if (m.to && !drag.current?.moved) navigate(m.to);
@@ -195,14 +236,16 @@ export function MapView({ image, scale, markers, biomes, landmarks = [], focus, 
   /** Half the marker diamond's diagonal, so it covers about as much as a circle of radius `r`. */
   const d = r * 1.25;
   const at = (m: { pos: Pos }) => ({ x: m.pos[0] / scale, y: size - m.pos[1] / scale });
-  const inView = ({ x, y }: { x: number; y: number }) => x >= view.x && x <= view.x + view.w && y >= view.y && y <= view.y + view.h;
+  const inView = ({ x, y }: { x: number; y: number }) =>
+    x >= view.x && x <= view.x + view.w && y >= view.y && y <= view.y + view.h;
   const named = shown <= NAMES_FROM_ZOOM ? markers.filter(m => m.name && inView(at(m))) : [];
   const showNames = named.length > 0 && named.length <= MAX_NAMED_MARKERS;
   const namedKeys = new Set(showNames ? named.map(m => m.key) : []);
   // Named markers last, so other markers don't cover their names.
   const ordered = namedKeys.size ? [...markers.filter(m => !namedKeys.has(m.key)), ...named] : markers;
   const showRegions = biomes && shown >= REGIONS_FROM_ZOOM;
-  const inViewLocations = shown <= LOCATIONS_FROM_ZOOM ? landmarks.filter(l => l.kind === "location" && inView(at(l))) : [];
+  const inViewLocations =
+    shown <= LOCATIONS_FROM_ZOOM ? landmarks.filter(l => l.kind === "location" && inView(at(l))) : [];
   const locations = inViewLocations.length <= MAX_LOCATIONS ? inViewLocations : [];
   const locationNames = shown <= LOCATION_NAMES_FROM_ZOOM && locations.length <= MAX_LOCATION_NAMES;
   const major = MAJOR_LANDMARKS.flatMap(s => landmarks.filter(l => l.kind === s.kind).map(l => ({ ...l, symbol: s })));
@@ -210,48 +253,145 @@ export function MapView({ image, scale, markers, biomes, landmarks = [], focus, 
   /** A landmark's game icon, or `fallback` until the game data has been extracted. */
   const icon = (l: Landmark, px: number, fallback: ReactNode) => {
     const url = l.icon && iconUrl(l.icon);
-    return url ? <image href={url} x={-px / 2} y={-px / 2} width={px} height={px} className="map-view__landmark-icon" /> : fallback;
+    return url ? (
+      <image href={url} x={-px / 2} y={-px / 2} width={px} height={px} className="map-view__landmark-icon" />
+    ) : (
+      fallback
+    );
   };
-  const place = (l: Landmark) => `translate(${at(l).x} ${at(l).y}) scale(${perPixel})`;
-  return <div className={cx("map-view", compact && "map-view--compact", fill && "map-view--fill")}>
-    <Contours mirrored />
-    <svg ref={svg} className={cx("map-view__canvas", drag.current?.moved && "map-view__canvas--dragging")}
-      viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
-      <image href={image.url} x={0} y={0} width={size} height={size} preserveAspectRatio="none"
-        className={cx("map-view__image", image.terrain && "map-view__image--smooth")} />
-      {detailTiles.map(({ key, url }) => {
+  const placeAt = (l: Landmark) => `translate(${at(l).x} ${at(l).y}) scale(${perPixel})`;
+  const mapClass = cx("map-view__image", image.terrain && "map-view__image--smooth");
+  /** The map with its detail tiles, as uncovered or as hidden in the fog. */
+  const layer = (which: keyof MapLayers) => (
+    <>
+      <image
+        href={image.layers[which]}
+        x={0}
+        y={0}
+        width={size}
+        height={size}
+        preserveAspectRatio="none"
+        className={mapClass}
+      />
+      {detailTiles.map(({ key, layers }) => {
         const [column, row] = key.split(",").map(Number);
-        return <image key={key} href={url} x={column * tileCells} y={row * tileCells} width={tileCells} height={tileCells}
-          preserveAspectRatio="none" className="map-view__image map-view__image--smooth" />;
+        return (
+          <image
+            key={key}
+            href={layers[which]}
+            x={column * tileCells}
+            y={row * tileCells}
+            width={tileCells}
+            height={tileCells}
+            preserveAspectRatio="none"
+            className="map-view__image map-view__image--smooth"
+          />
+        );
       })}
-      {showRegions && image.regions.map(g => biomes[g.biome] && <text key={g.biome} x={g.x} y={g.y} fontSize={REGION_PX * perPixel}
-        className="map-view__region">{biomes[g.biome]}</text>)}
-      {locations.map(l => <g key={l.key} className="map-view__location" transform={place(l)} onClick={() => open(l)}>
-        <title>{l.name}</title>
-        {icon(l, locationPx, <circle r={2.5} className="map-view__location-dot" />)}
-        {locationNames && <text x={(l.icon && iconUrl(l.icon) ? locationPx : 5) / 2 + 3} fontSize={LOCATION_NAME_PX} className="map-view__location-name">{l.name}</text>}
-      </g>)}
-      {major.map(l => <g key={l.key} className="map-view__landmark" transform={place(l)} onClick={() => open(l)}>
-        <title>{l.name}</title>
-        {icon(l, l.symbol.px * growth, <path d={l.symbol.path} transform={`scale(${growth})`} className={`map-view__symbol map-view__symbol--${l.kind}`} />)}
-      </g>)}
-      {ordered.map(m => {
-        const { x, y } = at(m);
-        return <g key={m.key} className={cx("map-view__marker", m.done && "map-view__marker--done", m.to && "map-view__marker--link")}
-          onClick={() => open(m)}>
-          <title>{m.label}</title>
-          <polygon points={diamond(x, y, d + r * 0.3)} className="map-view__marker-rim" />
-          <polygon points={diamond(x, y, d)} strokeWidth={r / 5} className="map-view__marker-shape" />
-          {namedKeys.has(m.key) && <text x={x + d + r} y={y + NAME_PX * perPixel * CAP_MIDDLE}
-            fontSize={NAME_PX * perPixel} strokeWidth={NAME_PX * perPixel / 4} className="map-view__name">{m.name}</text>}
-        </g>;
-      })}
-    </svg>
-    <div className="map-view__controls">
-      <button className="map-view__button" onClick={() => zoom(1 / ZOOM_STEP)} title="Zoom in"><Plus size={16} /></button>
-      <button className="map-view__button" onClick={() => zoom(ZOOM_STEP)} title="Zoom out"><Minus size={16} /></button>
-      <button className="map-view__button" onClick={() => setWanted(null)} title="Reset view"><RotateCcw size={15} /></button>
+    </>
+  );
+  return (
+    <div className={cx("map-view", compact && "map-view--compact", fill && "map-view--fill")}>
+      <Contours mirrored />
+      <svg
+        ref={svg}
+        className={cx("map-view__canvas", dragging && "map-view__canvas--dragging")}
+        viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+      >
+        <defs>
+          <mask id={fogId} className="map-view__fog" maskUnits="userSpaceOnUse" x={0} y={0} width={size} height={size}>
+            <image
+              href={image.fog}
+              x={0}
+              y={0}
+              width={size}
+              height={size}
+              preserveAspectRatio="none"
+              className={mapClass}
+            />
+          </mask>
+        </defs>
+        {layer("hidden")}
+        <g mask={`url(#${fogId})`}>{layer("revealed")}</g>
+        {showRegions &&
+          image.regions.map(
+            g =>
+              biomes[g.biome] && (
+                <text key={g.biome} x={g.x} y={g.y} fontSize={REGION_PX * perPixel} className="map-view__region">
+                  {biomes[g.biome]}
+                </text>
+              ),
+          )}
+        {locations.map(l => (
+          <g key={l.key} className="map-view__location" transform={placeAt(l)} onClick={() => open(l)}>
+            <title>{l.name}</title>
+            {icon(l, locationPx, <circle r={2.5} className="map-view__location-dot" />)}
+            {locationNames && (
+              <text
+                x={(l.icon && iconUrl(l.icon) ? locationPx : 5) / 2 + 3}
+                fontSize={LOCATION_NAME_PX}
+                className="map-view__location-name"
+              >
+                {l.name}
+              </text>
+            )}
+          </g>
+        ))}
+        {major.map(l => (
+          <g key={l.key} className="map-view__landmark" transform={placeAt(l)} onClick={() => open(l)}>
+            <title>{l.name}</title>
+            {icon(
+              l,
+              l.symbol.px * growth,
+              <path
+                d={l.symbol.path}
+                transform={`scale(${growth})`}
+                className={`map-view__symbol map-view__symbol--${l.kind}`}
+              />,
+            )}
+          </g>
+        ))}
+        {ordered.map(m => {
+          const { x, y } = at(m);
+          return (
+            <g
+              key={m.key}
+              className={cx("map-view__marker", m.done && "map-view__marker--done", m.to && "map-view__marker--link")}
+              onClick={() => open(m)}
+            >
+              <title>{m.label}</title>
+              <polygon points={diamond(x, y, d + r * 0.3)} className="map-view__marker-rim" />
+              <polygon points={diamond(x, y, d)} strokeWidth={r / 5} className="map-view__marker-shape" />
+              {namedKeys.has(m.key) && (
+                <text
+                  x={x + d + r}
+                  y={y + NAME_PX * perPixel * CAP_MIDDLE}
+                  fontSize={NAME_PX * perPixel}
+                  strokeWidth={(NAME_PX * perPixel) / 4}
+                  className="map-view__name"
+                >
+                  {m.name}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      <div className="map-view__controls">
+        <button className="map-view__button" onClick={() => zoom(1 / ZOOM_STEP)} title="Zoom in">
+          <Plus size={16} />
+        </button>
+        <button className="map-view__button" onClick={() => zoom(ZOOM_STEP)} title="Zoom out">
+          <Minus size={16} />
+        </button>
+        <button className="map-view__button" onClick={() => setWanted(null)} title="Reset view">
+          <RotateCcw size={15} />
+        </button>
+      </div>
     </div>
-  </div>;
+  );
 }

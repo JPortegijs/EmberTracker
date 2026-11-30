@@ -40,9 +40,9 @@
   --glow-gold: 0 0 14px #ecd79926;
 
   /* Fonts */
-  --display: 'Cormorant Garamond', Georgia, serif;
-  --caps: 'Cinzel', Georgia, serif;
-  --body: 'Alegreya', Georgia, serif;
+  --display: "Cormorant Garamond", Georgia, serif;
+  --caps: "Cinzel", Georgia, serif;
+  --body: "Alegreya", Georgia, serif;
 
   /* Spacing */
   --gutter: 28px;

@@ -215,7 +215,7 @@ impl Catalog {
         self.index.get_or_init(|| {
             let positions = |ids: Vec<u32>| ids.into_iter().enumerate().map(|(i, id)| (id, i)).collect();
             let mut grid = Vec::with_capacity(self.map.size * self.map.size);
-            for pair in self.map.runs.chunks_exact(2) {
+            for pair in self.map.runs.as_chunks::<2>().0 {
                 grid.extend(std::iter::repeat_n(pair[0] as u8, pair[1] as usize));
             }
             if grid.len() != self.map.size * self.map.size {
@@ -256,7 +256,7 @@ impl Catalog {
         if cells == 0 || heights.len() != cells * 2 {
             return self;
         }
-        let heights: Vec<u16> = heights.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
+        let heights: Vec<u16> = heights.as_chunks::<2>().0.iter().map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
         // The flat sea is the most common height, and every lower cell is part of it too.
         let mut counts = vec![0u32; 1 << 16];
         heights.iter().for_each(|&h| counts[h as usize] += 1);
@@ -275,15 +275,7 @@ fn entries<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<KnowledgeEntry>
     let rows: Vec<(u32, KnowledgeKind, u32, String, String, String, String)> = Deserialize::deserialize(d)?;
     Ok(rows
         .into_iter()
-        .map(|(id, kind, item_id, category, name, debug_name, icon)| KnowledgeEntry {
-            id,
-            kind,
-            item_id,
-            category,
-            name,
-            debug_name,
-            icon,
-        })
+        .map(|(id, kind, item_id, category, name, debug_name, icon)| KnowledgeEntry { id, kind, item_id, category, name, debug_name, icon })
         .collect())
 }
 

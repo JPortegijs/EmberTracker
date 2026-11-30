@@ -30,7 +30,7 @@
   padding: 6px 0;
   color: var(--muted);
   font: 600 19px/1.2 var(--display);
-  transition: color .2s;
+  transition: color 0.2s;
 }
 
 .settings__index-item:hover {

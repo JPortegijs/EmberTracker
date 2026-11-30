@@ -37,9 +37,7 @@ pub fn knowledge(d: &[u8]) -> Result<HashMap<u32, u32>, SaveError> {
     if n.checked_mul(8).and_then(|x| x.checked_add(8)) != Some(d.len()) {
         return Err(layout("unexpected knowledge layout"));
     }
-    Ok((0..n)
-        .map(|i| (u32_at(d, 8 + 4 * i).unwrap_or(0), u32_at(d, 8 + 4 * n + 4 * i).unwrap_or(0)))
-        .collect())
+    Ok((0..n).map(|i| (u32_at(d, 8 + 4 * i).unwrap_or(0), u32_at(d, 8 + 4 * n + 4 * i).unwrap_or(0))).collect())
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -83,14 +81,10 @@ pub fn player_stats(d: &[u8]) -> Result<PlayerStats, SaveError> {
     let at = if level_at(d, 58) {
         58
     } else {
-        (20..d.len().saturating_sub(16).min(600))
-            .find(|&o| level_at(d, o))
-            .ok_or_else(|| layout("unexpected player_character layout"))?
+        (20..d.len().saturating_sub(16).min(600)).find(|&o| level_at(d, o)).ok_or_else(|| layout("unexpected player_character layout"))?
     };
     let n = u32_at(d, at + 8).unwrap_or(0) as usize;
-    let skills = (0..n)
-        .map(|i| (u32_at(d, at + 12 + 5 * i).unwrap_or(0), d[at + 16 + 5 * i]))
-        .collect();
+    let skills = (0..n).map(|i| (u32_at(d, at + 12 + 5 * i).unwrap_or(0), d[at + 16 + 5 * i])).collect();
     Ok(PlayerStats { level: u32_at(d, at).unwrap_or(0), xp: u32_at(d, at + 4).unwrap_or(0), skills })
 }
 

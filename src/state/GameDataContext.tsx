@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { gameDataStatus, retryGameData, type GameDataStatus } from "../api/gameData";
 import { useSaves } from "./SavesContext";
@@ -15,6 +15,9 @@ type GameDataValue = {
 
 const GameDataContext = createContext<GameDataValue | null>(null);
 
+/** The status is a small flat object, so comparing its JSON is enough. */
+const same = (a: GameDataStatus | null, b: GameDataStatus) => a !== null && JSON.stringify(a) === JSON.stringify(b);
+
 /** Follows the background job that extracts the catalogue and icons from the installed game. */
 export function GameDataProvider({ children }: { children: ReactNode }) {
   const { refresh } = useSaves();
@@ -26,7 +29,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
   const poll = useCallback(async () => {
     try {
       const next = await gameDataStatus();
-      setStatus(next);
+      setStatus(current => (same(current, next) ? current : next));
       if (generation.current !== null && next.generation !== generation.current) refreshRef.current();
       generation.current = next.generation;
     } catch {
@@ -34,7 +37,8 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const busy = !status || status.state === "checking" || status.state === "working" || status.state === "waitingForGame";
+  const busy =
+    !status || status.state === "checking" || status.state === "working" || status.state === "waitingForGame";
   useEffect(() => {
     poll();
     const id = setInterval(poll, busy ? BUSY_POLL_MS : IDLE_POLL_MS);
@@ -43,11 +47,12 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
 
   const iconDir = status?.iconDir;
   const iconUrl = useCallback((key: string) => (iconDir ? convertFileSrc(`${iconDir}\\${key}.png`) : null), [iconDir]);
-  const retry = () => {
+  const retry = useCallback(() => {
     retryGameData().then(poll);
-  };
+  }, [poll]);
 
-  return <GameDataContext.Provider value={{ status, iconUrl, retry }}>{children}</GameDataContext.Provider>;
+  const value = useMemo(() => ({ status, iconUrl, retry }), [status, iconUrl, retry]);
+  return <GameDataContext.Provider value={value}>{children}</GameDataContext.Provider>;
 }
 
 export function useGameData() {

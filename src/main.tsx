@@ -14,5 +14,12 @@ import "./styles/main.css";
 import { timeFormat } from "./api/regional";
 import { setTimeFormat } from "./lib/format";
 
-timeFormat().then(setTimeFormat, () => undefined).finally(() =>
-  createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>));
+timeFormat()
+  .then(setTimeFormat, () => undefined)
+  .finally(() =>
+    createRoot(document.getElementById("root")!).render(
+      <React.StrictMode>
+        <App />
+      </React.StrictMode>,
+    ),
+  );

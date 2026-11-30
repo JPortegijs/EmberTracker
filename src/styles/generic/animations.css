@@ -1,15 +1,23 @@
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes pulse {
-  50% { opacity: .45; }
+  50% {
+    opacity: 0.45;
+  }
 }
 
 @keyframes embers {
-  to { background-position: 60px -520px; }
+  to {
+    background-position: 60px -520px;
+  }
 }
 
 @keyframes embers-slow {
-  to { background-position: -90px -780px; }
+  to {
+    background-position: -90px -780px;
+  }
 }

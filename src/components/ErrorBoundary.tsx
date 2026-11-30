@@ -24,21 +24,27 @@ export class ErrorBoundary extends Component<Props, { error: Error | null }> {
   render() {
     const { error } = this.state;
     if (!error) return this.props.children;
-    return <section className="panel empty-state">
-      <div className="empty-state__icon"><TriangleAlert size={34} /></div>
-      <span className="eyebrow">SOMETHING WENT WRONG</span>
-      <h2 className="empty-state__title">This page couldn't be shown</h2>
-      <p className="empty-state__text">
-        Your saves are untouched. Try again, or go back to the overview. If it keeps happening, please report it with
-        the message below.
-      </p>
-      <code className="error-boundary__message">{error.message || String(error)}</code>
-      <div className="error-boundary__actions">
-        <button className="button button--text" onClick={() => this.setState({ error: null })}>
-          <RotateCcw size={14} /> Try again
-        </button>
-        <Link className="button button--text" to={OVERVIEW_PATH}>Back to the overview <ChevronRight size={15} /></Link>
-      </div>
-    </section>;
+    return (
+      <section className="panel empty-state">
+        <div className="empty-state__icon">
+          <TriangleAlert size={34} />
+        </div>
+        <span className="eyebrow">SOMETHING WENT WRONG</span>
+        <h2 className="empty-state__title">This page couldn't be shown</h2>
+        <p className="empty-state__text">
+          Your saves are untouched. Try again, or go back to the overview. If it keeps happening, please report it with
+          the message below.
+        </p>
+        <code className="error-boundary__message">{error.message || String(error)}</code>
+        <div className="error-boundary__actions">
+          <button className="button button--text" onClick={() => this.setState({ error: null })}>
+            <RotateCcw size={14} /> Try again
+          </button>
+          <Link className="button button--text" to={OVERVIEW_PATH}>
+            Back to the overview <ChevronRight size={15} />
+          </Link>
+        </div>
+      </section>
+    );
   }
 }

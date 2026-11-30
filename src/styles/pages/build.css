@@ -47,15 +47,33 @@
 }
 
 /* Tile colours, shared by the board and the palette */
-.build-tile--floor { --tile: #c49a62; }
-.build-tile--wall { --tile: #ddd3c2; }
-.build-tile--door { --tile: var(--ember); }
-.build-tile--home { --tile: #d9707e; }
-.build-tile--workspace { --tile: #9a7fe0; }
-.build-tile--path { --tile: #8c7d66; }
-.build-tile--farm { --tile: #b8a04a; }
-.build-tile--water { --tile: #3f8fd0; }
-.build-tile--garden { --tile: #5aa55a; }
+.build-tile--floor {
+  --tile: #c49a62;
+}
+.build-tile--wall {
+  --tile: #ddd3c2;
+}
+.build-tile--door {
+  --tile: var(--ember);
+}
+.build-tile--home {
+  --tile: #d9707e;
+}
+.build-tile--workspace {
+  --tile: #9a7fe0;
+}
+.build-tile--path {
+  --tile: #8c7d66;
+}
+.build-tile--farm {
+  --tile: #b8a04a;
+}
+.build-tile--water {
+  --tile: #3f8fd0;
+}
+.build-tile--garden {
+  --tile: #5aa55a;
+}
 
 .build-board {
   position: relative;
@@ -65,7 +83,7 @@
 }
 
 .build-board::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: -1px;
   pointer-events: none;
@@ -93,7 +111,7 @@
 
 .build-board__tiles {
   fill: var(--tile);
-  fill-opacity: .85;
+  fill-opacity: 0.85;
 }
 
 .build-board__grid line {
@@ -129,7 +147,7 @@
 
 .build-board__preview {
   fill: var(--tile);
-  fill-opacity: .4;
+  fill-opacity: 0.4;
   stroke: var(--tile);
   stroke-width: 1.5px;
   pointer-events: none;
@@ -137,7 +155,7 @@
 
 .build-board__preview--erase {
   --tile: var(--blood);
-  fill-opacity: .15;
+  fill-opacity: 0.15;
   stroke-dasharray: 4 3;
 }
 
@@ -211,7 +229,10 @@
   font: 15px var(--body);
   text-align: left;
   cursor: pointer;
-  transition: border-color .2s, background .2s, color .2s;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    color 0.2s;
 }
 
 .build-palette__item:hover {
@@ -276,7 +297,7 @@
 }
 
 .build-actions__button:disabled {
-  opacity: .4;
+  opacity: 0.4;
   cursor: default;
 }
 

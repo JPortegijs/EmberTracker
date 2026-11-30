@@ -14,7 +14,7 @@
 /* Two layers of drifting embers */
 .app-shell::before,
 .app-shell::after {
-  content: '';
+  content: "";
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -30,7 +30,7 @@
     radial-gradient(1.4px 1.4px at 52% 88%, #ffcf7a, transparent),
     radial-gradient(1px 1px at 24% 76%, #ffd98f, transparent);
   background-size: 520px 520px;
-  opacity: .55;
+  opacity: 0.55;
   animation: embers 46s linear infinite;
 }
 
@@ -41,8 +41,8 @@
     radial-gradient(1.2px 1.2px at 88% 20%, #ffd98f, transparent),
     radial-gradient(1.6px 1.6px at 8% 90%, #ffb35c, transparent);
   background-size: 780px 780px;
-  opacity: .35;
-  filter: blur(.4px);
+  opacity: 0.35;
+  filter: blur(0.4px);
   animation: embers-slow 80s linear infinite;
 }
 
@@ -104,18 +104,20 @@
   border: 0;
   color: var(--sand);
   cursor: pointer;
-  transition: color .2s;
+  transition: color 0.2s;
 }
 
 .app-shell__collapse::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 4px;
   z-index: -1;
   transform: rotate(45deg);
   background: var(--ink);
   border: 1px solid var(--line-gold);
-  transition: border-color .2s, box-shadow .2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .app-shell__collapse:hover {

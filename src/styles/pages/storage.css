@@ -4,14 +4,30 @@
 }
 
 /* Accent colour per row of chests, used by the jump chips and the row panels */
-.storage--raw { --accent: #c9b78f; }
-.storage--arcane { --accent: #b996f0; }
-.storage--creatures { --accent: var(--blood); }
-.storage--kitchen { --accent: var(--green); }
-.storage--building { --accent: #d39a5b; }
-.storage--combat { --accent: var(--ember); }
-.storage--display { --accent: var(--gold); }
-.storage--overflow { --accent: var(--dim); }
+.storage--raw {
+  --accent: #c9b78f;
+}
+.storage--arcane {
+  --accent: #b996f0;
+}
+.storage--creatures {
+  --accent: var(--blood);
+}
+.storage--kitchen {
+  --accent: var(--green);
+}
+.storage--building {
+  --accent: #d39a5b;
+}
+.storage--combat {
+  --accent: var(--ember);
+}
+.storage--display {
+  --accent: var(--gold);
+}
+.storage--overflow {
+  --accent: var(--dim);
+}
 
 .storage__summary {
   display: grid;
@@ -58,7 +74,10 @@
   color: var(--muted);
   font: 15px var(--body);
   cursor: pointer;
-  transition: border-color .2s, box-shadow .2s, color .2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    color 0.2s;
 }
 
 .storage__chip:hover {
@@ -235,7 +254,10 @@
   border: 1px solid transparent;
   color: var(--text);
   text-decoration: none;
-  transition: border-color .2s, box-shadow .2s, color .2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    color 0.2s;
 }
 
 .chest__item:hover {
@@ -245,7 +267,7 @@
 }
 
 .chest__item--missing {
-  opacity: .45;
+  opacity: 0.45;
 }
 
 .chest__item--missing:hover {

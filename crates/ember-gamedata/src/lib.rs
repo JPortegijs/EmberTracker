@@ -89,7 +89,7 @@ fn detail_tiles(dir: &Path) -> Option<usize> {
     let len = sizes.first()?.1;
     // BC4 keeps 8 bytes per 4 × 4 pixels.
     let side = ((len * 2) as f64).sqrt() as u64;
-    let square = side > 0 && side % 4 == 0 && side * side == len * 2;
+    let square = side > 0 && side.is_multiple_of(4) && side * side == len * 2;
     let complete = tiles * tiles == sizes.len() && sizes.iter().all(|&((x, y), l)| x < tiles && y < tiles && l == len);
     (square && complete).then_some(tiles)
 }

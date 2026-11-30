@@ -53,18 +53,22 @@ rustup default stable-msvc
 ```powershell
 npm install
 npm run tauri dev        # desktop app with hot reload
-npm run tauri build      # installer in src-tauri/target/release/bundle/
+npm run tauri build      # installer in target/release/bundle/
 
-cd crates/ember-save
-cargo test               # parser tests (no Tauri or Visual Studio needed)
-cargo run --example inspect -- "C:\path\to\character0.ksd" "C:\path\to\world0.ksd"
+npm test                 # interface tests (Vitest)
+npm run lint             # ESLint
+npm run format           # Prettier; `cargo fmt --all` for the Rust code
+
+cargo test --workspace   # parser, game data and app tests
+cargo clippy --workspace --all-targets
+cargo run -p ember-save --example inspect -- "C:\path\to\character0.ksd" "C:\path\to\world0.ksd"
 ```
 
-`inspect` prints every section (compression, sizes, checksum) and the full progress report as JSON. It's the quickest way to check the parser against a real save.
+The three crates (`src-tauri`, `crates/ember-save`, `crates/ember-gamedata`) form one Cargo workspace with a shared `Cargo.lock`, `target/` folder and version. `inspect` prints every section (compression, sizes, checksum) and the full progress report as JSON. It's the quickest way to check the parser against a real save.
 
-Every push to `main` and every pull request runs `.github/workflows/ci.yml`: the type check and interface build, and the tests of `ember-save`, `ember-gamedata` and the app. Pushing a `v*` tag runs `release.yml`, which tests again and publishes the installer as a GitHub release.
+Every push to `main` and every pull request runs `.github/workflows/ci.yml`: Prettier and rustfmt checks, ESLint and Clippy (warnings fail the build), the type check and interface build, and the Vitest and Cargo tests. Pushing a `v*` tag runs `release.yml`, which runs the same checks and then publishes the installer as a GitHub release.
 
-To release, set the same version in `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, both crates' `Cargo.toml` and the two version lines at the top of this README, then update the lock files (`cargo update -p <crate> --offline` in `src-tauri` and the crates). Commit it as "Release vX.Y.Z", tag it `vX.Y.Z` and push the commit and the tag.
+To release, run `npm run version:set X.Y.Z`. It sets the version in `package.json`, `package-lock.json`, the workspace `Cargo.toml` (which the crates and the installer take it from) and the two version lines at the top of this README, and updates `Cargo.lock`. Commit it as "Release vX.Y.Z", tag it `vX.Y.Z` and push the commit and the tag.
 
 ## Architecture
 
@@ -76,7 +80,7 @@ To release, set the same version in `package.json`, `package-lock.json`, `src-ta
   - `layout/` app shell: sidebar, page heading, and footer (with game data progress and the save watcher)
   - `pages/` one component per route
   - `components/` reusable UI (the overview's ember dial and gauges, biome cards, entry tiles, the zoomable map, badges, progress bars, save file rows, empty state)
-  - `lib/` formatting and `localStorage` helpers, the map image (`mapImage.ts`), the storage plan and the build planner's model (`buildPlan.ts`), `types/` report types
+  - `lib/` formatting and `localStorage` helpers, the map image, the storage plan and the build planner's model (`buildPlan.ts`) and undo history (`buildHistory.ts`), `types/` report types. The map's pixels (`mapRender.ts`) are drawn in a Web Worker (`mapWorker.ts`): the terrain twice, uncovered and in the fog, once per game data generation, and the save's fog as a mask between the two, so a new save only redraws the mask. `mapImage.ts` caches both and hands them to the map. Pure logic has Vitest tests next to it (`*.test.ts`)
   - `styles/` plain CSS with BEM class names (`.block__element--modifier`), imported through `main.css` in layers: `settings/` (tokens), `generic/` (reset, scrollbar, keyframes), `base/` (document defaults), `components/`, `layout/` (app shell), `pages/` (one block per route) and `utilities/` (`u-` prefix). `boot.css` styles the loader in `index.html` that shows until React mounts. No inline styles: dynamic values go through element attributes (`<progress value>`, SVG `stroke-dasharray`, the map's `viewBox`).
 - `src-tauri/src/lib.rs` — Tauri commands: `scan_saves` (Steam via registry and default paths, local saves, custom folder), `analyse_saves`, `entry_detail` and `map_grid` (both from the flags of the last analysis; the map is sent as raw bytes), `map_terrain` (the stored height map as raw bytes), `map_detail` (one stored detail height tile as raw BC4), `file_stamps` (change detection), `game_data_status`, `retry_game_data`, and `time_format`, the Windows regional format (`regional.rs`), which dates and times follow because the WebView uses the display language.
 - Pages render inside an error boundary (`components/ErrorBoundary.tsx`), so a page that fails shows the error with a way back instead of a blank window.
@@ -112,7 +116,7 @@ The embedded fallback catalogue (`crates/ember-save/catalog/catalog.json`) is re
 
 ```powershell
 cargo run --release --manifest-path crates\ember-gamedata\Cargo.toml --example update-catalog   # add -- "<Enshrouded folder>" if Steam can't find it
-cd crates\ember-save; cargo test
+cargo test -p ember-save
 ```
 
 It prints totals per kind and biome and how many IDs from the previous catalogue are still present; check both before committing.

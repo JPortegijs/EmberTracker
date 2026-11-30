@@ -104,7 +104,11 @@ pub fn detail(category: &str, id: u32, flags: &Flags) -> Option<Detail> {
     } else if category == "recipes" {
         ctx.recipe(&mut d);
     } else if category == "wells" || category == "roots" {
-        let kind = if category == "wells" { "Cleansing an Elixir Well gives 3 skill points." } else { "Destroying a Shroud Root gives 1 skill point." };
+        let kind = if category == "wells" {
+            "Cleansing an Elixir Well gives 3 skill points."
+        } else {
+            "Destroying a Shroud Root gives 1 skill point."
+        };
         d.texts.push(Text { label: "Reward", body: kind.into() });
     } else {
         let done: HashMap<u32, bool> = c.entries.iter().map(|e| (e.id, e.done)).collect();
@@ -148,11 +152,7 @@ impl Context<'_> {
 
     /// The knowledge rows an entry groups: same kind, name and (for items) category.
     fn variants(&self, kind: KnowledgeKind, name: &str, category: Option<&str>) -> Vec<&KnowledgeEntry> {
-        self.cat
-            .knowledge
-            .iter()
-            .filter(|k| k.kind == kind && k.name == name && category.is_none_or(|c| k.category == c))
-            .collect()
+        self.cat.knowledge.iter().filter(|k| k.kind == kind && k.name == name && category.is_none_or(|c| k.category == c)).collect()
     }
 
     /// A link to the checklist entry of an item, by item id.
@@ -424,7 +424,8 @@ mod tests {
         let item = cat.knowledge.iter().find(|k| k.kind == KnowledgeKind::Item && k.item_id == recipe.item_id).unwrap();
         let (category, ..) = ITEM_CATEGORIES.iter().find(|(_, c, _)| *c == item.category).unwrap();
         let f = flags(&[(item.id, ITEM_PICKED_UP | ITEM_INSPECTED), (recipe.id, RECIPE_SEEN | RECIPE_CRAFTED)]);
-        let entry_id = cat.knowledge.iter().find(|k| k.kind == KnowledgeKind::Item && k.name == item.name && k.category == item.category).unwrap().id;
+        let entry_id =
+            cat.knowledge.iter().find(|k| k.kind == KnowledgeKind::Item && k.name == item.name && k.category == item.category).unwrap().id;
 
         let d = detail(category, entry_id, &f).unwrap();
         assert!(d.entry.done && d.entry.name == item.name);

@@ -28,5 +28,7 @@
   background: var(--surface-well);
   border: 1px solid #ffffff08;
   color: var(--dim);
-  font: 15px Consolas, monospace;
+  font:
+    15px Consolas,
+    monospace;
 }

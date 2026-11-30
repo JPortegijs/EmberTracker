@@ -29,6 +29,7 @@ export const mapTerrain = async () => {
 };
 
 /** A detail height tile as raw BC4, `x` from the west and `y` from the south; empty when there's none. */
-export const mapDetail = async (x: number, y: number) => new Uint8Array(await invoke<ArrayBuffer>("map_detail", { x, y }));
+export const mapDetail = async (x: number, y: number) =>
+  new Uint8Array(await invoke<ArrayBuffer>("map_detail", { x, y }));
 
 export const retryGameData = () => invoke<void>("retry_game_data");

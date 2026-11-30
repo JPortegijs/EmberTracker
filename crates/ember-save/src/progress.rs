@@ -169,11 +169,7 @@ grouped by name, and may still include items that can't be obtained.";
 
 /// `knowledge` is None when the character save's knowledge section couldn't be read, and
 /// `world_knowledge` when no readable world save was given.
-pub fn categories(
-    knowledge: Option<&HashMap<u32, u32>>,
-    world_knowledge: Option<&HashMap<u32, u32>>,
-    fog: Option<f64>,
-) -> Vec<Category> {
+pub fn categories(knowledge: Option<&HashMap<u32, u32>>, world_knowledge: Option<&HashMap<u32, u32>>, fog: Option<f64>) -> Vec<Category> {
     let mut out = Vec::new();
     let Some(known) = knowledge else {
         let note = "The knowledge section of this character save couldn't be read.";
@@ -287,31 +283,98 @@ struct MarkerCategory {
 }
 
 const MARKER_CATEGORIES: [MarkerCategory; 9] = [
-    MarkerCategory { kind: MarkerKind::Survivor, id: "survivors", group: Group::Progression, title: "Rescued survivors",
-        short: "Survivors", measure: Measure::Completed, overall: false, about: "Survivors rescued in this world." },
-    MarkerCategory { kind: MarkerKind::Shrine, id: "shrines", group: Group::Exploration, title: "Flame Shrines",
-        short: "Flame Shrines", measure: Measure::Discovered, overall: true, about: "Flame Shrines this character has visited." },
-    MarkerCategory { kind: MarkerKind::Sanctum, id: "sanctums", group: Group::Exploration, title: "Flame Sanctums",
-        short: "Flame Sanctums", measure: Measure::Discovered, overall: true, about: "Flame Sanctums this character has visited." },
-    MarkerCategory { kind: MarkerKind::Spire, id: "spires", group: Group::Exploration, title: "Ancient Spires climbed",
-        short: "Ancient Spires", measure: Measure::Completed, overall: true,
-        about: "Ancient Spires this character has climbed to the top." },
-    MarkerCategory { kind: MarkerKind::Obelisk, id: "obelisks", group: Group::Exploration, title: "Ancient Obelisks",
-        short: "Ancient Obelisks", measure: Measure::Discovered, overall: true, about: "Ancient Obelisks this character has read." },
-    MarkerCategory { kind: MarkerKind::Location, id: "locations", group: Group::Exploration, title: "Locations",
-        short: "Locations", measure: Measure::Discovered, overall: false,
-        about: "Named places on the map this character has come close to, such as camps, caves, dungeons and towns." },
-    MarkerCategory { kind: MarkerKind::Lore, id: "lore", group: Group::Exploration, title: "Lore & notes",
-        short: "Lore & notes", measure: Measure::Discovered, overall: false,
-        about: "Journal lore entries this character has found. Some are handed out by quests rather than found in the world." },
-    MarkerCategory { kind: MarkerKind::Collectible, id: "journal", group: Group::Collections, title: "Journal collections",
-        short: "Journal collections", measure: Measure::Collected, overall: false,
+    MarkerCategory {
+        kind: MarkerKind::Survivor,
+        id: "survivors",
+        group: Group::Progression,
+        title: "Rescued survivors",
+        short: "Survivors",
+        measure: Measure::Completed,
+        overall: false,
+        about: "Survivors rescued in this world.",
+    },
+    MarkerCategory {
+        kind: MarkerKind::Shrine,
+        id: "shrines",
+        group: Group::Exploration,
+        title: "Flame Shrines",
+        short: "Flame Shrines",
+        measure: Measure::Discovered,
+        overall: true,
+        about: "Flame Shrines this character has visited.",
+    },
+    MarkerCategory {
+        kind: MarkerKind::Sanctum,
+        id: "sanctums",
+        group: Group::Exploration,
+        title: "Flame Sanctums",
+        short: "Flame Sanctums",
+        measure: Measure::Discovered,
+        overall: true,
+        about: "Flame Sanctums this character has visited.",
+    },
+    MarkerCategory {
+        kind: MarkerKind::Spire,
+        id: "spires",
+        group: Group::Exploration,
+        title: "Ancient Spires climbed",
+        short: "Ancient Spires",
+        measure: Measure::Completed,
+        overall: true,
+        about: "Ancient Spires this character has climbed to the top.",
+    },
+    MarkerCategory {
+        kind: MarkerKind::Obelisk,
+        id: "obelisks",
+        group: Group::Exploration,
+        title: "Ancient Obelisks",
+        short: "Ancient Obelisks",
+        measure: Measure::Discovered,
+        overall: true,
+        about: "Ancient Obelisks this character has read.",
+    },
+    MarkerCategory {
+        kind: MarkerKind::Location,
+        id: "locations",
+        group: Group::Exploration,
+        title: "Locations",
+        short: "Locations",
+        measure: Measure::Discovered,
+        overall: false,
+        about: "Named places on the map this character has come close to, such as camps, caves, dungeons and towns.",
+    },
+    MarkerCategory {
+        kind: MarkerKind::Lore,
+        id: "lore",
+        group: Group::Exploration,
+        title: "Lore & notes",
+        short: "Lore & notes",
+        measure: Measure::Discovered,
+        overall: false,
+        about: "Journal lore entries this character has found. Some are handed out by quests rather than found in the world.",
+    },
+    MarkerCategory {
+        kind: MarkerKind::Collectible,
+        id: "journal",
+        group: Group::Collections,
+        title: "Journal collections",
+        short: "Journal collections",
+        measure: Measure::Collected,
+        overall: false,
         about: "Items in the journal's collection sets that this character has picked up. Some sets hold event or \
-                store items that may no longer be obtainable." },
-    MarkerCategory { kind: MarkerKind::Quest, id: "quests", group: Group::Progression, title: "Quests",
-        short: "Quests", measure: Measure::Completed, overall: false,
+                store items that may no longer be obtainable.",
+    },
+    MarkerCategory {
+        kind: MarkerKind::Quest,
+        id: "quests",
+        group: Group::Progression,
+        title: "Quests",
+        short: "Quests",
+        measure: Measure::Completed,
+        overall: false,
         about: "Journal quests this character has completed. Quests that share a name, such as a request and its \
-                short follow-up, count once." },
+                short follow-up, count once.",
+    },
 ];
 
 fn marker_categories(knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashMap<u32, u32>>) -> Vec<Category> {
@@ -373,16 +436,8 @@ fn merged_by_name(entries: Vec<Entry>) -> Vec<Entry> {
 }
 
 /// In-game biomes, in the order they're usually explored.
-pub const BIOMES: [&str; 8] = [
-    "Springlands",
-    "Revelwood",
-    "Blackmire",
-    "Nomad Highlands",
-    "Kindlewastes",
-    "Albaneve Summits",
-    "Veilwater Basin",
-    "Cinder's Cradle",
-];
+pub const BIOMES: [&str; 8] =
+    ["Springlands", "Revelwood", "Blackmire", "Nomad Highlands", "Kindlewastes", "Albaneve Summits", "Veilwater Basin", "Cinder's Cradle"];
 
 /// One kind of content within a biome. Its entries are the category's entries in this biome.
 #[derive(Debug, Clone, Serialize)]
@@ -436,10 +491,7 @@ pub fn biomes(knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashMap<u32,
                     .collect();
                 BiomePart::new(id, title, done)
             };
-            let mut parts = vec![
-                rewards(RewardKind::Well, "wells", "Elixir Wells"),
-                rewards(RewardKind::Root, "roots", "Shroud Roots"),
-            ];
+            let mut parts = vec![rewards(RewardKind::Well, "wells", "Elixir Wells"), rewards(RewardKind::Root, "roots", "Shroud Roots")];
             for c in &MARKER_CATEGORIES {
                 let markers = cat.markers.iter().filter(|m| m.kind == c.kind && m.biome == name);
                 let done = if c.kind == MarkerKind::Quest {
@@ -458,10 +510,8 @@ pub fn biomes(knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashMap<u32,
                 };
                 parts.push(BiomePart::new(c.id, c.short, done));
             }
-            let percents: Vec<f64> = parts
-                .iter()
-                .filter_map(|p| p.found.filter(|_| p.total > 0).map(|f| f as f64 * 100.0 / p.total as f64))
-                .collect();
+            let percents: Vec<f64> =
+                parts.iter().filter_map(|p| p.found.filter(|_| p.total > 0).map(|f| f as f64 * 100.0 / p.total as f64)).collect();
             Biome {
                 name,
                 percent: (!percents.is_empty()).then(|| percents.iter().sum::<f64>() / percents.len() as f64),
@@ -492,8 +542,7 @@ fn map_category(fog: Option<f64>) -> Category {
 pub fn overall(categories: &[Category]) -> Overall {
     let counted: Vec<&Category> = categories.iter().filter(|c| c.counts_toward_overall && c.percent.is_some()).collect();
     Overall {
-        percent: (!counted.is_empty())
-            .then(|| counted.iter().filter_map(|c| c.percent).sum::<f64>() / counted.len() as f64),
+        percent: (!counted.is_empty()).then(|| counted.iter().filter_map(|c| c.percent).sum::<f64>() / counted.len() as f64),
         included: counted.iter().map(|c| c.title).collect(),
     }
 }
@@ -547,7 +596,9 @@ mod tests {
             .knowledge
             .iter()
             .filter(|k| k.kind == KnowledgeKind::Item && k.category == "Equipment" && is_limited(&k.debug_name))
-            .filter(|k| cat.knowledge.iter().filter(|o| o.kind == KnowledgeKind::Item && o.name == k.name).all(|o| is_limited(&o.debug_name)))
+            .filter(|k| {
+                cat.knowledge.iter().filter(|o| o.kind == KnowledgeKind::Item && o.name == k.name).all(|o| is_limited(&o.debug_name))
+            })
             .map(|k| k.name.as_str())
             .collect();
         let found = cat.knowledge.iter().find(|k| k.name == limited[0]).unwrap();

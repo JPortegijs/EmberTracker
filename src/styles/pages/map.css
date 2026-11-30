@@ -94,12 +94,12 @@ a.map-legend__row:hover .map-legend__name {
   width: 22px;
   height: 22px;
   margin: -4px;
-  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .8));
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.8));
 }
 
 .map-legend__name {
   flex: 1;
-  transition: color .2s;
+  transition: color 0.2s;
 }
 
 .map-legend__value {

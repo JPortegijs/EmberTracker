@@ -31,7 +31,9 @@
   height: 7px;
   transform: rotate(45deg);
   background: var(--ember);
-  box-shadow: 0 0 8px var(--ember), 0 0 2px #fff4;
+  box-shadow:
+    0 0 8px var(--ember),
+    0 0 2px #fff4;
   animation: pulse 2.4s ease-in-out infinite;
 }
 

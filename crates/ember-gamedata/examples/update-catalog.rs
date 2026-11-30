@@ -45,10 +45,16 @@ fn main() -> Result<(), String> {
         let ids = |key: &str, field: &dyn Fn(&serde_json::Value) -> Option<u64>| -> Vec<u64> {
             prev[key].as_array().map_or(Vec::new(), |a| a.iter().filter_map(field).collect())
         };
-        let old: Vec<u64> = [ids("knowledge", &|k| k[0].as_u64()), ids("rewards", &|r| r["id"].as_u64()), ids("markers", &|m| m["id"].as_u64())].concat();
+        let old: Vec<u64> =
+            [ids("knowledge", &|k| k[0].as_u64()), ids("rewards", &|r| r["id"].as_u64()), ids("markers", &|m| m["id"].as_u64())].concat();
         let gone: Vec<u64> = old.iter().copied().filter(|id| !built.ids.contains(&(*id as u32))).collect();
         let unique: HashSet<_> = gone.iter().collect();
-        println!("Previous catalogue: {} of {} ids are still present{}", old.len() - gone.len(), old.len(), if unique.is_empty() { String::new() } else { format!("; missing {gone:?}") });
+        println!(
+            "Previous catalogue: {} of {} ids are still present{}",
+            old.len() - gone.len(),
+            old.len(),
+            if unique.is_empty() { String::new() } else { format!("; missing {gone:?}") }
+        );
     }
     Ok(())
 }

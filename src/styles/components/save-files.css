@@ -30,7 +30,9 @@
   outline: none;
   color: var(--white);
   font: 16px var(--body);
-  transition: border-color .2s, box-shadow .2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .save-files__path-input::placeholder {

@@ -62,7 +62,7 @@
   margin: 8px 0 10px;
   color: var(--white);
   font: 600 40px/1.15 var(--display);
-  letter-spacing: .2px;
+  letter-spacing: 0.2px;
 }
 
 .empty-state__text {

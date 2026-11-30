@@ -4,7 +4,14 @@ const SIDEBAR_KEY = "embertracker.sidebarCollapsed";
 
 export type Selection = { character?: string; world?: string };
 
-export const loadSelection = (): Selection => JSON.parse(localStorage.getItem(SELECTION_KEY) ?? "{}");
+export function loadSelection(): Selection {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(SELECTION_KEY) ?? "{}");
+    return parsed && typeof parsed === "object" ? (parsed as Selection) : {};
+  } catch {
+    return {};
+  }
+}
 export const saveSelection = (selection: Selection) => localStorage.setItem(SELECTION_KEY, JSON.stringify(selection));
 
 export const loadCustomPath = () => localStorage.getItem(CUSTOM_PATH_KEY) ?? "";

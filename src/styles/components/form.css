@@ -18,7 +18,9 @@
   letter-spacing: 1.4px;
   text-transform: uppercase;
   cursor: pointer;
-  transition: border-color .2s, box-shadow .2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .select__button:hover,
@@ -35,7 +37,7 @@
 
 .select__chevron {
   flex-shrink: 0;
-  transition: transform .2s;
+  transition: transform 0.2s;
 }
 
 .select__button--open .select__chevron {
@@ -102,7 +104,9 @@
   border: 1px solid var(--line);
   color: var(--dim);
   font: 16px var(--body);
-  transition: border-color .2s, box-shadow .2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .search-field:focus-within {
@@ -148,7 +152,9 @@
   letter-spacing: 1.4px;
   text-transform: uppercase;
   cursor: pointer;
-  transition: color .2s, background .2s;
+  transition:
+    color 0.2s,
+    background 0.2s;
 }
 
 /* Centres the capitals rather than the font's line box, which sits them off-centre */

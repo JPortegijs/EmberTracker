@@ -43,7 +43,7 @@ export const sections: Section[] = [
   { path: OVERVIEW_PATH, label: "Overview", hint: "All your progress", icon: Activity, title: "The road to 100%", intro: "Only what your saves can prove. Everything else is marked unknown, not missing." },
   { path: MAP_PATH, label: "Map", hint: "The world", icon: MapIcon, title: "Map of Embervale", intro: "What this character has uncovered, with every place the game tracks." },
   { path: BIOMES_PATH, label: "Biomes", hint: "Eight regions", icon: Mountain, title: "Biomes", intro: "Every biome of Embervale, from the Springlands to Cinder's Cradle." },
-  { path: COLLECTIONS_PATH, label: "Collections", hint: "Everything listed", icon: Boxes, title: "Collections", intro: "Every item, place and note the game tracks, with what you've found and what's left." },
+  { path: COLLECTIONS_PATH, label: "Collections", hint: "Items, places & lore", icon: Boxes, title: "Collections", intro: "Every item, place and note the game tracks, with what you've found and what's left." },
   { path: SETTINGS_PATH, label: "Settings", hint: "", icon: Settings, title: "Settings", intro: "How EmberTracker finds and reads your saves.", utility: true },
 ];
 

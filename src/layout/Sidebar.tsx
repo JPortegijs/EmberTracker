@@ -51,7 +51,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
       </nav>
     </aside>
     <button className="app-shell__collapse" onClick={onToggle} aria-expanded={!collapsed}
-      title={collapsed ? "Expand the sidebar" : "Collapse the sidebar"} aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}>
+      title={`${collapsed ? "Expand" : "Collapse"} the sidebar (Ctrl+B)`} aria-keyshortcuts="Control+B" aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"}>
       {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
     </button>
   </>;

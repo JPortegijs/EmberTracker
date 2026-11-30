@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { LoaderCircle } from "lucide-react";
 import { ErrorBoundary } from "../components/ErrorBoundary";
@@ -18,10 +18,18 @@ export function AppLayout() {
   const { pathname } = useLocation();
   const loading = !report && (scanning || analysing) && pathname !== SETTINGS_PATH;
   const [collapsed, setCollapsed] = useState(loadSidebarCollapsed);
-  const toggleSidebar = () => {
-    saveSidebarCollapsed(!collapsed);
-    setCollapsed(!collapsed);
-  };
+  const toggleSidebar = () => setCollapsed(c => !c);
+  useEffect(() => saveSidebarCollapsed(collapsed), [collapsed]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "b") return;
+      e.preventDefault();
+      if (!e.repeat) toggleSidebar();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return <div className={cx("app-shell", collapsed && "app-shell--collapsed")}>
     <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />

@@ -181,6 +181,12 @@
   border-top: 1px solid var(--line-soft);
 }
 
+/* With the border above it, as tall as the footer, so both top borders line up. */
+.nav--utility .nav__item {
+  min-height: 51px;
+  padding-block: 0;
+}
+
 .nav__list {
   display: grid;
   gap: 2px;
@@ -246,4 +252,33 @@
 
 .nav__item--active .nav__hint {
   color: var(--muted);
+}
+
+/* Collapsed: the logo and icons only. The side padding leaves exactly the logo's width. */
+.sidebar--collapsed {
+  padding-inline: 15px;
+}
+
+.sidebar--collapsed .brand__text,
+.sidebar--collapsed .nav__label,
+.sidebar--collapsed .nav__text,
+.sidebar--collapsed .nav__hint {
+  display: none;
+}
+
+.sidebar--collapsed .nav__list {
+  margin-inline: -15px;
+}
+
+.sidebar--collapsed .nav__item {
+  grid-template-columns: 20px;
+  justify-content: center;
+  padding-inline: 0;
+}
+
+/* Stands in for the character card, with a rule where the journey's label would be. */
+.sidebar__character {
+  margin-bottom: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line-soft);
 }

@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { LoaderCircle } from "lucide-react";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { cx } from "../lib/cx";
+import { loadSidebarCollapsed, saveSidebarCollapsed } from "../lib/storage";
 import { BUILD_PATH, MAP_PATH, OVERVIEW_PATH, SETTINGS_PATH } from "../routes";
 import { useSaves } from "../state/SavesContext";
 import { Footer } from "./Footer";
@@ -15,9 +17,14 @@ export function AppLayout() {
   const { error, report, scanning, analysing } = useSaves();
   const { pathname } = useLocation();
   const loading = !report && (scanning || analysing) && pathname !== SETTINGS_PATH;
+  const [collapsed, setCollapsed] = useState(loadSidebarCollapsed);
+  const toggleSidebar = () => {
+    saveSidebarCollapsed(!collapsed);
+    setCollapsed(!collapsed);
+  };
 
-  return <div className="app-shell">
-    <Sidebar />
+  return <div className={cx("app-shell", collapsed && "app-shell--collapsed")}>
+    <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />
     <main className="app-shell__main">
       <div className={cx("app-shell__content", FIT_PATHS.includes(pathname) && "app-shell__content--fit")}>
         <PageHeading />

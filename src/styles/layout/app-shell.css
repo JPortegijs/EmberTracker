@@ -89,6 +89,58 @@
   }
 }
 
+/* Icons only; after the media query so it wins at every width. */
+.app-shell--collapsed {
+  --sidebar-width: 76px;
+}
+
+/* Sits on the sidebar's edge, level with the logo, so it stays in place whether the sidebar is open or not. */
+.app-shell__collapse {
+  position: absolute;
+  top: 40px;
+  left: var(--sidebar-width);
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  transform: translateX(-50%);
+  background: none;
+  border: 0;
+  color: var(--sand);
+  cursor: pointer;
+  transition: color .2s;
+}
+
+.app-shell__collapse::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  z-index: -1;
+  transform: rotate(45deg);
+  background: var(--ink);
+  border: 1px solid var(--line-gold);
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.app-shell__collapse:hover {
+  color: var(--gold);
+}
+
+.app-shell__collapse:hover::before {
+  border-color: var(--gold);
+  box-shadow: 0 0 10px #ecd79933;
+}
+
+.app-shell__collapse:focus-visible {
+  outline: none;
+}
+
+.app-shell__collapse:focus-visible::before {
+  box-shadow: var(--focus-ring);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-shell::before,
   .app-shell::after {

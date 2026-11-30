@@ -1,17 +1,23 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { AppLayout } from "./layout/AppLayout";
 import { BiomesPage } from "./pages/BiomesPage";
 import { BuildPlannerPage } from "./pages/BuildPlannerPage";
-import { CategoryPage } from "./pages/CategoryPage";
 import { CharacterPage } from "./pages/CharacterPage";
-import { ChecklistPage } from "./pages/ChecklistPage";
+import { CollectionsPage } from "./pages/CollectionsPage";
 import { EntryPage } from "./pages/EntryPage";
 import { MapPage } from "./pages/MapPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StoragePage } from "./pages/StoragePage";
+import { COLLECTIONS_PATH } from "./routes";
 import { GameDataProvider } from "./state/GameDataContext";
 import { SavesProvider } from "./state/SavesContext";
+
+/** The checklist became the collections page; keeps its filters. */
+function ToCollections() {
+  const { search } = useLocation();
+  return <Navigate to={`${COLLECTIONS_PATH}${search}`} replace />;
+}
 
 export default function App() {
   return <SavesProvider>
@@ -20,11 +26,11 @@ export default function App() {
         <Routes>
           <Route element={<AppLayout />}>
             <Route index element={<OverviewPage />} />
-            <Route path="collections" element={<CategoryPage group="collections" />} />
-            <Route path="progression" element={<CategoryPage group="progression" />} />
-            <Route path="exploration" element={<CategoryPage group="exploration" />} />
+            <Route path="collections" element={<CollectionsPage />} />
+            <Route path="checklist" element={<ToCollections />} />
+            <Route path="progression" element={<ToCollections />} />
+            <Route path="exploration" element={<ToCollections />} />
             <Route path="biomes" element={<BiomesPage />} />
-            <Route path="checklist" element={<ChecklistPage />} />
             <Route path="map" element={<MapPage />} />
             <Route path="entry/:category/:id" element={<EntryPage />} />
             <Route path="character" element={<CharacterPage />} />

@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { ChevronRight } from "lucide-react";
 import { cx } from "../lib/cx";
 import { pct } from "../lib/format";
-import { checklistLink, MAP_PATH } from "../routes";
+import { collectionsLink, MAP_PATH } from "../routes";
 import type { Biome, BiomePart } from "../types/report";
 import { ProgressBar } from "./ProgressBar";
 
@@ -21,7 +21,7 @@ function PartRow({ p, biome }: { p: BiomePart; biome: string }) {
   </>;
   return p.total === 0
     ? <div className="biome-parts__row">{content}</div>
-    : <Link className="biome-parts__row biome-parts__row--link" to={checklistLink(p.id, biome)}>{content}</Link>;
+    : <Link className="biome-parts__row biome-parts__row--link" to={collectionsLink(p.id, biome)}>{content}</Link>;
 }
 
 export function BiomeCard({ b }: { b: Biome }) {

@@ -37,9 +37,8 @@
 
 /* Pages: one block per route */
 @import "./pages/overview.css";
-@import "./pages/categories.css";
 @import "./pages/biomes.css";
-@import "./pages/checklist.css";
+@import "./pages/collections.css";
 @import "./pages/entry.css";
 @import "./pages/map.css";
 @import "./pages/character.css";

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { ListChecks, Search } from "lucide-react";
+import { Boxes, Search } from "lucide-react";
 import { EmptyState } from "../components/EmptyState";
 import { EntryTile } from "../components/EntryTile";
 import { Select } from "../components/Select";
@@ -20,17 +20,17 @@ const NO_BIOME = "none";
 /** Tiles rendered per category before "show all", so huge lists stay responsive. */
 const PAGE_SIZE = 120;
 
-export function ChecklistPage() {
+export function CollectionsPage() {
   const { report } = useSaves();
   if (!report) {
-    return <EmptyState icon={<ListChecks />} title="Checklist">
+    return <EmptyState icon={<Boxes />} title="Collections">
       Select a character save in Settings to see what you've found and what's still out there.
     </EmptyState>;
   }
-  return <Checklist report={report} />;
+  return <Collections report={report} />;
 }
 
-function Checklist({ report }: { report: Report }) {
+function Collections({ report }: { report: Report }) {
   const [params, setParams] = useSearchParams();
   const category = params.get("category") ?? "";
   const biome = params.get("biome") ?? "";
@@ -67,9 +67,9 @@ function Checklist({ report }: { report: Report }) {
     ? categories.filter(c => (!category || c.id === category) && !c.entries.some(e => e.biome))
     : [];
 
-  return <div className="checklist">
-    <div className="panel checklist__filters">
-      <label className="search-field checklist__search">
+  return <div className="collections">
+    <div className="panel collections__filters">
+      <label className="search-field collections__search">
         <Search className="search-field__icon" size={16} />
         <input className="search-field__input" value={query} placeholder="Search by name, set or biome" onChange={e => set("q", e.target.value)} />
       </label>
@@ -84,7 +84,7 @@ function Checklist({ report }: { report: Report }) {
       </div>
     </div>
 
-    {shown.map(s => <ChecklistSection key={s.c.id} {...s} biomes={biomeNames} biomeFiltered={!!biome} />)}
+    {shown.map(s => <CollectionsSection key={s.c.id} {...s} biomes={biomeNames} biomeFiltered={!!biome} />)}
     {withoutBiomes.length > 0 && <p className="notice notice--info">
       {describeCategories(withoutBiomes)} {withoutBiomes.length === 1 ? "isn't" : "aren't"} tied to a biome in the game data.
       Items only get a biome when the game places them in the world or lists them in a journal set; the rest come from
@@ -104,7 +104,7 @@ function describeCategories(categories: Category[]) {
   return listed.length > 1 ? `${listed.slice(0, -1).join(", ")} and ${listed[listed.length - 1]}` : listed[0];
 }
 
-function ChecklistSection({ c, found, total, entries, biomes, biomeFiltered }: {
+function CollectionsSection({ c, found, total, entries, biomes, biomeFiltered }: {
   c: Category; found: number; total: number; entries: Entry[]; biomes: string[]; biomeFiltered: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -117,19 +117,23 @@ function ChecklistSection({ c, found, total, entries, biomes, biomeFiltered }: {
   const order = (h: string) => (biomes.includes(h) ? biomes.indexOf(h) : biomes.length);
   const headings = [...new Set(visible.map(heading))].sort((a, b) => order(a) - order(b));
 
-  return <section className="panel checklist__section">
+  return <section className="panel collections__section">
     <div className="panel__head panel__head--baseline">
-      <h2 className="panel__title panel__title--flush">{c.title}</h2>
-      <span className="checklist__tally">{found.toLocaleString()} / {total.toLocaleString()} found</span>
+      <div>
+        <h2 className="panel__title panel__title--flush">{c.title}</h2>
+        {c.note && <p className="copy collections__note">{c.note}</p>}
+      </div>
+      <span className="collections__tally">{found.toLocaleString()} / {total.toLocaleString()} found</span>
     </div>
+    {!c.exactTotal && <p className="copy copy--fine">≈ total may include items that can't be obtained, so 100% may not be reachable.</p>}
     {entries.length === 0 && <p className="copy">Nothing here matches these filters.</p>}
-    {headings.map(h => <div key={h} className="checklist__group">
-      {h && <div className="eyebrow checklist__group-title">{h}</div>}
-      <div className="checklist__tiles">
+    {headings.map(h => <div key={h} className="collections__group">
+      {h && <div className="eyebrow collections__group-title">{h}</div>}
+      <div className="collections__tiles">
         {visible.filter(e => heading(e) === h).map(e => <EntryTile key={e.id} category={c.id} id={e.id} name={e.name} done={e.done} icon={e.icon} sub={sub(e)} />)}
       </div>
     </div>)}
-    {entries.length > visible.length && <button className="button button--text checklist__more" onClick={() => setExpanded(true)}>
+    {entries.length > visible.length && <button className="button button--text collections__more" onClick={() => setExpanded(true)}>
       Show all {entries.length.toLocaleString()}
     </button>}
   </section>;

@@ -8,7 +8,7 @@ import { MapView } from "../components/MapView";
 import { cx } from "../lib/cx";
 import { landmarks } from "../lib/landmarks";
 import { useMapImage } from "../lib/mapImage";
-import { checklistLink, MAP_PATH } from "../routes";
+import { collectionsLink, MAP_PATH } from "../routes";
 import { useSaves } from "../state/SavesContext";
 import type { Detail, Report } from "../types/report";
 
@@ -64,7 +64,7 @@ function DetailView({ d, report }: { d: Detail; report: Report }) {
           {entry.done ? <CheckCircle2 size={16} /> : <Circle size={16} />} {status}
         </span>
       </div>
-      <Link className="button button--text entry__back" to={checklistLink(d.category)}>All {d.categoryTitle.toLowerCase()} <ChevronRight size={15} /></Link>
+      <Link className="button button--text entry__back" to={collectionsLink(d.category)}>All {d.categoryTitle.toLowerCase()} <ChevronRight size={15} /></Link>
     </section>
 
     <div className="entry__main">
@@ -84,13 +84,13 @@ function DetailView({ d, report }: { d: Detail; report: Report }) {
           <span className="copy copy--fine">{[r.station, r.states.join(", ") || "Not seen yet"].filter(Boolean).join(" · ")}</span>
         </div>
         {r.inputs.length > 0
-          ? <div className="checklist__tiles">{r.inputs.map(l => <EntryTile key={`${l.category}:${l.id}`} {...l} sub={l.note} />)}</div>
+          ? <div className="collections__tiles">{r.inputs.map(l => <EntryTile key={`${l.category}:${l.id}`} {...l} sub={l.note} />)}</div>
           : <p className="copy copy--fine">No ingredients listed.</p>}
       </section>)}
 
       {d.sections.map(s => <section key={s.title} className="panel entry__panel">
         <div className="eyebrow">{s.title}</div>
-        <div className="checklist__tiles">{s.links.map(l => <EntryTile key={`${l.category}:${l.id}`} {...l} sub={l.note} />)}</div>
+        <div className="collections__tiles">{s.links.map(l => <EntryTile key={`${l.category}:${l.id}`} {...l} sub={l.note} />)}</div>
       </section>)}
 
       {d.texts.length + d.steps.length + d.recipes.length + d.sections.length === 0 && <p className="copy copy--fine">

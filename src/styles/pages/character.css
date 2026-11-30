@@ -150,6 +150,30 @@
   }
 }
 
+/* Learned skills, by name and rank */
+.skills {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0 24px;
+}
+
+.skills__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.skills__rank {
+  color: var(--white);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
 .character__heading {
   margin-top: 8px;
 }

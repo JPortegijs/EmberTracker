@@ -4,11 +4,15 @@ import { ChevronRight, Globe, House, Sparkles, Trophy, type LucideIcon } from "l
 import { BiomeRow } from "../components/BiomeCard";
 import { CategoryRow } from "../components/CategoryRow";
 import { Ring } from "../components/Ring";
-import { BIOMES_PATH, SETTINGS_PATH, sectionForGroup } from "../routes";
+import { BIOMES_PATH, COLLECTIONS_PATH, SETTINGS_PATH } from "../routes";
 import { useSaves } from "../state/SavesContext";
 import type { Group } from "../types/report";
 
-const groupOrder: Group[] = ["progression", "collections", "exploration"];
+const groups: { group: Group; title: string }[] = [
+  { group: "progression", title: "Progression" },
+  { group: "collections", title: "Collections" },
+  { group: "exploration", title: "Exploration" },
+];
 
 function SummaryStat({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: ReactNode }) {
   return <div className="summary__stat">
@@ -62,12 +66,9 @@ export function OverviewPage() {
       </div>}
     </section>
     {report && <div className="overview__groups">
-      {groupOrder.map(group => {
-        const section = sectionForGroup(group);
-        return <GroupPanel key={group} title={section.label} path={section.path}>
-          {report.categories.filter(c => c.group === group).map(c => <CategoryRow key={c.id} c={c} />)}
-        </GroupPanel>;
-      })}
+      {groups.map(({ group, title }) => <GroupPanel key={group} title={title} path={COLLECTIONS_PATH}>
+        {report.categories.filter(c => c.group === group).map(c => <CategoryRow key={c.id} c={c} />)}
+      </GroupPanel>)}
       {report.biomes.length > 0 && <GroupPanel title="Biomes" path={BIOMES_PATH}>
         {report.biomes.map(b => <BiomeRow key={b.name} b={b} />)}
       </GroupPanel>}

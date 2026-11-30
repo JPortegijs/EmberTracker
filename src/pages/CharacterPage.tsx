@@ -7,7 +7,7 @@ import { altarSize, CELL_METRES, countRooms, loadPlan, tally } from "../lib/buil
 import { fillPlan } from "../lib/storagePlan";
 import { BUILD_PATH, characterSections, STORAGE_PATH } from "../routes";
 import { useSaves } from "../state/SavesContext";
-import type { Report } from "../types/report";
+import type { Report, SkillRank } from "../types/report";
 
 export function CharacterPage() {
   const { report } = useSaves();
@@ -49,6 +49,8 @@ function Character({ report }: { report: Report }) {
       </div>
     </section>
 
+    {character.skills.length > 0 && <Skills skills={character.skills} />}
+
     <div className="eyebrow character__heading">YOUR PLANS</div>
     <div className="character__plans">
       <StoragePlanCard report={report} />
@@ -63,6 +65,31 @@ function Fact({ icon: Icon, label, value }: { icon: LucideIcon; label: string; v
     <strong className="hero__stat-value">{value}</strong>
     <span className="eyebrow hero__stat-label">{label}</span>
   </div>;
+}
+
+function Skills({ skills }: { skills: SkillRank[] }) {
+  const ranks = skills.reduce((n, s) => n + s.rank, 0);
+  return <section className="panel stat-card">
+    <div className="stat-card__head">
+      <div>
+        <h2 className="panel__title panel__title--flush">Learned skills</h2>
+        <p className="copy stat-card__note">
+          Skills this character has put points into, by name. Attribute nodes that share a name, like Dexterity, are
+          added together.
+        </p>
+      </div>
+      <div className="stat-card__figure">
+        <strong className="stat-card__value">{skills.length}</strong>
+        <span className="stat-card__caption">{ranks} ranks</span>
+      </div>
+    </div>
+    <div className="skills">
+      {skills.map(s => <div key={s.name} className="skills__item" title={s.description}>
+        <span className="skills__name">{s.name}</span>
+        <b className="skills__rank">{s.rank} / {s.max}</b>
+      </div>)}
+    </div>
+  </section>;
 }
 
 function StoragePlanCard({ report }: { report: Report }) {

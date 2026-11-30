@@ -1,9 +1,9 @@
-.checklist {
+.collections {
   display: grid;
   gap: 20px;
 }
 
-.checklist__filters {
+.collections__filters {
   position: sticky;
   top: 0;
   z-index: 2;
@@ -14,36 +14,41 @@
   padding: 16px 18px;
 }
 
-.checklist__search {
+.collections__search {
   flex: 1 1 260px;
 }
 
-.checklist__section {
+.collections__section {
   display: grid;
   gap: 18px;
 }
 
-.checklist__tally {
+.collections__note {
+  max-width: 640px;
+  margin-top: 6px;
+}
+
+.collections__tally {
   color: var(--muted);
   font-size: 16px;
   font-style: italic;
 }
 
-.checklist__group {
+.collections__group {
   display: grid;
   gap: 10px;
 }
 
-.checklist__group-title {
+.collections__group-title {
   font-size: 11px;
 }
 
-.checklist__tiles {
+.collections__tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 8px;
 }
 
-.checklist__more {
+.collections__more {
   justify-self: start;
 }

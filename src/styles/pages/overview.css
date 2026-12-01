@@ -129,8 +129,7 @@
   text-transform: uppercase;
 }
 
-/* The road: one stop per biome, joined by a line that lights up as far as you've come.
- * First and last stops sit on the edges so the track lines up with the figures above. */
+/* The road: one stop per biome, joined by a line that lights up as far as you've come */
 .road {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -154,15 +153,6 @@
   background: #2a2119;
 }
 
-/* Edge stops: the connector starts after the 48px node (+ 4px gap), not from mid-column */
-.road__stop:first-child:not(:last-child)::after {
-  left: 52px;
-}
-
-.road__stop:nth-last-child(2)::after {
-  right: calc(-100% + 52px);
-}
-
 .road__stop:has(+ .road__stop--started)::after,
 .road__stop:has(+ .road__stop--complete)::after {
   background: linear-gradient(90deg, var(--ember), #874b00);
@@ -180,18 +170,6 @@
   color: inherit;
   text-align: center;
   text-decoration: none;
-}
-
-.road__stop:first-child .road__link {
-  justify-items: start;
-  padding-left: 0;
-  text-align: left;
-}
-
-.road__stop:last-child .road__link {
-  justify-items: end;
-  padding-right: 0;
-  text-align: right;
 }
 
 .road__link:focus-visible {
@@ -529,26 +507,6 @@
   .road__stop:nth-child(4n)::after {
     display: none;
   }
-
-  .road__stop:nth-child(4n + 1) .road__link {
-    justify-items: start;
-    padding-left: 0;
-    text-align: left;
-  }
-
-  .road__stop:nth-child(4n) .road__link {
-    justify-items: end;
-    padding-right: 0;
-    text-align: right;
-  }
-
-  .road__stop:nth-child(4n + 1)::after {
-    left: 52px;
-  }
-
-  .road__stop:nth-child(4n + 3)::after {
-    right: calc(-100% + 52px);
-  }
 }
 
 @container banner-road (max-width: 340px) {
@@ -558,23 +516,6 @@
 
   .road__stop:nth-child(2n)::after {
     display: none;
-  }
-
-  .road__stop:nth-child(2n + 1) .road__link {
-    justify-items: start;
-    padding-left: 0;
-    text-align: left;
-  }
-
-  .road__stop:nth-child(2n) .road__link {
-    justify-items: end;
-    padding-right: 0;
-    text-align: right;
-  }
-
-  .road__stop:nth-child(2n + 1)::after {
-    left: 52px;
-    right: calc(-100% + 52px);
   }
 }
 
@@ -601,10 +542,20 @@
   }
 }
 
-/* Medium: same banner grid as wide so the road stays under the figures, not under the dial */
+/* Medium: the road runs the full width of the banner, under the dial and the name */
 @container overview (max-width: 1149px) {
   .flame-banner {
     column-gap: 32px;
+  }
+
+  .flame-banner--road {
+    grid-template-areas:
+      "dial body"
+      "road road";
+  }
+
+  .flame-banner--road .flame-banner__body {
+    align-self: center;
   }
 
   .flame-banner__dial {

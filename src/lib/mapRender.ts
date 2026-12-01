@@ -31,6 +31,8 @@ export type Pixels = Uint8ClampedArray<ArrayBuffer>;
 const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const PALETTE = [OUTSIDE, ...BIOME_COLOURS].map(rgb);
 const [WATER_RGB, COAST_RGB] = [rgb(WATER), rgb(COAST)];
+/** The sea as hidden in the fog, which surrounds the map with terrain. */
+export const HIDDEN_SEA = `rgb(${WATER_RGB.map(c => Math.round(c * HIDDEN)).join(" ")})`;
 
 /** The side of a square map of `cells`, or 0 when it isn't square. */
 export function mapSize(cells: Uint8Array) {

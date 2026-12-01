@@ -1,5 +1,6 @@
-/* A zoomable map: an SVG whose viewBox is the visible part of the map. Where the map doesn't fill the frame, the
-   frame shows ember light from both sides and faint contour lines, like the overview's banner. */
+/* A zoomable map: an SVG whose viewBox is the visible part of the map. Where the map doesn't fill the frame, the sea
+   around a map with terrain runs on to the frame's edges; a flat map shows ember light from both sides and faint
+   contour lines, like the overview's banner. */
 .map-view {
   position: relative;
   width: 100%;
@@ -48,7 +49,6 @@
 .map-view__image {
   image-rendering: pixelated;
 }
-
 /* Terrain shading reads better smoothed; flat biome colours stay crisp. */
 .map-view__image--smooth {
   image-rendering: auto;

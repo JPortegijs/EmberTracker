@@ -4,7 +4,7 @@ import { Minus, Plus, RotateCcw } from "lucide-react";
 import { cx } from "../lib/cx";
 import { Contours } from "./Contours";
 import { LOCATION_PX, MAJOR_LANDMARKS, type Landmark } from "../lib/landmarks";
-import type { MapDetail, MapImage, MapLayers } from "../lib/mapImage";
+import { HIDDEN_SEA, type MapDetail, type MapImage, type MapLayers } from "../lib/mapImage";
 import { useGameData } from "../state/GameDataContext";
 import type { Pos } from "../types/report";
 
@@ -47,7 +47,6 @@ const CAP_MIDDLE = 0.637 / 2;
 const MAX_ICON_GROWTH = 3;
 /** Markers grow with the zoom like landmark icons, but less. */
 const MAX_MARKER_GROWTH = 1.5;
-
 /** The points of a diamond around `x`, `y`, `d` from its centre to each corner. */
 export const diamond = (x: number, y: number, d: number) => `${x},${y - d} ${x + d},${y} ${x},${y + d} ${x - d},${y}`;
 
@@ -315,6 +314,7 @@ export function MapView({
             />
           </mask>
         </defs>
+        {image.terrain && <rect x={view.x} y={view.y} width={view.w} height={view.h} fill={HIDDEN_SEA} />}
         {layer("hidden")}
         <g mask={`url(#${fogId})`}>{layer("revealed")}</g>
         {showRegions &&

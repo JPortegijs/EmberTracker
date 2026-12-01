@@ -6,7 +6,7 @@ import type { Report } from "../types/report";
 import type { MapRegion } from "./mapRender";
 import type { DetailResult, FogResult, LayerBlobs, TerrainResult, WorkerRequest } from "./mapWorker";
 
-export { BIOME_COLOURS, type MapRegion } from "./mapRender";
+export { BIOME_COLOURS, HIDDEN_SEA, type MapRegion } from "./mapRender";
 
 /** Rendered detail tiles kept for reuse. */
 const DETAIL_CACHE = 32;

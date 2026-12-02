@@ -112,6 +112,10 @@ pub struct Marker {
     /// The item behind a collectible.
     #[serde(default)]
     pub item: u32,
+    /// A quest's goal as `[flag, bits]`: when every flag has its bits set, in either save, the quest counts as done
+    /// even though it was never given, so its own flag isn't set. Empty when the goal isn't a set of flags.
+    #[serde(default)]
+    pub objective: Vec<[u32; 2]>,
 }
 
 /// What the game says about an item.

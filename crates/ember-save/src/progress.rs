@@ -260,14 +260,21 @@ pub fn categories(knowledge: Option<&HashMap<u32, u32>>, world_knowledge: Option
 /// Whether a marker's flag is set, or None when the save that holds it wasn't readable.
 pub(crate) fn marker_done(m: &Marker, knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashMap<u32, u32>>) -> Option<bool> {
     let set = |flags: Option<&HashMap<u32, u32>>| flags.map(|f| f.get(&m.id).is_some_and(|&v| m.is_set(v)));
-    match m.scope {
+    let done = match m.scope {
         Scope::Character => set(knowledge),
         Scope::World => set(world),
         Scope::Either => match (set(knowledge), set(world)) {
             (None, None) => None,
             (a, b) => Some(a.unwrap_or(false) || b.unwrap_or(false)),
         },
-    }
+    };
+    done.map(|d| d || objective_reached(m, knowledge, world))
+}
+
+/// Whether every flag of the marker's objective is set in either save; false without an objective.
+fn objective_reached(m: &Marker, knowledge: Option<&HashMap<u32, u32>>, world: Option<&HashMap<u32, u32>>) -> bool {
+    let value = |flags: Option<&HashMap<u32, u32>>, id| flags.and_then(|f| f.get(&id)).copied().unwrap_or(0);
+    !m.objective.is_empty() && m.objective.iter().all(|&[id, bits]| (value(knowledge, id) | value(world, id)) & bits == bits)
 }
 
 struct MarkerCategory {
@@ -649,6 +656,25 @@ mod tests {
         let without_world = categories(Some(&HashMap::new()), None, None);
         assert_eq!(find(&without_world, "survivors").measure, Measure::Unknown);
         assert_eq!(find(&without_world, "shrines").found, Some(0));
+    }
+
+    #[test]
+    fn a_quest_whose_goal_was_reached_before_it_was_given_counts_as_done() {
+        let quest: Marker =
+            serde_json::from_str(r#"{"id":1,"kind":"quest","biome":"","name":"Q","scope":"character","objective":[[10,1],[20,2]]}"#)
+                .unwrap();
+        let done = |known: &[(u32, u32)], world: &[(u32, u32)]| {
+            marker_done(&quest, Some(&known.iter().copied().collect()), Some(&world.iter().copied().collect()))
+        };
+        assert_eq!(done(&[(1, 1)], &[]), Some(true));
+        assert_eq!(done(&[(10, 1), (20, 7)], &[]), Some(true));
+        assert_eq!(done(&[(10, 1)], &[(20, 2)]), Some(true));
+        assert_eq!(done(&[(10, 1), (20, 1)], &[]), Some(false));
+        assert_eq!(done(&[(10, 1)], &[]), Some(false));
+        assert_eq!(marker_done(&quest, None, Some(&HashMap::from([(10, 1), (20, 2)]))), None);
+
+        let without: Marker = serde_json::from_str(r#"{"id":1,"kind":"quest","biome":"","name":"Q","scope":"character"}"#).unwrap();
+        assert_eq!(marker_done(&without, Some(&HashMap::new()), None), Some(false));
     }
 
     #[test]

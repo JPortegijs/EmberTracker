@@ -8,6 +8,7 @@
 //! - `ItemInfo`, `ItemKnowledgeResource` and `RecipeRegistryResource`: items and recipes.
 //! - `NpcCollection`: survivors and their rescue flag. `JournalRegistryResource`: quests, lore
 //!   entries (`collections`) and the journal's item sets (`itemSetCategories`).
+//! - `GameKnowledgeQueryResourceDb`: the conditions quest steps are completed by, keyed by query ID.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -185,6 +186,8 @@ pub struct Resources {
     game_knowledge: Option<Value>,
     npcs: Option<Value>,
     journal: Option<Value>,
+    /// Game knowledge queries by ID.
+    queries: HashMap<u32, Value>,
 }
 
 fn parse<'a, T: Deserialize<'a>>(ty: &str, line: &'a str) -> Result<T, String> {
@@ -235,6 +238,11 @@ impl Resources {
             "keen::GameKnowledgeResource" => first(&mut self.game_knowledge)?,
             "keen::NpcCollection" => first(&mut self.npcs)?,
             "keen::JournalRegistryResource" => first(&mut self.journal)?,
+            "keen::GameKnowledgeQueryResourceDb" if self.queries.is_empty() => {
+                let mut db: Value = parse(ty, line)?;
+                let queries = db["queries"].as_array_mut().map(std::mem::take).unwrap_or_default();
+                self.queries = queries.into_iter().map(|q| (num(&q, &["queryId", "id", "value"]) as u32, q)).collect();
+            }
             "keen::SkillTreeResource" => first(&mut self.skill_tree)?,
             _ => {}
         }
@@ -349,6 +357,8 @@ struct MarkerOut {
     level: u32,
     #[serde(skip_serializing_if = "is_zero")]
     item: u32,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    objective: Vec<[u32; 2]>,
 }
 
 fn is_zero(n: &u32) -> bool {
@@ -530,6 +540,7 @@ struct Candidate {
     source: String,
     level: u32,
     item: u32,
+    objective: Vec<[u32; 2]>,
 }
 
 impl Candidate {
@@ -547,6 +558,7 @@ impl Candidate {
             source: String::new(),
             level: 0,
             item: 0,
+            objective: Vec::new(),
         }
     }
 
@@ -559,6 +571,39 @@ impl From<Named> for Candidate {
     fn from(p: Named) -> Self {
         Candidate::new(p.id, p.biome, p.name).at(Some(p.pos))
     }
+}
+
+/// The flags, as `[id, bits]`, that show a quest's goal was reached even when the quest was never given, so its own
+/// flag was never set: its last step's completion condition without the flags that start the quest. Empty unless that
+/// condition is all flags, as some read world state or count things.
+fn quest_objective(steps: &[Value], queries: &HashMap<u32, Value>) -> Vec<[u32; 2]> {
+    let id = |r: &Value| num(r, &["knowledgeOrQueryId", "value"]) as u32;
+    let started: HashSet<u32> =
+        steps.iter().map(|s| &s["knowledgeRequirement"]).filter(|r| text(r, &["type"]) == "SimpleBool").map(id).collect();
+    let Some(done) = steps.last().map(|s| &s["completionRequirement"]) else { return Vec::new() };
+    let requirements: Vec<&Value> = if text(done, &["type"]) == "Extern" {
+        let Some(query) = queries.get(&id(done)) else { return Vec::new() };
+        let actions = list(query, &["actions"]);
+        let plain = text(query, &["type"]) == "AND"
+            && query["invertResult"] == false
+            && num(done, &["compareValue"]) == 0
+            && actions.iter().all(|a| text(a, &["type"]) == "Knowledge" && a["invertResult"] == false);
+        if !plain {
+            return Vec::new();
+        }
+        actions.iter().map(|a| &a["query"]).collect()
+    } else {
+        vec![done]
+    };
+    let mut objective = Vec::new();
+    for r in requirements.into_iter().filter(|r| !started.contains(&id(r))) {
+        let bits = num(r, &["compareValue"]) as u32;
+        if text(r, &["compareOperator"]) != "Equals" || !matches!(text(r, &["type"]), "SimpleBool" | "SimpleFlag") || bits == 0 {
+            return Vec::new();
+        }
+        objective.push([id(r), bits]);
+    }
+    objective
 }
 
 /// "CryptKeeper" -> "Crypt Keeper"; region quest sources become their biome.
@@ -909,6 +954,7 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
                 text: steps_list.first().and_then(|s| texts.by_id(num(s, &["text", "value"]))).unwrap_or_default(),
                 source: source_name(text(q, &["source"])),
                 level: steps_list.iter().map(|s| num(s, &["recommendedLevel"]) as u32).max().unwrap_or(0),
+                objective: quest_objective(steps_list, &res.queries),
                 ..Candidate::new(num(q, &["entryId", "value"]) as u32, biome, name)
             })
         })
@@ -999,6 +1045,7 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
                 source: m.source,
                 level: m.level,
                 item: m.item,
+                objective: m.objective,
             });
         }
     };
@@ -1153,5 +1200,33 @@ mod tests {
             names(&places),
             [(2, "Shrine near Thornhold (1)"), (1, "Shrine near Mill"), (3, "Shrine near Thornhold (2)"), (4, "Shrine 1")]
         );
+    }
+
+    #[test]
+    fn a_quests_objective_is_its_last_condition_without_the_flags_that_start_it() {
+        let flag = |id: u32, kind: &str, value: u32| serde_json::json!({"knowledgeOrQueryId": {"value": id}, "type": kind, "compareOperator": "Equals", "compareValue": value});
+        let action = |kind: &str, query: Value| serde_json::json!({"type": kind, "invertResult": false, "query": query});
+        let step = |start: Value, done: Value| serde_json::json!({"knowledgeRequirement": start, "completionRequirement": done});
+        let query = |actions: Vec<Value>| serde_json::json!({"type": "AND", "invertResult": false, "actions": actions});
+        let queries = HashMap::from([
+            (
+                100,
+                query(vec![
+                    action("Knowledge", flag(1, "SimpleBool", 1)),
+                    action("Knowledge", flag(10, "SimpleBool", 1)),
+                    action("Knowledge", flag(20, "SimpleFlag", 2)),
+                ]),
+            ),
+            (101, query(vec![action("Knowledge", flag(1, "SimpleBool", 1)), action("Query", flag(5, "Extern", 0))])),
+            (102, query(vec![action("Knowledge", flag(1, "SimpleBool", 1))])),
+        ]);
+        let objective = |done: Value| quest_objective(&[step(flag(1, "SimpleBool", 1), done)], &queries);
+
+        assert_eq!(objective(flag(100, "Extern", 0)), [[10, 1], [20, 2]]);
+        assert_eq!(objective(flag(30, "SimpleBool", 1)), [[30, 1]]);
+        assert!(objective(flag(101, "Extern", 0)).is_empty(), "a condition that isn't all flags");
+        assert!(objective(flag(102, "Extern", 0)).is_empty(), "only the flag that starts the quest");
+        assert!(objective(flag(999, "Extern", 0)).is_empty(), "an unknown query");
+        assert!(quest_objective(&[], &queries).is_empty());
     }
 }

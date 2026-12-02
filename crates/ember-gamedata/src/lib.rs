@@ -66,7 +66,7 @@ impl Detail {
 }
 
 /// Goes up whenever the export gains data, so data extracted before is extracted again.
-pub const DATA_VERSION: u32 = 3;
+pub const DATA_VERSION: u32 = 4;
 const DATA_VERSION_FILE: &str = "data-version";
 
 const TERRAIN_FILE: [&str; 2] = ["map", "height.bin"];

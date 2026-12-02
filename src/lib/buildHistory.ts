@@ -1,4 +1,13 @@
-import { loadPlan, paintCells, type AltarLevel, type BuildPlan, type Cell, type Tile } from "./buildPlan";
+import {
+  isEmpty,
+  loadPlan,
+  paintCells,
+  placeHome,
+  type AltarLevel,
+  type BuildPlan,
+  type Cell,
+  type Tile,
+} from "./buildPlan";
 
 const UNDO_LIMIT = 100;
 
@@ -13,6 +22,7 @@ export type HistoryAction =
   | { type: "redo" }
   | { type: "clear" }
   | { type: "level"; level: AltarLevel }
+  | { type: "home"; survivor: string; cell: Cell | null }
   | { type: "replace"; plan: BuildPlan };
 
 const commit = (state: History, plan: BuildPlan): History => ({
@@ -48,10 +58,15 @@ export function historyReducer(state: History, action: HistoryAction): History {
       if (state.future.length === 0 || state.before) return state;
       return { ...state, plan: state.future[0], past: [...state.past, plan], future: state.future.slice(1) };
     case "clear":
-      if (Object.keys(plan.cells).length === 0) return state;
-      return commit(state, { ...plan, cells: {} });
+      if (isEmpty(plan)) return state;
+      return commit(state, { ...plan, cells: {}, homes: {} });
     case "level":
       return action.level === plan.level ? state : commit(state, { ...plan, level: action.level });
+    case "home": {
+      if (state.before) return state;
+      const homes = placeHome(plan.homes, action.survivor, action.cell, plan.level);
+      return homes === plan.homes ? state : commit(state, { ...plan, homes });
+    }
     case "replace":
       return state.before ? state : commit(state, action.plan);
   }

@@ -16,8 +16,11 @@ import {
   exportPlan,
   FREE_PLAN_KEY,
   halfCells,
+  homesInZone,
   importPlan,
   inZone,
+  isAltar,
+  isEmpty,
   lineCells,
   loadPlan,
   mapTransform,
@@ -41,10 +44,33 @@ import {
   type BuildMapMode,
 } from "../lib/storage";
 import { BUILD_PATH, FREE_PLAN_ID } from "../routes";
+import { useGameData } from "../state/GameDataContext";
 import { useSaves } from "../state/SavesContext";
 import type { BuiltCell, Report } from "../types/report";
 
 type Tool = "brush" | "rectangle";
+
+/** `id` is the survivor's rescue flag, which keys their home in the plan. */
+type Survivor = { id: string; name: string; icon: string | null; rescued: boolean };
+
+/** The world's survivors, rescued first. */
+function survivorsOf(report: Report | null): Survivor[] {
+  const entries = report?.categories.find(c => c.id === "survivors")?.entries ?? [];
+  return entries
+    .map(e => ({ id: String(e.id), name: e.name, icon: e.icon ?? null, rescued: e.done }))
+    .sort((a, b) => Number(b.rescued) - Number(a.rescued) || a.name.localeCompare(b.name));
+}
+
+/** A survivor being dragged: where the pointer is on screen, and the cell it would be dropped in (null: none). */
+type Drag = { survivor: Survivor; x: number; y: number; cell: Cell | null };
+
+/** The board cell under a point on screen. */
+function cellAtPoint(svg: SVGSVGElement | null, clientX: number, clientY: number): Cell | null {
+  const m = svg?.getScreenCTM();
+  if (!m) return null;
+  const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
+  return { x: Math.floor(p.x), z: Math.floor(-p.y) };
+}
 
 const TOOLS = [
   { id: "brush", label: "Brush", icon: Paintbrush, key: "b" },
@@ -115,7 +141,7 @@ function Planner({
   const { past, future, before } = state;
   const [tool, setTool] = useState<Tool>("brush");
   /** The tile the left button paints; null is the eraser. */
-  const [paint, setPaint] = useState<Tile | null>("floor");
+  const [paint, setPaint] = useState<Tile | null>("wall");
   const [hover, setHover] = useState<Cell | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const [mapMode, setMapMode] = useState(loadBuildMap);
@@ -128,6 +154,55 @@ function Planner({
   const fileInput = useRef<HTMLInputElement>(null);
   const [transfer, setTransfer] = useState<{ ok: boolean; text: string } | null>(null);
   const planName = altar ? altarName(altar) : null;
+  const svg = useRef<SVGSVGElement>(null);
+  const survivors = useMemo(() => survivorsOf(report), [report]);
+  const survivorById = useMemo(() => new Map(survivors.map(s => [s.id, s])), [survivors]);
+  /** Where the world's other altars have survivors living, by survivor. */
+  const elsewhere = useMemo(() => {
+    const at = new Map<string, string>();
+    for (const a of altars) {
+      if (a.id === altar?.id) continue;
+      for (const h of homesInZone(loadPlan(a.planKey, a.planLevel))) at.set(h.survivor, altarName(a));
+    }
+    return at;
+  }, [altars, altar]);
+  const housed = useMemo(() => new Map(homesInZone(plan).map(h => [h.survivor, h.cell])), [plan]);
+  const residentAt = useMemo(() => new Map([...housed].map(([id, c]) => [cellKey(c), id])), [housed]);
+
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const dragged = drag?.survivor;
+  useEffect(() => {
+    if (!dragged) return;
+    const target = (e: PointerEvent) => {
+      const c = cellAtPoint(svg.current, e.clientX, e.clientY);
+      return c && inZone(c, level) && !isAltar(c) ? c : null;
+    };
+    const onMove = (e: PointerEvent) => setDrag(d => d && { ...d, x: e.clientX, y: e.clientY, cell: target(e) });
+    const onUp = (e: PointerEvent) => {
+      setDrag(null);
+      const cell = target(e);
+      // Dropped off the grid: a survivor dragged from it moves out, one dragged from the list stays out.
+      if (cell || housed.has(dragged.id)) dispatch({ type: "home", survivor: dragged.id, cell });
+    };
+    const onCancel = () => setDrag(null);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrag(null);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [dragged, level, housed]);
+  const startDrag = (survivor: Survivor, e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setDrag({ survivor, x: e.clientX, y: e.clientY, cell: null });
+  };
 
   const onExport = () => {
     const source = { name: planName };
@@ -187,13 +262,22 @@ function Planner({
   const size = altarSize(level);
   const hoverTile = hover && tileLabel(cells[cellKey(hover)]);
   const hoverBuilt = hover && showBuilt ? builtAt.get(cellKey(hover)) : undefined;
+  const hoverResident = hover && survivorById.get(residentAt.get(cellKey(hover)) ?? "");
+  const residents = [...housed].map(([id, cell]) => ({
+    cell,
+    survivor: survivorById.get(id) ?? { id, name: "A survivor from another world", icon: null, rescued: false },
+  }));
   const builtTop = built.length > 0 ? Math.max(...built.map(c => c.top)) : 0;
 
   return (
     <div className="build-page">
       <Board
+        svg={svg}
         plan={plan}
         dispatch={dispatch}
+        residents={residents}
+        drag={drag}
+        startDrag={startDrag}
         tool={tool}
         paint={paint}
         hover={hover}
@@ -364,6 +448,54 @@ function Planner({
             </div>
           </div>
 
+          <div className="build-group">
+            <div className="build-group__head">
+              <span className="eyebrow">Homes</span>
+              {survivors.length > 0 && (
+                <span className="build-group__note">
+                  {housed.size} of {survivors.length} housed
+                </span>
+              )}
+            </div>
+            {survivors.length > 0 ? (
+              <>
+                <div className="build-survivors">
+                  {survivors.map(s => {
+                    const away = !housed.has(s.id) ? elsewhere.get(s.id) : undefined;
+                    return (
+                      <button
+                        key={s.id}
+                        className={cx(
+                          "build-survivor",
+                          housed.has(s.id) && "build-survivor--housed",
+                          !s.rescued && "build-survivor--missing",
+                          drag?.survivor.id === s.id && "build-survivor--dragging",
+                        )}
+                        title={[
+                          s.name,
+                          !s.rescued && "not rescued yet",
+                          housed.has(s.id) ? "has a home here" : away && `lives at ${away}`,
+                        ]
+                          .filter(Boolean)
+                          .join(", ")}
+                        onPointerDown={e => startDrag(s, e)}
+                      >
+                        <Avatar survivor={s} />
+                        <span className="build-survivor__name">{s.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="copy copy--fine">
+                  Drag a survivor onto a cell to make it their home, and again to move them. Drag them off the grid or
+                  right-click them to take them out. Faded survivors aren't rescued yet.
+                </p>
+              </>
+            ) : (
+              <p className="copy copy--fine">Pick a save to place your survivors' homes.</p>
+            )}
+          </div>
+
           <div className="build-actions">
             <button
               className="button button--secondary build-actions__button"
@@ -383,7 +515,7 @@ function Planner({
             </button>
             <button
               className="button button--secondary build-actions__button"
-              disabled={Object.keys(cells).length === 0}
+              disabled={isEmpty(plan)}
               title="Clear the whole plan; Undo brings it back"
               onClick={() => dispatch({ type: "clear" })}
             >
@@ -424,7 +556,11 @@ function Planner({
               <>{rectSize(rect.from, rect.to)}</>
             ) : hover ? (
               <>
-                {hoverTile && <b className="build-readout__name">{hoverTile}</b>}
+                {(hoverTile || hoverResident) && (
+                  <b className="build-readout__name">
+                    {[hoverTile, hoverResident && `${hoverResident.name}'s home`].filter(Boolean).join(" · ")}
+                  </b>
+                )}
                 {offset(hover.x, "east", "west")}, {offset(hover.z, "north", "south")} of the altar
                 {hoverBuilt && <>, built up to {heightLabel(hoverBuilt.top)} it</>}
               </>
@@ -441,12 +577,34 @@ function Planner({
           <p className="copy copy--fine">
             North is up. Thin lines mark every {CELL_METRES} m, the brighter ones every {5 * CELL_METRES} m. Drag to
             paint, and use 1–{TILES.length} to pick a tile, E for the eraser, B and R for the tools.
+            {survivors.length > 0 && " Drag a survivor onto the grid to give them a home."}
             {altar && " Dashed squares are the zones of your other altars nearby."} The plan is kept on this PC; Export
             and Import take it to another.
           </p>
         </div>
       </aside>
+      {drag && (
+        <div className="build-drag" style={{ left: drag.x, top: drag.y }}>
+          <Avatar survivor={drag.survivor} />
+        </div>
+      )}
     </div>
+  );
+}
+
+/** A survivor's portrait in a circle, or their initial without one. */
+function Avatar({ survivor }: { survivor: Survivor }) {
+  const { iconUrl } = useGameData();
+  const [broken, setBroken] = useState(false);
+  const src = survivor.icon && !broken ? iconUrl(survivor.icon) : null;
+  return (
+    <span className="build-avatar">
+      {src ? (
+        <img src={src} alt="" draggable={false} onError={() => setBroken(true)} />
+      ) : (
+        <span className="build-avatar__initial">{survivor.name[0]}</span>
+      )}
+    </span>
   );
 }
 
@@ -547,9 +705,78 @@ function Terrain({
   );
 }
 
+/** Survivors living on the board, drawn as portraits that can be dragged to another cell. */
+function Residents({
+  residents,
+  drag,
+  startDrag,
+  dispatch,
+}: {
+  residents: { cell: Cell; survivor: Survivor }[];
+  drag: Drag | null;
+  startDrag: (s: Survivor, e: React.PointerEvent) => void;
+  dispatch: React.Dispatch<HistoryAction>;
+}) {
+  const { iconUrl } = useGameData();
+  return (
+    <g className="build-board__residents">
+      <clipPath id="build-resident-clip">
+        <circle r={0.42} />
+      </clipPath>
+      {residents.map(({ cell, survivor }) => {
+        const src = survivor.icon && iconUrl(survivor.icon);
+        return (
+          <g
+            key={survivor.id}
+            className={cx(
+              "build-board__resident",
+              drag?.survivor.id === survivor.id && "build-board__resident--dragging",
+            )}
+            transform={`translate(${cell.x + 0.5} ${-cell.z - 0.5})`}
+            onPointerDown={e => {
+              if (e.button === 2) {
+                e.stopPropagation();
+                dispatch({ type: "home", survivor: survivor.id, cell: null });
+              } else startDrag(survivor, e);
+            }}
+          >
+            <title>{survivor.name}</title>
+            <circle className="build-board__resident-back" r={0.46} />
+            {src ? (
+              <image
+                href={src}
+                x={-0.42}
+                y={-0.42}
+                width={0.84}
+                height={0.84}
+                preserveAspectRatio="xMidYMin slice"
+                clipPath="url(#build-resident-clip)"
+              />
+            ) : (
+              <text
+                className="build-board__resident-initial"
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={0.5}
+              >
+                {survivor.name[0]}
+              </text>
+            )}
+            <circle className="build-board__resident-ring" r={0.44} vectorEffect="non-scaling-stroke" />
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 function Board({
+  svg,
   plan,
   dispatch,
+  residents,
+  drag,
+  startDrag,
   tool,
   paint,
   hover,
@@ -558,8 +785,12 @@ function Board({
   setRect,
   site,
 }: {
+  svg: React.RefObject<SVGSVGElement>;
   plan: BuildPlan;
   dispatch: React.Dispatch<HistoryAction>;
+  residents: { cell: Cell; survivor: Survivor }[];
+  drag: Drag | null;
+  startDrag: (s: Survivor, e: React.PointerEvent) => void;
   tool: Tool;
   paint: Tile | null;
   hover: Cell | null;
@@ -569,7 +800,6 @@ function Board({
   site?: Site;
 }) {
   const { level, cells } = plan;
-  const svg = useRef<SVGSVGElement>(null);
   /** The brush's last cell, so the next one is joined to it by a line. */
   const last = useRef<Cell | null>(null);
   const strokeTile = useRef<Tile | null>(null);
@@ -582,12 +812,7 @@ function Board({
   const half = halfCells(level);
 
   // Cell (x, z) covers x to x + 1 eastwards and z to z + 1 northwards; SVG's y grows downwards, so it's drawn at -z - 1.
-  const cellAt = (e: React.PointerEvent): Cell | null => {
-    const m = svg.current?.getScreenCTM();
-    if (!m) return null;
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-    return { x: Math.floor(p.x), z: Math.floor(-p.y) };
-  };
+  const cellAt = (e: React.PointerEvent) => cellAtPoint(svg.current, e.clientX, e.clientY);
 
   const paths = useMemo(() => {
     const d = Object.fromEntries(TILES.map(t => [t.id, ""])) as Record<Tile, string>;
@@ -672,7 +897,7 @@ function Board({
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [svg]);
   /** Half the visible width and height, in cells, with a little to spare for rounding. */
   const reach = { x: extent * Math.max(1, aspect) + 1, y: extent * Math.max(1, 1 / aspect) + 1 };
   const neighbours = site
@@ -745,6 +970,17 @@ function Board({
           <rect x={-1} y={-1} width={2} height={2} vectorEffect="non-scaling-stroke" />
           <Flame x={-0.7} y={-0.7} width={1.4} height={1.4} strokeWidth={2.2} />
         </g>
+        <Residents residents={residents} drag={drag} startDrag={startDrag} dispatch={dispatch} />
+        {drag?.cell && (
+          <rect
+            className="build-board__drop"
+            x={drag.cell.x}
+            y={-drag.cell.z - 1}
+            width={1}
+            height={1}
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
         {rect && preview && (
           <rect
             className={cx(
@@ -758,7 +994,7 @@ function Board({
             vectorEffect="non-scaling-stroke"
           />
         )}
-        {hover && !rect && (
+        {hover && !rect && !drag && (
           <rect
             className="build-board__hover"
             x={hover.x}

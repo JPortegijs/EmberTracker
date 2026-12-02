@@ -14,7 +14,7 @@ import {
 import { EmptyState } from "../components/EmptyState";
 import { fmtDate } from "../lib/format";
 import { namedAltars } from "../lib/altars";
-import { altarSize, CELL_METRES, countRooms, loadPlan, paintedCells } from "../lib/buildPlan";
+import { altarSize, CELL_METRES, homesInZone, loadPlan, paintedCells } from "../lib/buildPlan";
 import { fillPlan } from "../lib/storagePlan";
 import { BUILD_PATH, characterSections, STORAGE_PATH } from "../routes";
 import { useSaves } from "../state/SavesContext";
@@ -169,7 +169,7 @@ function BuildPlanCard({ report }: { report: Report }) {
     return {
       level: plans[0].level,
       painted: plans.reduce((n, p) => n + paintedCells(p), 0),
-      homes: plans.reduce((n, p) => n + countRooms(p.cells, "home", p.level), 0),
+      homes: new Set(plans.flatMap(p => homesInZone(p).map(h => h.survivor))).size,
       planned: plans.filter(p => paintedCells(p) > 0).length,
     };
   }, [altars]);
@@ -208,7 +208,7 @@ function BuildPlanCard({ report }: { report: Report }) {
           <b>{(painted * CELL_METRES * CELL_METRES).toLocaleString()}</b> m² planned
         </span>
         <span>
-          <b>{homes}</b> {homes === 1 ? "home" : "homes"}
+          <b>{homes}</b> {homes === 1 ? "survivor" : "survivors"} housed
         </span>
       </div>
       <span className="plan-card__open">

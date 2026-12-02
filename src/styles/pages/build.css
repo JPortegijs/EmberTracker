@@ -47,9 +47,6 @@
 }
 
 /* Tile colours, shared by the board and the palette */
-.build-tile--floor {
-  --tile: #c49a62;
-}
 .build-tile--wall {
   --tile: #ddd3c2;
 }
@@ -58,9 +55,6 @@
 }
 .build-tile--home {
   --tile: #d9707e;
-}
-.build-tile--workspace {
-  --tile: #9a7fe0;
 }
 .build-tile--path {
   --tile: #8c7d66;
@@ -189,6 +183,42 @@
   fill: #ffffff1a;
   stroke: var(--gold);
   stroke-width: 1.5px;
+  pointer-events: none;
+}
+
+.build-board__resident {
+  cursor: grab;
+}
+
+.build-board__resident--dragging {
+  opacity: 0.35;
+}
+
+.build-board__resident-back {
+  fill: var(--darkbrown);
+}
+
+.build-board__resident-ring {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.5px;
+}
+
+.build-board__resident:hover .build-board__resident-ring {
+  stroke: var(--white);
+}
+
+.build-board__resident-initial {
+  fill: var(--gold);
+  font-family: var(--caps);
+  pointer-events: none;
+}
+
+.build-board__drop {
+  fill: #ecd79926;
+  stroke: var(--gold);
+  stroke-width: 2px;
+  stroke-dasharray: 3 2;
   pointer-events: none;
 }
 
@@ -345,6 +375,89 @@ a.build-altar:hover .build-altar__open {
 .build-actions__button:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* Survivors to drag onto the board */
+.build-survivors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 4px;
+}
+
+.build-survivor {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 2px 4px;
+  background: none;
+  border: 1px solid transparent;
+  color: var(--muted);
+  font: 13px var(--body);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.build-survivor:hover {
+  border-color: var(--line-soft);
+  color: var(--white);
+}
+
+.build-survivor__name {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.build-survivor--missing .build-avatar {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+.build-survivor--housed .build-avatar {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.build-survivor--dragging {
+  opacity: 0.4;
+}
+
+.build-avatar {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 40px;
+  height: 40px;
+  background: var(--darkbrown);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.build-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.build-avatar__initial {
+  color: var(--gold);
+  font-family: var(--caps);
+  font-size: 18px;
+}
+
+/* The survivor following the pointer while it's dragged */
+.build-drag {
+  position: fixed;
+  z-index: 50;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  filter: drop-shadow(0 4px 8px #000a);
 }
 
 .build-readout {

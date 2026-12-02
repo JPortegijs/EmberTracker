@@ -13,11 +13,9 @@ export type AltarLevel = (typeof ALTAR_LEVELS)[number]["level"];
 
 /** `id` also names the tile's CSS modifier, which sets its colour. */
 export const TILES = [
-  { id: "floor", label: "Floor", hint: "Rooms and foundations" },
   { id: "wall", label: "Wall", hint: "Outer and inner walls" },
   { id: "door", label: "Door", hint: "Doorways and gates" },
-  { id: "home", label: "Home", hint: "A sheltered bed for one survivor" },
-  { id: "workspace", label: "Workspace", hint: "A survivor's crafting station" },
+  { id: "home", label: "Home", hint: "Rooms where survivors live" },
   { id: "path", label: "Path", hint: "Roads and courtyards" },
   { id: "farm", label: "Farmland", hint: "Fields and farm beds" },
   { id: "water", label: "Water", hint: "Ponds, wells and moats" },
@@ -32,34 +30,26 @@ export type Cell = { x: number; z: number };
 /** Painted cells by `x,z`. Cells outside the current zone are kept, so lowering the level doesn't lose them. */
 export type Cells = Record<string, Tile>;
 
-export type BuildPlan = { level: AltarLevel; cells: Cells };
+/** Each survivor's home cell (`x,z`) by their rescue flag. One survivor lives in a cell; homes outside the zone are kept. */
+export type Homes = Record<string, string>;
 
-/** How many separate rooms of `tile` lie inside the zone: cells that touch along an edge are one room. */
-export function countRooms(cells: Cells, tile: Tile, level: AltarLevel) {
-  const seen = new Set<string>();
-  let rooms = 0;
-  for (const [key, t] of Object.entries(cells)) {
-    if (t !== tile || seen.has(key) || !inZone(parseKey(key), level)) continue;
-    rooms++;
-    const stack = [key];
-    seen.add(key);
-    while (stack.length > 0) {
-      const { x, z } = parseKey(stack.pop()!);
-      for (const n of [
-        { x: x + 1, z },
-        { x: x - 1, z },
-        { x, z: z + 1 },
-        { x, z: z - 1 },
-      ]) {
-        const k = cellKey(n);
-        if (cells[k] === tile && !seen.has(k) && inZone(n, level)) {
-          seen.add(k);
-          stack.push(k);
-        }
-      }
-    }
+export type BuildPlan = { level: AltarLevel; cells: Cells; homes: Homes };
+
+/**
+ * Moves `survivor` into `cell`, or out of the plan when `cell` is null. Whoever lived in `cell` is taken out. Returns
+ * `homes` itself when nothing changes or the cell can't hold a home.
+ */
+export function placeHome(homes: Homes, survivor: string, cell: Cell | null, level: AltarLevel): Homes {
+  if (cell === null) {
+    if (!(survivor in homes)) return homes;
+    const { [survivor]: _, ...rest } = homes;
+    return rest;
   }
-  return rooms;
+  const key = cellKey(cell);
+  if (!inZone(cell, level) || isAltar(cell) || homes[survivor] === key) return homes;
+  const next = Object.fromEntries(Object.entries(homes).filter(([, k]) => k !== key));
+  next[survivor] = key;
+  return next;
 }
 
 const PLAN_KEY = "embertracker.buildPlan";
@@ -143,26 +133,45 @@ export const altarPlanKey = (world: string, altarId: string) => `${PLAN_KEY}.${e
 export const altarLevel = (level: number | null, fallback: AltarLevel = 1): AltarLevel =>
   isLevel(level) ? level : fallback;
 
-/** A plan from parsed JSON, keeping only valid cells; `level` when it has none. */
+/** Tiles that plans once had, and the tile they've become. */
+const RETIRED_TILES: Record<string, Tile> = { floor: "home", workspace: "home" };
+
+const isCellKey = (key: string) => /^-?\d+,-?\d+$/.test(key);
+const entriesOf = (v: unknown) => Object.entries(typeof v === "object" && v ? v : {});
+
+/** A plan from parsed JSON, keeping only valid cells and homes; `level` when it has none. */
 function parsePlan(raw: unknown, level: AltarLevel): BuildPlan {
-  const r = (raw ?? {}) as { level?: unknown; cells?: unknown };
-  const cells = Object.fromEntries(
-    Object.entries(typeof r.cells === "object" && r.cells ? r.cells : {}).filter(
-      ([key, tile]) => /^-?\d+,-?\d+$/.test(key) && isTile(tile),
-    ),
-  ) as Cells;
-  return { level: isLevel(r.level) ? r.level : level, cells };
+  const r = (raw ?? {}) as { level?: unknown; cells?: unknown; homes?: unknown };
+  const cells: Cells = {};
+  for (const [key, value] of entriesOf(r.cells)) {
+    const tile = typeof value === "string" ? (RETIRED_TILES[value] ?? value) : value;
+    if (isCellKey(key) && isTile(tile)) cells[key] = tile;
+  }
+  const homes: Homes = {};
+  const taken = new Set<string>();
+  for (const [survivor, key] of entriesOf(r.homes)) {
+    if (!/^\d+$/.test(survivor) || typeof key !== "string" || !isCellKey(key) || taken.has(key)) continue;
+    homes[survivor] = key;
+    taken.add(key);
+  }
+  return { level: isLevel(r.level) ? r.level : level, cells, homes };
 }
 
 /** The plan kept under `key`; a new one at `level` when there's none. */
 export function loadPlan(key = FREE_PLAN_KEY, level: AltarLevel = 1): BuildPlan {
   try {
     const stored = localStorage.getItem(key);
-    return stored === null ? { level, cells: {} } : parsePlan(JSON.parse(stored), level);
+    return stored === null ? { level, cells: {}, homes: {} } : parsePlan(JSON.parse(stored), level);
   } catch {
-    return { level, cells: {} };
+    return { level, cells: {}, homes: {} };
   }
 }
+
+/** The survivors with a home inside the zone, and their cells. */
+export const homesInZone = ({ homes, level }: BuildPlan) =>
+  Object.entries(homes)
+    .map(([survivor, key]) => ({ survivor, cell: parseKey(key) }))
+    .filter(h => inZone(h.cell, level));
 
 const EXPORT_KIND = "embertracker.buildPlan";
 
@@ -196,6 +205,10 @@ export function importPlan(text: string): { plan: BuildPlan; source: PlanSource 
 }
 
 export const savePlan = (plan: BuildPlan, key = FREE_PLAN_KEY) => localStorage.setItem(key, JSON.stringify(plan));
+
+/** Whether the plan has nothing painted or placed, inside the zone or out. */
+export const isEmpty = ({ cells, homes }: BuildPlan) =>
+  Object.keys(cells).length === 0 && Object.keys(homes).length === 0;
 
 /** Painted cells inside the zone. */
 export const paintedCells = ({ cells, level }: BuildPlan) =>

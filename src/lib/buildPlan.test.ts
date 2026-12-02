@@ -3,11 +3,10 @@ import {
   altarLevel,
   altarPlanKey,
   boardPoint,
-  cellKey,
-  countRooms,
   exportFileName,
   exportPlan,
   FREE_PLAN_KEY,
+  homesInZone,
   importPlan,
   halfCells,
   inZone,
@@ -16,29 +15,42 @@ import {
   mapTransform,
   paintCells,
   paintedCells,
+  placeHome,
   rectCells,
   savePlan,
   tally,
+  type BuildPlan,
   type Cells,
 } from "./buildPlan";
 
 describe("plan export", () => {
   it("brings an exported plan back as it was", () => {
-    const plan = { level: 3 as const, cells: { "1,-2": "wall" as const, "4,4": "home" as const } };
+    const plan: BuildPlan = { level: 3, cells: { "1,-2": "wall", "4,4": "home" }, homes: { "1234": "4,4" } };
     const file = exportPlan(plan, { name: "New Hope" });
     expect(importPlan(file)).toEqual({ plan, source: { name: "New Hope" } });
     expect(exportFileName({ name: "New Hope!" })).toBe("embertracker-build-new-hope.json");
     expect(exportFileName({ name: null })).toBe("embertracker-build-free-plan.json");
   });
 
-  it("drops invalid cells and rejects other files", () => {
+  it("drops invalid cells and homes, and rejects other files", () => {
     const file = JSON.stringify({
       kind: "embertracker.buildPlan",
-      plan: { level: 9, cells: { "1,1": "lava", "2,2": "door" } },
+      plan: { level: 9, cells: { "1,1": "lava", "2,2": "door" }, homes: { "7": "2,2", "8": "2,2", x: "1,1", "9": 5 } },
     });
-    expect(importPlan(file)).toEqual({ plan: { level: 1, cells: { "2,2": "door" } }, source: { name: null } });
+    expect(importPlan(file)).toEqual({
+      plan: { level: 1, cells: { "2,2": "door" }, homes: { "7": "2,2" } },
+      source: { name: null },
+    });
     expect(() => importPlan("{}")).toThrow("isn't an exported build plan");
     expect(() => importPlan("not json")).toThrow("isn't an exported build plan");
+  });
+
+  it("turns the retired floor and workspace tiles into homes", () => {
+    const file = JSON.stringify({
+      kind: "embertracker.buildPlan",
+      plan: { level: 1, cells: { "1,1": "floor", "2,2": "workspace" } },
+    });
+    expect(importPlan(file).plan.cells).toEqual({ "1,1": "home", "2,2": "home" });
   });
 });
 
@@ -54,23 +66,55 @@ describe("plan storage", () => {
 
   it("keeps each altar's plan apart from the free plan", () => {
     const key = altarPlanKey("Embervale", "ab12");
-    savePlan({ level: 2, cells: { "1,1": "floor" } });
-    savePlan({ level: 4, cells: { "3,3": "wall" } }, key);
-    expect(loadPlan()).toEqual({ level: 2, cells: { "1,1": "floor" } });
+    savePlan({ level: 2, cells: { "1,1": "path" }, homes: {} });
+    savePlan({ level: 4, cells: { "3,3": "wall" }, homes: { "5": "3,3" } }, key);
+    expect(loadPlan()).toEqual({ level: 2, cells: { "1,1": "path" }, homes: {} });
     expect(loadPlan(FREE_PLAN_KEY)).toEqual(loadPlan());
-    expect(loadPlan(key)).toEqual({ level: 4, cells: { "3,3": "wall" } });
+    expect(loadPlan(key)).toEqual({ level: 4, cells: { "3,3": "wall" }, homes: { "5": "3,3" } });
     expect(altarPlanKey("Embervale", "ab12")).not.toBe(altarPlanKey("Other world", "ab12"));
   });
 
   it("starts a new plan at the altar's level, but keeps the level it was saved with", () => {
     const key = altarPlanKey("Embervale", "cd34");
-    expect(loadPlan(key, 3)).toEqual({ level: 3, cells: {} });
-    savePlan({ level: 1, cells: {} }, key);
+    expect(loadPlan(key, 3)).toEqual({ level: 3, cells: {}, homes: {} });
+    savePlan({ level: 1, cells: {}, homes: {} }, key);
     expect(loadPlan(key, 3).level).toBe(1);
   });
 
+  it("reads plans saved before survivors had homes", () => {
+    localStorage.setItem(FREE_PLAN_KEY, JSON.stringify({ level: 2, cells: { "1,1": "floor" } }));
+    expect(loadPlan()).toEqual({ level: 2, cells: { "1,1": "home" }, homes: {} });
+  });
+
   it("counts painted cells inside the zone", () => {
-    expect(paintedCells({ level: 1, cells: { "1,1": "floor", "30,30": "wall" } })).toBe(1);
+    expect(paintedCells({ level: 1, cells: { "1,1": "path", "30,30": "wall" }, homes: {} })).toBe(1);
+  });
+});
+
+describe("placeHome", () => {
+  it("moves a survivor, and takes out whoever lived in the cell", () => {
+    const homes = { "1": "2,2", "2": "3,3" };
+    expect(placeHome(homes, "1", { x: 4, z: 4 }, 1)).toEqual({ "1": "4,4", "2": "3,3" });
+    expect(placeHome(homes, "1", { x: 3, z: 3 }, 1)).toEqual({ "1": "3,3" });
+    expect(placeHome(homes, "3", { x: 2, z: 2 }, 1)).toEqual({ "2": "3,3", "3": "2,2" });
+  });
+
+  it("takes a survivor out with a null cell", () => {
+    expect(placeHome({ "1": "2,2" }, "1", null, 1)).toEqual({});
+  });
+
+  it("returns the same object when nothing changes or the cell can't hold a home", () => {
+    const homes = { "1": "2,2" };
+    expect(placeHome(homes, "1", { x: 2, z: 2 }, 1)).toBe(homes);
+    expect(placeHome(homes, "2", null, 1)).toBe(homes);
+    expect(placeHome(homes, "2", { x: 0, z: -1 }, 1)).toBe(homes);
+    expect(placeHome(homes, "2", { x: 30, z: 0 }, 1)).toBe(homes);
+  });
+
+  it("lists only the homes inside the zone", () => {
+    const plan: BuildPlan = { level: 1, cells: {}, homes: { "1": "2,2", "2": "15,15" } };
+    expect(homesInZone(plan)).toEqual([{ survivor: "1", cell: { x: 2, z: 2 } }]);
+    expect(homesInZone({ ...plan, level: 2 })).toHaveLength(2);
   });
 });
 
@@ -134,8 +178,8 @@ describe("zones", () => {
 
 describe("paintCells", () => {
   it("returns the same object when nothing changes, so an empty stroke leaves no undo step", () => {
-    const cells: Cells = { "3,3": "floor" };
-    expect(paintCells(cells, [{ x: 3, z: 3 }], "floor", 1)).toBe(cells);
+    const cells: Cells = { "3,3": "home" };
+    expect(paintCells(cells, [{ x: 3, z: 3 }], "home", 1)).toBe(cells);
     expect(paintCells(cells, [{ x: 5, z: 5 }], null, 1)).toBe(cells);
   });
 
@@ -155,32 +199,14 @@ describe("paintCells", () => {
   });
 
   it("erases with a null tile", () => {
-    expect(paintCells({ "2,2": "wall", "3,3": "floor" }, [{ x: 2, z: 2 }], null, 1)).toEqual({ "3,3": "floor" });
-  });
-});
-
-describe("countRooms", () => {
-  it("counts cells touching along an edge as one room, but not diagonally", () => {
-    const cells: Cells = {
-      [cellKey({ x: 2, z: 2 })]: "home",
-      [cellKey({ x: 3, z: 2 })]: "home",
-      [cellKey({ x: 4, z: 3 })]: "home",
-      [cellKey({ x: 6, z: 6 })]: "workspace",
-    };
-    expect(countRooms(cells, "home", 1)).toBe(2);
-    expect(countRooms(cells, "workspace", 1)).toBe(1);
-  });
-
-  it("ignores rooms outside a lowered zone", () => {
-    expect(countRooms({ "15,15": "home" }, "home", 1)).toBe(0);
-    expect(countRooms({ "15,15": "home" }, "home", 2)).toBe(1);
+    expect(paintCells({ "2,2": "wall", "3,3": "home" }, [{ x: 2, z: 2 }], null, 1)).toEqual({ "3,3": "home" });
   });
 });
 
 describe("tally", () => {
   it("counts painted cells per tile and those outside the zone", () => {
-    const { counts, hidden } = tally({ "1,1": "floor", "2,2": "floor", "3,3": "wall", "30,30": "path" }, 1);
-    expect(counts.floor).toBe(2);
+    const { counts, hidden } = tally({ "1,1": "home", "2,2": "home", "3,3": "wall", "30,30": "path" }, 1);
+    expect(counts.home).toBe(2);
     expect(counts.wall).toBe(1);
     expect(counts.path).toBe(0);
     expect(hidden).toBe(1);

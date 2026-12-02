@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { historyReducer, initHistory, type History, type HistoryAction } from "./buildHistory";
 
 const run = (state: History, ...actions: HistoryAction[]) => actions.reduce(historyReducer, state);
-const empty = () => initHistory({ level: 1, cells: {} });
+const empty = () => initHistory({ level: 1, cells: {}, homes: {} });
 const stroke = (...xs: number[]): HistoryAction[] => [
   { type: "begin" },
-  ...xs.map((x): HistoryAction => ({ type: "paint", cells: [{ x, z: 3 }], tile: "floor" })),
+  ...xs.map((x): HistoryAction => ({ type: "paint", cells: [{ x, z: 3 }], tile: "home" })),
   { type: "end" },
 ];
 
@@ -38,17 +38,27 @@ describe("historyReducer", () => {
   });
 
   it("undoes clearing and changing the level", () => {
-    const painted = run(empty(), ...stroke(2));
+    const painted = run(empty(), ...stroke(2), { type: "home", survivor: "7", cell: { x: 4, z: 4 } });
     const cleared = run(painted, { type: "clear" }, { type: "level", level: 3 });
-    expect(cleared.plan).toEqual({ level: 3, cells: {} });
+    expect(cleared.plan).toEqual({ level: 3, cells: {}, homes: {} });
     expect(run(cleared, { type: "undo" }, { type: "undo" }).plan).toBe(painted.plan);
     expect(run(cleared, { type: "level", level: 3 })).toBe(cleared);
   });
 
+  it("makes each survivor move one step, and none for a move that changes nothing", () => {
+    const placed = run(empty(), { type: "home", survivor: "7", cell: { x: 4, z: 4 } });
+    expect(placed.plan.homes).toEqual({ "7": "4,4" });
+    expect(run(placed, { type: "home", survivor: "7", cell: { x: 4, z: 4 } })).toBe(placed);
+    const moved = run(placed, { type: "home", survivor: "7", cell: null });
+    expect(moved.plan.homes).toEqual({});
+    expect(run(moved, { type: "undo" }).plan).toBe(placed.plan);
+  });
+
   it("undoes an imported plan", () => {
     const painted = run(empty(), ...stroke(2));
-    const imported = run(painted, { type: "replace", plan: { level: 4, cells: { "9,9": "farm" } } });
-    expect(imported.plan).toEqual({ level: 4, cells: { "9,9": "farm" } });
+    const plan = { level: 4 as const, cells: { "9,9": "farm" as const }, homes: {} };
+    const imported = run(painted, { type: "replace", plan });
+    expect(imported.plan).toEqual(plan);
     expect(run(imported, { type: "undo" }).plan).toBe(painted.plan);
   });
 

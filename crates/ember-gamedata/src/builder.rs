@@ -862,7 +862,7 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
             let id = num(n, &["unlockRequirement", "knowledgeOrQueryId", "value"]) as u32;
             let station = stations.get(&num(n, &["workshopId", "value"])).cloned().unwrap_or_default();
             let c = Candidate::new(id, biome_of_flag(id).unwrap_or_else(|| OTHER.into()), name).at(pos_of_flag(id));
-            Some(Candidate { source: station, ..c })
+            Some(Candidate { source: station, icon: icon_for(n.get("itemRef").and_then(|v| v.as_str())), ..c })
         })
         .collect();
 

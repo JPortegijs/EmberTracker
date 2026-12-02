@@ -37,6 +37,7 @@ export default function App() {
               <Route path="character" element={<CharacterPage />} />
               <Route path="character/storage" element={<StoragePage />} />
               <Route path="character/build" element={<BuildPlannerPage />} />
+              <Route path="character/build/:altar" element={<BuildPlannerPage />} />
               <Route path="storage" element={<Navigate to="/character/storage" replace />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="saves" element={<Navigate to="/settings" replace />} />

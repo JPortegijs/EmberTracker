@@ -33,6 +33,11 @@ export const STORAGE_PATH = `${CHARACTER_PATH}/storage`;
 export const BUILD_PATH = `${CHARACTER_PATH}/build`;
 const ENTRY_PATH = "/entry";
 
+/** The build planner's id for the plan that isn't tied to an altar. */
+export const FREE_PLAN_ID = "free";
+/** Link to the build plan of one altar, by its base's GUID, or to the free plan. */
+export const buildLink = (altar: string) => `${BUILD_PATH}/${altar}`;
+
 /** Link to one entry's detail page. */
 export const entryLink = (category: string, id: number) => `${ENTRY_PATH}/${category}/${id}`;
 
@@ -132,5 +137,6 @@ export const characterSections: Section[] = [
 export function useCurrentSection() {
   const { pathname } = useLocation();
   if (pathname.startsWith(`${ENTRY_PATH}/`)) return entrySection;
-  return [...sections, ...characterSections].find(s => s.path === pathname) ?? sections[0];
+  const path = pathname.startsWith(`${BUILD_PATH}/`) ? BUILD_PATH : pathname;
+  return [...sections, ...characterSections].find(s => s.path === path) ?? sections[0];
 }

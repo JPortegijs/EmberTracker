@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import { EmptyState } from "../components/EmptyState";
 import { fmtDate } from "../lib/format";
-import { altarSize, CELL_METRES, countRooms, loadPlan, tally } from "../lib/buildPlan";
+import { namedAltars } from "../lib/altars";
+import { altarSize, CELL_METRES, countRooms, loadPlan, paintedCells } from "../lib/buildPlan";
 import { fillPlan } from "../lib/storagePlan";
 import { BUILD_PATH, characterSections, STORAGE_PATH } from "../routes";
 import { useSaves } from "../state/SavesContext";
@@ -75,7 +76,7 @@ function Character({ report }: { report: Report }) {
       <div className="eyebrow character__heading">YOUR PLANS</div>
       <div className="character__plans">
         <StoragePlanCard report={report} />
-        <BuildPlanCard />
+        <BuildPlanCard report={report} />
       </div>
     </div>
   );
@@ -159,17 +160,19 @@ function StoragePlanCard({ report }: { report: Report }) {
   );
 }
 
-function BuildPlanCard() {
+/** The free plan, or with a world save the plans of its altars. */
+function BuildPlanCard({ report }: { report: Report }) {
   const section = characterSections.find(s => s.path === BUILD_PATH)!;
-  const { level, painted, homes } = useMemo(() => {
-    const { level, cells } = loadPlan();
-    const { counts } = tally(cells, level);
+  const altars = namedAltars(report);
+  const { level, painted, homes, planned } = useMemo(() => {
+    const plans = altars.length > 0 ? altars.map(a => loadPlan(a.planKey, a.planLevel)) : [loadPlan()];
     return {
-      level,
-      painted: Object.values(counts).reduce((n, c) => n + c, 0),
-      homes: countRooms(cells, "home", level),
+      level: plans[0].level,
+      painted: plans.reduce((n, p) => n + paintedCells(p), 0),
+      homes: plans.reduce((n, p) => n + countRooms(p.cells, "home", p.level), 0),
+      planned: plans.filter(p => paintedCells(p) > 0).length,
     };
-  }, []);
+  }, [altars]);
   const size = altarSize(level);
 
   return (
@@ -184,15 +187,23 @@ function BuildPlanCard() {
         </div>
       </div>
       <div className="plan-card__facts">
-        <span>
-          Altar level <b>{level}</b>
-        </span>
-        <span>
-          <b>
-            {size} × {size}
-          </b>{" "}
-          m
-        </span>
+        {altars.length > 0 ? (
+          <span>
+            <b>{planned}</b> of {altars.length} altars planned
+          </span>
+        ) : (
+          <>
+            <span>
+              Altar level <b>{level}</b>
+            </span>
+            <span>
+              <b>
+                {size} × {size}
+              </b>{" "}
+              m
+            </span>
+          </>
+        )}
         <span>
           <b>{(painted * CELL_METRES * CELL_METRES).toLocaleString()}</b> m² planned
         </span>

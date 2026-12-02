@@ -45,6 +45,13 @@ describe("historyReducer", () => {
     expect(run(cleared, { type: "level", level: 3 })).toBe(cleared);
   });
 
+  it("undoes an imported plan", () => {
+    const painted = run(empty(), ...stroke(2));
+    const imported = run(painted, { type: "replace", plan: { level: 4, cells: { "9,9": "farm" } } });
+    expect(imported.plan).toEqual({ level: 4, cells: { "9,9": "farm" } });
+    expect(run(imported, { type: "undo" }).plan).toBe(painted.plan);
+  });
+
   it("keeps at most a hundred undo steps", () => {
     const erase: HistoryAction[] = [
       { type: "begin" },

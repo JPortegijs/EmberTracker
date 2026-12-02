@@ -12,7 +12,8 @@ export type HistoryAction =
   | { type: "undo" }
   | { type: "redo" }
   | { type: "clear" }
-  | { type: "level"; level: AltarLevel };
+  | { type: "level"; level: AltarLevel }
+  | { type: "replace"; plan: BuildPlan };
 
 const commit = (state: History, plan: BuildPlan): History => ({
   ...state,
@@ -51,6 +52,8 @@ export function historyReducer(state: History, action: HistoryAction): History {
       return commit(state, { ...plan, cells: {} });
     case "level":
       return action.level === plan.level ? state : commit(state, { ...plan, level: action.level });
+    case "replace":
+      return state.before ? state : commit(state, action.plan);
   }
 }
 

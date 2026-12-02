@@ -109,6 +109,32 @@
   fill: #1a140f;
 }
 
+.build-board__map {
+  pointer-events: none;
+}
+
+/* Outside the zone the terrain is dimmed, so the zone stands out. */
+.build-board__outside {
+  fill: #100c09b3;
+}
+
+.build-board__neighbour {
+  pointer-events: none;
+}
+
+.build-board__neighbour rect {
+  fill: none;
+  stroke: var(--sand);
+  stroke-width: 1.5px;
+  stroke-dasharray: 6 4;
+  opacity: 0.7;
+}
+
+.build-board__built {
+  pointer-events: none;
+  fill: #d9cbb0;
+}
+
 .build-board__tiles {
   fill: var(--tile);
   fill-opacity: 0.85;
@@ -195,22 +221,42 @@
   gap: 8px;
 }
 
-.build-facts {
-  display: flex;
-  gap: 20px;
+.build-back {
+  justify-self: start;
+}
+
+.build-altar__title {
+  color: var(--white);
+  font-family: var(--caps);
+  font-size: 18px;
+}
+
+/* The altar list on the overview */
+.build-altar__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.build-altar__hint {
   color: var(--dim);
-  font-size: 15px;
+  font-size: 14px;
   font-style: italic;
 }
 
-.build-facts b {
+.build-altar__value {
+  flex-shrink: 0;
   color: var(--white);
-  font-style: normal;
-  font-weight: 400;
+  font-size: 14px;
 }
 
-.build-facts__ok {
-  color: var(--green);
+.build-altar__open {
+  flex-shrink: 0;
+  color: var(--dim);
+}
+
+a.build-altar:hover .build-altar__open {
+  color: var(--gold);
 }
 
 .build-palette {

@@ -88,7 +88,7 @@ function detailKeys(detail: MapDetail | null, view: View, size: number, perPixel
 }
 
 /** The images of the detail tiles of `keys` that are ready, by key. */
-function useDetailTiles(detail: MapDetail | null, keys: string[]) {
+export function useDetailTiles(detail: MapDetail | null, keys: string[]) {
   const [ready, setReady] = useState<{ detail: MapDetail | null; tiles: Record<string, MapLayers> }>({
     detail,
     tiles: {},

@@ -35,7 +35,12 @@ export function AppLayout() {
     <div className={cx("app-shell", collapsed && "app-shell--collapsed")}>
       <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />
       <main className="app-shell__main">
-        <div className={cx("app-shell__content", FIT_PATHS.includes(pathname) && "app-shell__content--fit")}>
+        <div
+          className={cx(
+            "app-shell__content",
+            (FIT_PATHS.includes(pathname) || pathname.startsWith(`${BUILD_PATH}/`)) && "app-shell__content--fit",
+          )}
+        >
           <PageHeading />
           {error && <div className="notice notice--error">{error}</div>}
           {report?.warnings.map((w, i) => (

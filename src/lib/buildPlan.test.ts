@@ -1,15 +1,103 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  altarLevel,
+  altarPlanKey,
+  boardPoint,
   cellKey,
   countRooms,
+  exportFileName,
+  exportPlan,
+  FREE_PLAN_KEY,
+  importPlan,
   halfCells,
   inZone,
   lineCells,
+  loadPlan,
+  mapTransform,
   paintCells,
+  paintedCells,
   rectCells,
+  savePlan,
   tally,
   type Cells,
 } from "./buildPlan";
+
+describe("plan export", () => {
+  it("brings an exported plan back as it was", () => {
+    const plan = { level: 3 as const, cells: { "1,-2": "wall" as const, "4,4": "home" as const } };
+    const file = exportPlan(plan, { name: "New Hope" });
+    expect(importPlan(file)).toEqual({ plan, source: { name: "New Hope" } });
+    expect(exportFileName({ name: "New Hope!" })).toBe("embertracker-build-new-hope.json");
+    expect(exportFileName({ name: null })).toBe("embertracker-build-free-plan.json");
+  });
+
+  it("drops invalid cells and rejects other files", () => {
+    const file = JSON.stringify({
+      kind: "embertracker.buildPlan",
+      plan: { level: 9, cells: { "1,1": "lava", "2,2": "door" } },
+    });
+    expect(importPlan(file)).toEqual({ plan: { level: 1, cells: { "2,2": "door" } }, source: { name: null } });
+    expect(() => importPlan("{}")).toThrow("isn't an exported build plan");
+    expect(() => importPlan("not json")).toThrow("isn't an exported build plan");
+  });
+});
+
+describe("plan storage", () => {
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps each altar's plan apart from the free plan", () => {
+    const key = altarPlanKey("Embervale", "ab12");
+    savePlan({ level: 2, cells: { "1,1": "floor" } });
+    savePlan({ level: 4, cells: { "3,3": "wall" } }, key);
+    expect(loadPlan()).toEqual({ level: 2, cells: { "1,1": "floor" } });
+    expect(loadPlan(FREE_PLAN_KEY)).toEqual(loadPlan());
+    expect(loadPlan(key)).toEqual({ level: 4, cells: { "3,3": "wall" } });
+    expect(altarPlanKey("Embervale", "ab12")).not.toBe(altarPlanKey("Other world", "ab12"));
+  });
+
+  it("starts a new plan at the altar's level, but keeps the level it was saved with", () => {
+    const key = altarPlanKey("Embervale", "cd34");
+    expect(loadPlan(key, 3)).toEqual({ level: 3, cells: {} });
+    savePlan({ level: 1, cells: {} }, key);
+    expect(loadPlan(key, 3).level).toBe(1);
+  });
+
+  it("counts painted cells inside the zone", () => {
+    expect(paintedCells({ level: 1, cells: { "1,1": "floor", "30,30": "wall" } })).toBe(1);
+  });
+});
+
+describe("altarLevel", () => {
+  it("takes the save's level, or the fallback when there's none", () => {
+    expect(altarLevel(4)).toBe(4);
+    expect(altarLevel(null)).toBe(1);
+    expect(altarLevel(7, 2)).toBe(2);
+  });
+});
+
+describe("placing the map", () => {
+  it("puts the altar's position at the board's centre", () => {
+    // A 1280-cell map at 8 m a cell, with an altar 3718.5 m east and 4608 m north.
+    const pos: [number, number] = [3718.5, 4608];
+    const t = mapTransform(pos, 8, 1280);
+    expect(t.unit).toBe(4);
+    // The map cell under the altar, row 0 in the north, lands on board (0, 0).
+    const [cx, cy] = [pos[0] / 8, 1280 - pos[1] / 8];
+    expect(t.x + cx * t.unit).toBeCloseTo(0);
+    expect(t.y + cy * t.unit).toBeCloseTo(0);
+  });
+
+  it("draws other altars east as +x and north as -y", () => {
+    expect(boardPoint([110, 220], [100, 200])).toEqual({ x: 5, y: -10 });
+  });
+});
 
 describe("lineCells", () => {
   it("leaves no gaps between the ends of a fast stroke", () => {

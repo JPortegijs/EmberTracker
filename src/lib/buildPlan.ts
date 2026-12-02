@@ -131,18 +131,87 @@ export function tally(cells: Cells, level: AltarLevel) {
 }
 
 const isTile = (v: unknown): v is Tile => TILES.some(t => t.id === v);
+const isLevel = (v: unknown): v is AltarLevel => ALTAR_LEVELS.some(l => l.level === v);
 
-export function loadPlan(): BuildPlan {
+/** Where the plan without an altar is kept. */
+export const FREE_PLAN_KEY = PLAN_KEY;
+
+/** Where an altar's plan is kept: by world and the base's GUID, which stays when base sections are renumbered. */
+export const altarPlanKey = (world: string, altarId: string) => `${PLAN_KEY}.${encodeURIComponent(world)}.${altarId}`;
+
+/** An altar's level as the save has it, or `fallback` when its zone isn't one of an altar level's size. */
+export const altarLevel = (level: number | null, fallback: AltarLevel = 1): AltarLevel =>
+  isLevel(level) ? level : fallback;
+
+/** A plan from parsed JSON, keeping only valid cells; `level` when it has none. */
+function parsePlan(raw: unknown, level: AltarLevel): BuildPlan {
+  const r = (raw ?? {}) as { level?: unknown; cells?: unknown };
+  const cells = Object.fromEntries(
+    Object.entries(typeof r.cells === "object" && r.cells ? r.cells : {}).filter(
+      ([key, tile]) => /^-?\d+,-?\d+$/.test(key) && isTile(tile),
+    ),
+  ) as Cells;
+  return { level: isLevel(r.level) ? r.level : level, cells };
+}
+
+/** The plan kept under `key`; a new one at `level` when there's none. */
+export function loadPlan(key = FREE_PLAN_KEY, level: AltarLevel = 1): BuildPlan {
   try {
-    const raw = JSON.parse(localStorage.getItem(PLAN_KEY) ?? "{}");
-    const level = ALTAR_LEVELS.some(l => l.level === raw.level) ? (raw.level as AltarLevel) : 1;
-    const cells = Object.fromEntries(
-      Object.entries(raw.cells ?? {}).filter(([key, tile]) => /^-?\d+,-?\d+$/.test(key) && isTile(tile)),
-    ) as Cells;
-    return { level, cells };
+    const stored = localStorage.getItem(key);
+    return stored === null ? { level, cells: {} } : parsePlan(JSON.parse(stored), level);
   } catch {
-    return { level: 1, cells: {} };
+    return { level, cells: {} };
   }
 }
 
-export const savePlan = (plan: BuildPlan) => localStorage.setItem(PLAN_KEY, JSON.stringify(plan));
+const EXPORT_KIND = "embertracker.buildPlan";
+
+/** What an exported plan was made for: an altar's name, or null for the free plan. */
+export type PlanSource = { name: string | null };
+
+/** A plan as a file to copy to another PC. */
+export const exportPlan = (plan: BuildPlan, source: PlanSource) =>
+  JSON.stringify({ kind: EXPORT_KIND, version: 1, source, plan }, null, 2);
+
+/** A file name for an exported plan, from the altar's name. */
+export function exportFileName(source: PlanSource) {
+  const slug = (source.name ?? "free plan")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `embertracker-build-${slug || "plan"}.json`;
+}
+
+/** A plan from an exported file; throws with a message to show when it isn't one. */
+export function importPlan(text: string): { plan: BuildPlan; source: PlanSource } {
+  let raw: { kind?: unknown; source?: { name?: unknown }; plan?: unknown };
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new Error("This file isn't an exported build plan.");
+  }
+  if (raw?.kind !== EXPORT_KIND || !raw.plan) throw new Error("This file isn't an exported build plan.");
+  const name = typeof raw.source?.name === "string" ? raw.source.name : null;
+  return { plan: parsePlan(raw.plan, 1), source: { name } };
+}
+
+export const savePlan = (plan: BuildPlan, key = FREE_PLAN_KEY) => localStorage.setItem(key, JSON.stringify(plan));
+
+/** Painted cells inside the zone. */
+export const paintedCells = ({ cells, level }: BuildPlan) =>
+  Object.values(tally(cells, level).counts).reduce((n, c) => n + c, 0);
+
+/**
+ * The SVG transform that draws the map, in map cells (`scale` metres each, `size` a side, row 0 in the north), on the
+ * board around an altar at `pos`. The board counts cells of `CELL_METRES` from the altar, with y growing southwards.
+ */
+export function mapTransform(pos: [number, number], scale: number, size: number) {
+  const unit = scale / CELL_METRES;
+  return { x: -pos[0] / CELL_METRES, y: (pos[1] - size * scale) / CELL_METRES, unit };
+}
+
+/** A point in metres on the board around an altar at `origin`. */
+export const boardPoint = (pos: [number, number], origin: [number, number]) => ({
+  x: (pos[0] - origin[0]) / CELL_METRES,
+  y: -(pos[1] - origin[1]) / CELL_METRES,
+});

@@ -62,6 +62,29 @@ export type BiomePart = { id: string; title: string; found: number | null; total
 /** `revealed` is the percentage of the biome's map area the character has uncovered. */
 export type Biome = { name: string; parts: BiomePart[]; percent: number | null; revealed: number | null };
 
+/**
+ * A base's Flame Altar, at the centre of its build zone. `id` is the base's GUID, which survives renumbered base
+ * sections; `size` is the zone's side in metres and `level` is null when that isn't an altar level's size. `name` is
+ * the name the player gave it, null when it hasn't been renamed. `built` lists the zone's 2 m cells with building
+ * blocks in them.
+ */
+export type Altar = {
+  id: string;
+  section: string;
+  pos: Pos;
+  height: number;
+  size: number;
+  level: number | null;
+  name: string | null;
+  built: BuiltCell[];
+};
+
+/**
+ * A 2 m cell of an altar's zone with building blocks, counted like the build planner's cells. `top` is the highest
+ * building block's top in metres above the zone's centre.
+ */
+export type BuiltCell = { x: number; z: number; top: number };
+
 export type SkillRank = { name: string; description: string; rank: number; max: number };
 
 export type Report = {
@@ -78,6 +101,7 @@ export type Report = {
   world: {
     name: string | null;
     bases: number;
+    altars: Altar[];
     /** Unix seconds. */
     savedAt: number | null;
     revision: number;

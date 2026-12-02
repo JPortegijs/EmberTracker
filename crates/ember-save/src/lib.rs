@@ -6,6 +6,7 @@ pub mod container;
 pub mod detail;
 pub mod map;
 pub mod progress;
+pub mod voxels;
 pub mod world;
 
 use std::collections::{BTreeMap, HashMap};
@@ -140,6 +141,8 @@ pub struct WorldSummary {
     pub name: Option<String>,
     /// Base sections: one per base, each claimed with a Flame Altar.
     pub bases: u32,
+    /// The altars of the bases that could be read, in section order.
+    pub altars: Vec<world::Altar>,
     /// When the world was last saved, in unix seconds.
     pub saved_at: Option<u64>,
     pub revision: u32,
@@ -288,6 +291,37 @@ pub fn analyse_with_flags(character_bytes: &[u8], world_bytes: Option<&[u8]>) ->
                 }
             };
             let bases = names.iter().filter(|n| world::is_base(n)).count() as u32;
+            // Altar names are optional extras: a section that can't be read just leaves them unnamed.
+            let custom = w.read_named("custom_strings").ok().flatten().and_then(|d| world::custom_strings(&d).ok()).unwrap_or_default();
+            let entities: Vec<Vec<u8>> = if custom.is_empty() {
+                Vec::new()
+            } else {
+                names.iter().filter(|n| n.starts_with("entity_chunk")).filter_map(|n| w.read_named(n).ok().flatten()).collect()
+            };
+            let mut altars = Vec::new();
+            for name in names.iter().filter(|n| world::is_base(n)) {
+                let d = match w.read_named(name) {
+                    Ok(Some(d)) => d,
+                    Ok(None) => continue,
+                    Err(e) => {
+                        warnings.push(format!("Altar of {name}: {e}"));
+                        continue;
+                    }
+                };
+                match world::altar(name, &d) {
+                    Ok(mut a) => {
+                        a.name = world::base_guid(&d)
+                            .and_then(|g| entities.iter().find_map(|e| world::altar_name_id(e, g)))
+                            .and_then(|id| custom.get(&id).cloned());
+                        match voxels::built_cells(&d) {
+                            Ok(cells) => a.built = cells,
+                            Err(e) => warnings.push(format!("Buildings of {name}: {e}")),
+                        }
+                        altars.push(a);
+                    }
+                    Err(e) => warnings.push(format!("Altar of {name}: {e}")),
+                }
+            }
             let mut groups: BTreeMap<String, u32> = BTreeMap::new();
             for name in names {
                 *groups.entry(section_family(name)).or_default() += 1;
@@ -295,6 +329,7 @@ pub fn analyse_with_flags(character_bytes: &[u8], world_bytes: Option<&[u8]>) ->
             Some(WorldSummary {
                 name,
                 bases,
+                altars,
                 saved_at,
                 revision: w.revision,
                 section_count: w.sections.len() as u32,
@@ -350,8 +385,10 @@ mod tests {
         let survivor = cat.markers.iter().find(|m| m.kind == catalog::MarkerKind::Survivor).unwrap();
         let world = build_sv2c(&[
             ("world_metadata", &world::testutil::world_metadata("Azeroth"), true),
-            ("base00", b"a", true),
-            ("base01", b"b", true),
+            ("base00", &world::testutil::base(1, [7397, 2242, 9176], 80), true),
+            ("base01", &world::testutil::base(2, [5806, 1749, 6749], 320), true),
+            ("custom_strings", &world::testutil::custom_strings(&[(99, "New Hope")]), false),
+            ("entity_chunk00", &world::testutil::altar_entities(&[([2; 16], 4, 99), ([1; 16], 1, 0)]), true),
             ("world_knowledge", &ct::knowledge(&[(survivor.id, 1)]), true),
         ]);
         let r = analyse(&character_save(), Some(&world)).unwrap();
@@ -364,8 +401,12 @@ mod tests {
         assert_eq!((r.character.skills[0].name.as_str(), r.character.skills[0].rank), (skill.name.as_str(), 2));
         assert_eq!(r.categories.iter().find(|c| c.id == "wells").unwrap().found, Some(1));
         let w = r.world.unwrap();
-        assert_eq!((w.name.as_deref(), w.bases, w.section_count), (Some("Azeroth"), 2, 4));
+        assert_eq!((w.name.as_deref(), w.bases, w.section_count), (Some("Azeroth"), 2, 6));
         assert_eq!(w.saved_at, Some(1_794_944_660));
+        assert_eq!(
+            w.altars.iter().map(|a| (a.section.as_str(), a.level, a.name.as_deref())).collect::<Vec<_>>(),
+            [("base00", Some(1), None), ("base01", Some(4), Some("New Hope"))]
+        );
         assert!(w.sections.iter().any(|g| g.name == "base" && g.count == 2));
         assert!(r.warnings.is_empty(), "{:?}", r.warnings);
         assert_eq!(world_brief(&world).unwrap().as_deref(), Some("Azeroth"));

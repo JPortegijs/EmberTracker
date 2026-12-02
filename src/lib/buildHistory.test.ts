@@ -27,7 +27,7 @@ describe("historyReducer", () => {
 
   it("doesn't undo in the middle of a stroke", () => {
     const painted = run(empty(), ...stroke(2));
-    const drawing = run(painted, { type: "begin" }, { type: "paint", cells: [{ x: 5, z: 5 }], tile: "wall" });
+    const drawing = run(painted, { type: "begin" }, { type: "paint", cells: [{ x: 5, z: 5 }], tile: "garden" });
     expect(run(drawing, { type: "undo" })).toBe(drawing);
   });
 

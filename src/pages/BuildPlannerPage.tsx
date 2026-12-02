@@ -141,7 +141,7 @@ function Planner({
   const { past, future, before } = state;
   const [tool, setTool] = useState<Tool>("brush");
   /** The tile the left button paints; null is the eraser. */
-  const [paint, setPaint] = useState<Tile | null>("wall");
+  const [paint, setPaint] = useState<Tile | null>("home");
   const [hover, setHover] = useState<Cell | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const [mapMode, setMapMode] = useState(loadBuildMap);

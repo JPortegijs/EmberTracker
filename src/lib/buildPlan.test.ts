@@ -25,7 +25,7 @@ import {
 
 describe("plan export", () => {
   it("brings an exported plan back as it was", () => {
-    const plan: BuildPlan = { level: 3, cells: { "1,-2": "wall", "4,4": "home" }, homes: { "1234": "4,4" } };
+    const plan: BuildPlan = { level: 3, cells: { "1,-2": "garden", "4,4": "home" }, homes: { "1234": "4,4" } };
     const file = exportPlan(plan, { name: "New Hope" });
     expect(importPlan(file)).toEqual({ plan, source: { name: "New Hope" } });
     expect(exportFileName({ name: "New Hope!" })).toBe("embertracker-build-new-hope.json");
@@ -35,20 +35,20 @@ describe("plan export", () => {
   it("drops invalid cells and homes, and rejects other files", () => {
     const file = JSON.stringify({
       kind: "embertracker.buildPlan",
-      plan: { level: 9, cells: { "1,1": "lava", "2,2": "door" }, homes: { "7": "2,2", "8": "2,2", x: "1,1", "9": 5 } },
+      plan: { level: 9, cells: { "1,1": "lava", "2,2": "water" }, homes: { "7": "2,2", "8": "2,2", x: "1,1", "9": 5 } },
     });
     expect(importPlan(file)).toEqual({
-      plan: { level: 1, cells: { "2,2": "door" }, homes: { "7": "2,2" } },
+      plan: { level: 1, cells: { "2,2": "water" }, homes: { "7": "2,2" } },
       source: { name: null },
     });
     expect(() => importPlan("{}")).toThrow("isn't an exported build plan");
     expect(() => importPlan("not json")).toThrow("isn't an exported build plan");
   });
 
-  it("turns the retired floor and workspace tiles into homes", () => {
+  it("turns the retired floor and workspace tiles into homes, and drops walls and doors", () => {
     const file = JSON.stringify({
       kind: "embertracker.buildPlan",
-      plan: { level: 1, cells: { "1,1": "floor", "2,2": "workspace" } },
+      plan: { level: 1, cells: { "1,1": "floor", "2,2": "workspace", "3,3": "wall", "4,4": "door" } },
     });
     expect(importPlan(file).plan.cells).toEqual({ "1,1": "home", "2,2": "home" });
   });
@@ -67,10 +67,10 @@ describe("plan storage", () => {
   it("keeps each altar's plan apart from the free plan", () => {
     const key = altarPlanKey("Embervale", "ab12");
     savePlan({ level: 2, cells: { "1,1": "path" }, homes: {} });
-    savePlan({ level: 4, cells: { "3,3": "wall" }, homes: { "5": "3,3" } }, key);
+    savePlan({ level: 4, cells: { "3,3": "garden" }, homes: { "5": "3,3" } }, key);
     expect(loadPlan()).toEqual({ level: 2, cells: { "1,1": "path" }, homes: {} });
     expect(loadPlan(FREE_PLAN_KEY)).toEqual(loadPlan());
-    expect(loadPlan(key)).toEqual({ level: 4, cells: { "3,3": "wall" }, homes: { "5": "3,3" } });
+    expect(loadPlan(key)).toEqual({ level: 4, cells: { "3,3": "garden" }, homes: { "5": "3,3" } });
     expect(altarPlanKey("Embervale", "ab12")).not.toBe(altarPlanKey("Other world", "ab12"));
   });
 
@@ -87,7 +87,7 @@ describe("plan storage", () => {
   });
 
   it("counts painted cells inside the zone", () => {
-    expect(paintedCells({ level: 1, cells: { "1,1": "path", "30,30": "wall" }, homes: {} })).toBe(1);
+    expect(paintedCells({ level: 1, cells: { "1,1": "path", "30,30": "garden" }, homes: {} })).toBe(1);
   });
 });
 
@@ -192,22 +192,22 @@ describe("paintCells", () => {
         { x: 50, z: 0 },
         { x: 2, z: 2 },
       ],
-      "wall",
+      "garden",
       1,
     );
-    expect(next).toEqual({ "2,2": "wall" });
+    expect(next).toEqual({ "2,2": "garden" });
   });
 
   it("erases with a null tile", () => {
-    expect(paintCells({ "2,2": "wall", "3,3": "home" }, [{ x: 2, z: 2 }], null, 1)).toEqual({ "3,3": "home" });
+    expect(paintCells({ "2,2": "garden", "3,3": "home" }, [{ x: 2, z: 2 }], null, 1)).toEqual({ "3,3": "home" });
   });
 });
 
 describe("tally", () => {
   it("counts painted cells per tile and those outside the zone", () => {
-    const { counts, hidden } = tally({ "1,1": "home", "2,2": "home", "3,3": "wall", "30,30": "path" }, 1);
+    const { counts, hidden } = tally({ "1,1": "home", "2,2": "home", "3,3": "garden", "30,30": "path" }, 1);
     expect(counts.home).toBe(2);
-    expect(counts.wall).toBe(1);
+    expect(counts.garden).toBe(1);
     expect(counts.path).toBe(0);
     expect(hidden).toBe(1);
   });

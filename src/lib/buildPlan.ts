@@ -13,8 +13,6 @@ export type AltarLevel = (typeof ALTAR_LEVELS)[number]["level"];
 
 /** `id` also names the tile's CSS modifier, which sets its colour. */
 export const TILES = [
-  { id: "wall", label: "Wall", hint: "Outer and inner walls" },
-  { id: "door", label: "Door", hint: "Doorways and gates" },
   { id: "home", label: "Home", hint: "Rooms where survivors live" },
   { id: "path", label: "Path", hint: "Roads and courtyards" },
   { id: "farm", label: "Farmland", hint: "Fields and farm beds" },
@@ -133,7 +131,7 @@ export const altarPlanKey = (world: string, altarId: string) => `${PLAN_KEY}.${e
 export const altarLevel = (level: number | null, fallback: AltarLevel = 1): AltarLevel =>
   isLevel(level) ? level : fallback;
 
-/** Tiles that plans once had, and the tile they've become. */
+/** Tiles that plans once had, and the tile they've become. Other old tiles, such as walls and doors, are dropped. */
 const RETIRED_TILES: Record<string, Tile> = { floor: "home", workspace: "home" };
 
 const isCellKey = (key: string) => /^-?\d+,-?\d+$/.test(key);

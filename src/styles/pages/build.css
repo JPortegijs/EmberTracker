@@ -47,12 +47,6 @@
 }
 
 /* Tile colours, shared by the board and the palette */
-.build-tile--wall {
-  --tile: #ddd3c2;
-}
-.build-tile--door {
-  --tile: var(--ember);
-}
 .build-tile--home {
   --tile: #d9707e;
 }

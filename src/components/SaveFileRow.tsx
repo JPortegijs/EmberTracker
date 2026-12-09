@@ -3,6 +3,7 @@ import { Database, Globe, User } from "lucide-react";
 import { cx } from "../lib/cx";
 import { fmtDate, fmtSize } from "../lib/format";
 import type { SaveFile } from "../types/report";
+import { PathHint } from "./PathHint";
 
 const otherKindLabel = (f: SaveFile) =>
   f.kind === "global" ? "Account settings" : f.kind === "legacy" ? "Pre-1.0 save (not supported)" : f.kind;
@@ -45,8 +46,8 @@ export function SelectableSaveRow({
         </b>
         <small className="file-row__meta">
           {file.source} · {file.name} · saved {fmtDate(file.modifiedMs)}
+          <PathHint path={file.path} className="file-row__path" />
         </small>
-        <code className="inline-code file-row__path">{file.path}</code>
       </div>
       <span className="file-row__size">{fmtSize(file.size)}</span>
     </SelectableRow>
@@ -63,8 +64,8 @@ export function OtherSaveRow({ file }: { file: SaveFile }) {
         <b className="file-row__name">{file.name}</b>
         <small className="file-row__meta">
           {otherKindLabel(file)} · {file.source}
+          <PathHint path={file.path} className="file-row__path" />
         </small>
-        <code className="inline-code file-row__path">{file.path}</code>
       </div>
       <span className="file-row__size">{fmtSize(file.size)}</span>
     </div>

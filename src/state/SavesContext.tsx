@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { analyseSaves, fileStamps, scanSaveFolders } from "../api/saves";
-import { loadCustomPath, loadSelection, saveCustomPath, saveSelection } from "../lib/storage";
+import { loadSelection, saveSelection } from "../lib/storage";
 import type { Report, ScanResult } from "../types/report";
 
 const WATCH_INTERVAL_MS = 5000;
@@ -15,8 +15,6 @@ type SavesState = {
   busy: boolean;
   watching: boolean;
   setWatching: (watching: boolean) => void;
-  customPath: string;
-  setCustomPath: (path: string) => void;
   characterPath: string;
   worldPath: string;
   scanSaves: () => Promise<void>;
@@ -29,7 +27,6 @@ const SavesContext = createContext<SavesState | null>(null);
 export function SavesProvider({ children }: { children: ReactNode }) {
   const [scan, setScan] = useState<ScanResult | null>(null);
   const [scanning, setScanning] = useState(false);
-  const [customPath, setCustomPath] = useState(loadCustomPath);
   const [characterPath, setCharacterPath] = useState("");
   const [worldPath, setWorldPath] = useState("");
   const [report, setReport] = useState<Report | null>(null);
@@ -69,9 +66,8 @@ export function SavesProvider({ children }: { children: ReactNode }) {
   const scanSaves = useCallback(async () => {
     setScanning(true);
     setError("");
-    saveCustomPath(customPath.trim());
     try {
-      const result = await scanSaveFolders(customPath.trim() || null);
+      const result = await scanSaveFolders(null);
       setScan(result);
       const saved = loadSelection();
       const characters = result.files.filter(f => f.kind === "character");
@@ -86,7 +82,7 @@ export function SavesProvider({ children }: { children: ReactNode }) {
     } finally {
       setScanning(false);
     }
-  }, [customPath, analyse]);
+  }, [analyse]);
 
   useEffect(() => {
     if (started.current) return;
@@ -136,8 +132,6 @@ export function SavesProvider({ children }: { children: ReactNode }) {
       busy: scanning || analysing,
       watching,
       setWatching,
-      customPath,
-      setCustomPath,
       characterPath,
       worldPath,
       scanSaves,
@@ -152,7 +146,6 @@ export function SavesProvider({ children }: { children: ReactNode }) {
       scanning,
       analysing,
       watching,
-      customPath,
       characterPath,
       worldPath,
       scanSaves,

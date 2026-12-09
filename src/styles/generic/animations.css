@@ -16,6 +16,13 @@
   }
 }
 
+@keyframes tooltip-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--tooltip-shift, 0));
+  }
+}
+
 @keyframes embers {
   to {
     background-position: 60px -520px;

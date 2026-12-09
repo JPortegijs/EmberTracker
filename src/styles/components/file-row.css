@@ -46,7 +46,6 @@
 
 .file-row__info {
   display: grid;
-  gap: 4px;
   min-width: 0;
 }
 
@@ -62,9 +61,7 @@
 }
 
 .file-row__path {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  margin-left: 6px;
 }
 
 .file-row__size {

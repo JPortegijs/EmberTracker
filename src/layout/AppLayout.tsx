@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { LoaderCircle } from "lucide-react";
 import { ErrorBoundary } from "../components/ErrorBoundary";
+import { Tooltip } from "../components/Tooltip";
 import { cx } from "../lib/cx";
 import { loadSidebarCollapsed, saveSidebarCollapsed } from "../lib/storage";
 import { BUILD_PATH, MAP_PATH, OVERVIEW_PATH, SETTINGS_PATH } from "../routes";
@@ -62,6 +63,7 @@ export function AppLayout() {
         </div>
       </main>
       <Footer />
+      <Tooltip />
     </div>
   );
 }

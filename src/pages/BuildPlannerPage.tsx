@@ -739,8 +739,8 @@ function Residents({
                 dispatch({ type: "home", survivor: survivor.id, cell: null });
               } else startDrag(survivor, e);
             }}
+            data-tip={survivor.name}
           >
-            <title>{survivor.name}</title>
             <circle className="build-board__resident-back" r={0.46} />
             {src ? (
               <image

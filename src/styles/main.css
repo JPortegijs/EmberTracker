@@ -30,6 +30,7 @@
 @import "./components/status-pill.css";
 @import "./components/map-view.css";
 @import "./components/save-files.css";
+@import "./components/tooltip.css";
 
 /* Layout: the app shell */
 @import "./layout/app-shell.css";

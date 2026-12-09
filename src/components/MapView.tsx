@@ -327,8 +327,13 @@ export function MapView({
               ),
           )}
         {locations.map(l => (
-          <g key={l.key} className="map-view__location" transform={placeAt(l)} onClick={() => open(l)}>
-            <title>{l.name}</title>
+          <g
+            key={l.key}
+            className="map-view__location"
+            transform={placeAt(l)}
+            onClick={() => open(l)}
+            data-tip={l.name}
+          >
             {icon(l, locationPx, <circle r={2.5} className="map-view__location-dot" />)}
             {locationNames && (
               <text
@@ -342,8 +347,13 @@ export function MapView({
           </g>
         ))}
         {major.map(l => (
-          <g key={l.key} className="map-view__landmark" transform={placeAt(l)} onClick={() => open(l)}>
-            <title>{l.name}</title>
+          <g
+            key={l.key}
+            className="map-view__landmark"
+            transform={placeAt(l)}
+            onClick={() => open(l)}
+            data-tip={l.name}
+          >
             {icon(
               l,
               l.symbol.px * growth,
@@ -362,8 +372,8 @@ export function MapView({
               key={m.key}
               className={cx("map-view__marker", m.done && "map-view__marker--done", m.to && "map-view__marker--link")}
               onClick={() => open(m)}
+              data-tip={m.label}
             >
-              <title>{m.label}</title>
               <polygon points={diamond(x, y, d + r * 0.3)} className="map-view__marker-rim" />
               <polygon points={diamond(x, y, d)} strokeWidth={r / 5} className="map-view__marker-shape" />
               {namedKeys.has(m.key) && (

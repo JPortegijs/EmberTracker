@@ -53,9 +53,17 @@
   background: var(--gold);
   box-shadow: 0 0 6px #ecd79988;
 }
+/* Sized to the text, and centred on its lowercase letters and old-style figures */
+.path-hint {
+  display: inline-flex;
+  vertical-align: -0.23em;
+  color: var(--sand);
+  cursor: help;
+}
 
-.path-dot--missing {
-  background: var(--line);
+.path-hint svg {
+  width: 0.9em;
+  height: 0.9em;
 }
 
 .icon-badge {

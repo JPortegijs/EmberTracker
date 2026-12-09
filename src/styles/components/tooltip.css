@@ -1,0 +1,46 @@
+.tooltip {
+  --tooltip-shift: 3px;
+  position: fixed;
+  z-index: 1000;
+  max-width: 320px;
+  padding: 7px 12px;
+  background: linear-gradient(180deg, #2b2117fa, #17120efa);
+  border: 1px solid var(--line-gold);
+  box-shadow:
+    inset 0 1px 0 #ecd79912,
+    0 10px 24px #0000008c,
+    var(--glow-gold);
+  color: var(--text);
+  font: 15px/1.35 var(--body);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: tooltip-enter 0.14s ease-out;
+}
+
+/* Diamond pointing at the anchor, echoing the one on a panel's top edge */
+.tooltip::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: var(--tooltip-arrow);
+  width: 7px;
+  height: 7px;
+  transform: translateX(-50%) rotate(45deg);
+  background: #17120e;
+  border-right: 1px solid var(--line-gold);
+  border-bottom: 1px solid var(--line-gold);
+}
+
+.tooltip--below {
+  --tooltip-shift: -3px;
+}
+
+.tooltip--below::after {
+  top: -4px;
+  bottom: auto;
+  background: #2b2117;
+  border: none;
+  border-top: 1px solid var(--line-gold);
+  border-left: 1px solid var(--line-gold);
+}

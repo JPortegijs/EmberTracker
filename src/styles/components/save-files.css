@@ -2,54 +2,10 @@
   margin-top: 24px;
 }
 
-.save-files__path-box {
-  margin-top: 24px;
-  padding: 18px;
-  background: var(--surface-sunken);
-  border: 1px solid var(--line);
-}
-
-.save-files__path-label {
-  margin-bottom: 12px;
-  color: var(--sand);
-  font: 700 13px var(--caps);
-  letter-spacing: 1.8px;
-}
-
-.save-files__path-form {
-  display: flex;
-  gap: 10px;
-}
-
-.save-files__path-input {
-  flex: 1;
-  min-width: 0;
-  height: var(--control-height);
-  padding: 0 14px;
-  background: var(--surface-well);
-  border: 1px solid var(--line);
-  outline: none;
-  color: var(--white);
-  font: 16px var(--body);
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
-}
-
-.save-files__path-input::placeholder {
-  color: var(--dim);
-  font-style: italic;
-}
-
-.save-files__path-input:focus {
-  border-color: var(--sand);
-  box-shadow: var(--focus-ring);
-}
-
 .save-files__hints {
   display: grid;
   gap: 11px;
-  margin-top: 18px;
+  margin-top: 24px;
 }
 
 .save-files__hint {
@@ -84,30 +40,4 @@
   color: var(--dim);
   font-size: 14px;
   font-style: italic;
-}
-
-.save-files__searched {
-  margin-top: 20px;
-  color: var(--muted);
-  font-size: 15px;
-}
-
-.save-files__searched-title {
-  margin-bottom: 10px;
-  color: var(--sand);
-  font: 700 14px var(--caps);
-  letter-spacing: 1.5px;
-  cursor: pointer;
-}
-
-.save-files__searched-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 0;
-}
-
-.save-files__missing {
-  color: var(--blood);
 }

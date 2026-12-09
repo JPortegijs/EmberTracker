@@ -1,11 +1,11 @@
 import { Archive, CircleHelp } from "lucide-react";
+import { PathHint } from "../components/PathHint";
 import { OtherSaveRow, SelectableRow, SelectableSaveRow } from "../components/SaveFileRow";
-import { cx } from "../lib/cx";
 import { useSaves } from "../state/SavesContext";
 
 /** The save files settings: finding saves, choosing the character and world, and how they're read. */
 export function SaveFilesSection() {
-  const { scan, busy, customPath, setCustomPath, scanSaves, characterPath, worldPath, pick, report } = useSaves();
+  const { scan, characterPath, worldPath, pick, report } = useSaves();
   const characters = scan?.files.filter(f => f.kind === "character") ?? [];
   const worlds = scan?.files.filter(f => f.kind === "world") ?? [];
   const other = scan?.files.filter(f => f.kind !== "character" && f.kind !== "world") ?? [];
@@ -16,7 +16,7 @@ export function SaveFilesSection() {
         <div className="panel__head panel__head--center">
           <div>
             <span className="eyebrow">SAVE FILE DISCOVERY</span>
-            <h2 className="panel__title">Your Enshrouded saves</h2>
+            <h2 className="panel__title">Your saves</h2>
             <p className="copy">
               Saves are opened read-only and never uploaded. Close the game or wait for it to finish saving for the most
               accurate read.
@@ -26,28 +26,14 @@ export function SaveFilesSection() {
             <Archive size={21} />
           </div>
         </div>
-        <div className="save-files__path-box">
-          <div className="save-files__path-label">OPTIONAL — CUSTOM SAVE FOLDER</div>
-          <div className="save-files__path-form">
-            <input
-              className="save-files__path-input"
-              value={customPath}
-              onChange={e => setCustomPath(e.target.value)}
-              placeholder="Paste a folder path, e.g. a copy of your saves from another PC…"
-            />
-            <button className="button button--secondary" onClick={scanSaves} disabled={busy}>
-              Scan folder
-            </button>
-          </div>
-        </div>
         <div className="save-files__hints">
           <div className="save-files__hint">
-            <span className="path-dot path-dot--cloud" /> Steam Cloud{" "}
-            <code className="inline-code">…\Steam\userdata\&lt;id&gt;\1203620\remote</code>
+            <span className="path-dot path-dot--cloud" /> Steam Cloud
+            <PathHint path="…\Steam\userdata\<id>\1203620\remote" />
           </div>
           <div className="save-files__hint">
-            <span className="path-dot path-dot--local" /> Local{" "}
-            <code className="inline-code">%USERPROFILE%\Saved Games\keen games\Enshrouded\default</code>
+            <span className="path-dot path-dot--local" /> Local
+            <PathHint path="%USERPROFILE%\Saved Games\keen games\Enshrouded\default" />
           </div>
         </div>
         {scan && (
@@ -108,16 +94,6 @@ export function SaveFilesSection() {
                 {w}
               </p>
             ))}
-            <details className="save-files__searched">
-              <summary className="save-files__searched-title">Searched folders</summary>
-              {scan.searched.map(s => (
-                <div className="save-files__searched-item" key={s.path}>
-                  <span className={cx("path-dot", s.exists ? "path-dot--local" : "path-dot--missing")} /> {s.source}{" "}
-                  <code className="inline-code">{s.path}</code>
-                  {!s.exists && <em className="save-files__missing"> not found</em>}
-                </div>
-              ))}
-            </details>
           </>
         )}
       </section>

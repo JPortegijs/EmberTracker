@@ -362,7 +362,6 @@ a.build-altar:hover .build-altar__open {
   flex: 1;
   justify-content: center;
   min-width: 0;
-  height: 38px;
   padding: 0 6px;
 }
 

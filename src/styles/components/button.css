@@ -20,8 +20,10 @@
 /* The main call to action, shaped like a banner. */
 .button--primary {
   flex-shrink: 0;
-  gap: 11px;
-  padding: 16px 30px;
+  justify-content: center;
+  gap: 10px;
+  height: var(--control-height);
+  padding: 0 26px;
   background: linear-gradient(180deg, #f6e7b4, var(--gold) 45%, #c9b277);
   color: var(--darkbrown);
   font-size: 14px;
@@ -39,6 +41,8 @@
 }
 
 .button--secondary {
+  justify-content: center;
+  height: var(--control-height);
   padding: 0 20px;
   background: linear-gradient(180deg, #3a2c1e, #241b13);
   border: 1px solid var(--line-gold);

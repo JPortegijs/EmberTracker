@@ -46,4 +46,6 @@
 
   /* Spacing */
   --gutter: 28px;
+  /* Buttons, fields and dropdowns, so they line up when they sit side by side */
+  --control-height: 42px;
 }

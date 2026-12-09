@@ -10,6 +10,12 @@
   }
 }
 
+@keyframes page-enter {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes embers {
   to {
     background-position: 60px -520px;

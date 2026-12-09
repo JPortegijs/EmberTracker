@@ -57,6 +57,8 @@
   z-index: 1;
   min-height: 0;
   overflow-y: auto;
+  /* Keeps the scrollbar's space even on short pages, so the layout doesn't shift between pages. */
+  scrollbar-gutter: stable;
 }
 
 .app-shell__footer {
@@ -66,8 +68,10 @@
   z-index: 5;
 }
 
+/* Replays on every page change, as the content is keyed by path. */
 .app-shell__content {
   padding: var(--gutter);
+  animation: page-enter 220ms ease-out;
 }
 
 /* Pages that fill the window instead of scrolling as a whole. */
@@ -139,7 +143,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .app-shell::before,
-  .app-shell::after {
+  .app-shell::after,
+  .app-shell__content {
     animation: none;
   }
 }

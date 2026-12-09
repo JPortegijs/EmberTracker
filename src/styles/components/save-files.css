@@ -24,7 +24,8 @@
 .save-files__path-input {
   flex: 1;
   min-width: 0;
-  padding: 13px 14px;
+  height: var(--control-height);
+  padding: 0 14px;
   background: var(--surface-well);
   border: 1px solid var(--line);
   outline: none;

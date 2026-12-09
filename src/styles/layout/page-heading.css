@@ -1,17 +1,17 @@
 .page-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 28px;
   margin-bottom: 36px;
 }
 
-/* Same height whether it holds the eyebrow, the back button or nothing, so titles line up across pages. */
 .page-heading__lead {
   display: flex;
   align-items: center;
-  height: 20px;
+  gap: 28px;
   margin-bottom: 28px;
+}
+
+.page-heading__action {
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .page-heading__back {

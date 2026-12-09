@@ -36,6 +36,7 @@ export function AppLayout() {
       <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />
       <main className="app-shell__main">
         <div
+          key={pathname}
           className={cx(
             "app-shell__content",
             (FIT_PATHS.includes(pathname) || pathname.startsWith(`${BUILD_PATH}/`)) && "app-shell__content--fit",

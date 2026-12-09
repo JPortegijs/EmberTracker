@@ -185,9 +185,11 @@
   gap: 20px;
 }
 
-/* A plan kept for the character, such as the storage plan */
+/* A plan kept for the character, such as the storage plan. Its rows are the list's, so they line up across cards */
 .plan-card {
   display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
   gap: 18px;
   color: inherit;
   text-decoration: none;
@@ -218,21 +220,6 @@
 
 .plan-card__text {
   margin-top: 4px;
-}
-
-.plan-card__facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  color: var(--dim);
-  font-size: 15px;
-  font-style: italic;
-}
-
-.plan-card__facts b {
-  color: var(--white);
-  font-style: normal;
-  font-weight: 400;
 }
 
 .plan-card__open {

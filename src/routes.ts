@@ -119,10 +119,10 @@ export const characterSections: Section[] = [
   {
     path: STORAGE_PATH,
     label: "Storage plan",
-    hint: "Twenty chests",
+    hint: "Your chests",
     icon: Warehouse,
     title: "Storage plan",
-    intro: "Twenty chests, and which of your items goes into which.",
+    intro: "Your chests, and which of your items goes into which.",
   },
   {
     path: BUILD_PATH,

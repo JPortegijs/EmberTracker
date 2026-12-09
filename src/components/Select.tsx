@@ -10,17 +10,20 @@ export function Select({
   options,
   onChange,
   label,
+  placeholder,
 }: {
   value: string;
   options: Option[];
   onChange: (value: string) => void;
   label: string;
+  /** Shown while `value` matches no option, which makes the dropdown a menu of actions. */
+  placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
-  const selected = options.find(o => o.value === value) ?? options[0];
+  const selected = options.find(o => o.value === value) ?? (placeholder === undefined ? options[0] : undefined);
 
   useEffect(() => {
     if (!open) return;
@@ -40,7 +43,7 @@ export function Select({
     setOpen(false);
   };
   const toggle = () => {
-    setActive(Math.max(0, options.indexOf(selected)));
+    setActive(Math.max(0, selected ? options.indexOf(selected) : 0));
     setOpen(!open);
   };
 
@@ -66,7 +69,7 @@ export function Select({
         aria-expanded={open}
         onClick={toggle}
       >
-        <span>{selected.label}</span>
+        <span>{selected?.label ?? placeholder}</span>
         <ChevronDown className="select__chevron" size={14} />
       </button>
       {open && (

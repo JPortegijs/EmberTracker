@@ -1,28 +1,89 @@
 import {
+  Archive,
+  Axe,
+  BookOpen,
+  Crown,
+  Fish,
+  Flame,
   FlaskConical,
+  Gem,
   Hammer,
   Inbox,
+  Key,
   Landmark,
+  Leaf,
   Mountain,
+  Package,
   PawPrint,
+  Pickaxe,
+  Shield,
+  Shirt,
+  Sprout,
   Swords,
+  TreePine,
   Wheat,
   type LucideIcon,
 } from "lucide-react";
 import type { Category, Entry } from "../types/report";
 
-/** Items of report category `source` whose debug name matches. */
-export type Rule = { source: string; match: RegExp };
+/** The icons a row of chests can show, by the name a plan keeps. */
+export const GROUP_ICONS: Record<string, { label: string; icon: LucideIcon }> = {
+  mountain: { label: "Mountain", icon: Mountain },
+  pickaxe: { label: "Pickaxe", icon: Pickaxe },
+  tree: { label: "Tree", icon: TreePine },
+  leaf: { label: "Leaf", icon: Leaf },
+  sprout: { label: "Sprout", icon: Sprout },
+  wheat: { label: "Wheat", icon: Wheat },
+  fish: { label: "Fish", icon: Fish },
+  paw: { label: "Paw", icon: PawPrint },
+  shirt: { label: "Shirt", icon: Shirt },
+  gem: { label: "Gem", icon: Gem },
+  flask: { label: "Flask", icon: FlaskConical },
+  flame: { label: "Flame", icon: Flame },
+  hammer: { label: "Hammer", icon: Hammer },
+  axe: { label: "Axe", icon: Axe },
+  swords: { label: "Swords", icon: Swords },
+  shield: { label: "Shield", icon: Shield },
+  key: { label: "Key", icon: Key },
+  book: { label: "Book", icon: BookOpen },
+  crown: { label: "Crown", icon: Crown },
+  landmark: { label: "Landmark", icon: Landmark },
+  package: { label: "Package", icon: Package },
+  archive: { label: "Archive", icon: Archive },
+  inbox: { label: "Inbox", icon: Inbox },
+};
+
+/** Accent colours for a row of chests; each names a CSS modifier (`storage--stone`). */
+export const GROUP_COLOURS = [
+  { id: "stone", label: "Stone" },
+  { id: "violet", label: "Violet" },
+  { id: "blood", label: "Blood" },
+  { id: "green", label: "Green" },
+  { id: "teal", label: "Teal" },
+  { id: "blue", label: "Blue" },
+  { id: "copper", label: "Copper" },
+  { id: "ember", label: "Ember" },
+  { id: "gold", label: "Gold" },
+  { id: "grey", label: "Grey" },
+] as const;
+
+export type GroupColour = (typeof GROUP_COLOURS)[number]["id"];
+
+/** Items of report category `source` whose debug name matches `match`, a regular expression that ignores case. */
+export type Rule = { source: string; match: string };
 
 /** A part of a chest: items by the name the game shows (in every stored category), then items taken by rules. */
 export type Section = { title?: string; items?: string[]; rules?: Rule[] };
 
-export type Chest = { name: string; note: string; sections: Section[] };
+/** `catchAll` takes the items no chest names or has a rule for, so items added by a game update still show up. */
+export type Chest = { name: string; note: string; sections: Section[]; catchAll?: boolean };
 
-/** A row of chests on the page; `id` also names its CSS modifier, which sets the accent colour. */
-export type ChestGroup = { id: string; title: string; icon: LucideIcon; chests: Chest[] };
+/** A row of chests on the page. `icon` is a key of `GROUP_ICONS`. */
+export type ChestGroup = { title: string; icon: string; colour: GroupColour; chests: Chest[] };
 
-/** The report categories whose items the plan stores. */
+export type StoragePlan = { groups: ChestGroup[] };
+
+/** The report categories whose items a plan stores. */
 export const STORED_SOURCES = [
   "materials",
   "weapons",
@@ -36,645 +97,6 @@ export const STORED_SOURCES = [
   "tools",
   "fishing",
   "animal-food",
-];
-
-const ARCHAIC_ESSENCES = ["I", "II", "III", "IV", "V", "VI", "VII"].map(n => `Archaic Essence ${n}`);
-
-/**
- * Twenty numbered chests. An item goes into the first chest that names it; items no chest names go into the first
- * chest with a rule that takes them, and anything left into the last chest, so items added by a game update still
- * show up.
- */
-export const STORAGE_PLAN: ChestGroup[] = [
-  {
-    id: "raw",
-    title: "Raw resources",
-    icon: Mountain,
-    chests: [
-      {
-        name: "Wood & Plants",
-        note: "Logs, tree products and plant materials",
-        sections: [
-          {
-            title: "Wood",
-            items: [
-              "Wood Logs",
-              "Twigs",
-              "Hardwood",
-              "Conifer Logs",
-              "Tropical Wood",
-              "Bamboo Logs",
-              "Palm Wood Logs",
-              "Blackmire Heartwood",
-            ],
-          },
-          { title: "Tree products", items: ["Resin", "Wax", "Wood Acid", "Palm Leaves"] },
-          {
-            title: "Plant materials",
-            items: [
-              "Plant Fiber",
-              "Foliage",
-              "Moss",
-              "Paper Reed",
-              "Indigo Plant",
-              "Luminous Growth",
-              "Underwater Luminous Growth",
-            ],
-          },
-          { title: "Other plant-derived", items: ["Shroud Wood", "Blackmire Bark"] },
-        ],
-      },
-      {
-        name: "Stone & Minerals",
-        note: "Stone, terrain, gems and mineral resources",
-        sections: [
-          {
-            title: "Basic stone",
-            items: [
-              "Stone",
-              "Flintstone",
-              "Granite",
-              "Basalt",
-              "Limestone",
-              "Sandstone",
-              "Shell Limestone",
-              "Obsidian",
-            ],
-          },
-          {
-            title: "Earth and terrain",
-            items: [
-              "Sand",
-              "Shroud Sand",
-              "Snow",
-              "Ice",
-              "Underwater Mud",
-              "Cinder Rock",
-              "Rubble",
-              "Field Stones",
-              "Fine Sand",
-            ],
-          },
-          {
-            title: "Minerals and crystals",
-            items: [
-              "Amber",
-              "Amethyst",
-              "Aquamarine",
-              "Lapislazuli",
-              "Diamond",
-              "Moonstone",
-              "Pearl",
-              "Mother-Of-Pearl",
-            ],
-          },
-          {
-            title: "Other mineral resources",
-            items: [
-              "Sulfur",
-              "Salt",
-              "Nitrate",
-              "Fossilized Bone",
-              "Fossilized Bone Dust",
-              "Giant Bones",
-              "Icy Giant Bones",
-              "Monstrous Ribs",
-            ],
-          },
-        ],
-      },
-      {
-        name: "Ores & Metals",
-        note: "Unprocessed metal-bearing resources",
-        sections: [
-          { items: ["Copper Ore", "Tin Ore", "Iron Ore", "Silver Ore", "Gold Ore", "Celestium Ore", "Metal Scraps"] },
-        ],
-      },
-      {
-        name: "Bars & Metal Parts",
-        note: "Smelted bars and metal fittings",
-        sections: [
-          {
-            items: [
-              "Copper Bars",
-              "Tin Bars",
-              "Bronze Bars",
-              "Iron Bars",
-              "Silver Bars",
-              "Gold Bars",
-              "Steel Bars",
-              "Celestium Bars",
-              "Metal Sheets",
-              "Nails",
-              "Circular Sawblades",
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "arcane",
-    title: "Shroud & alchemy",
-    icon: FlaskConical,
-    chests: [
-      {
-        name: "Shroud Materials",
-        note: "Everything that comes out of the Shroud",
-        sections: [
-          {
-            items: [
-              "Shroud Spores",
-              "Fresh Shroud Spore",
-              "Shroud Liquid",
-              "Shroud Core",
-              "Shroud Sack",
-              "Shroud Mushroom",
-              "Shroud Particles",
-              "Shroud Adhesive",
-              "Shroud Gelatin",
-              "Shroud Nexus",
-              "Shroud Radiance",
-              "Shroud Relic",
-              "Shroud Slime",
-              "Shroud Sludge",
-              "Shroud Vapor",
-              "Shroud Infused Farm Soil",
-              "Brittle Shroud Flakes",
-              "Brittle Shroud Petals",
-              "Cursed Shroud Sack",
-              "Petrified Shroud Stalker Shell",
-              "Mist of a Fell Sicklescythe",
-              "Active Mycelium",
-              "Acidic Mycelium",
-              "Mycelium",
-              "Fell Heart",
-              "Bursting Fell Heart",
-            ],
-          },
-        ],
-      },
-      {
-        name: "Alchemy & Magic",
-        note: "Reagents, ectoplasm and dusts",
-        sections: [
-          {
-            title: "Alchemical ingredients",
-            items: [
-              "Alchemical Base",
-              "Ammonia Gland",
-              "Critter Glands",
-              "Spider Gland",
-              "Poison Sack",
-              "Toxic Sack",
-              "Toxic Slime",
-              "Goo",
-              "Flammable Goo",
-            ],
-          },
-          {
-            title: "Magical materials",
-            items: [
-              "Ectoplasm Gem",
-              "Ectoplasm Fragment",
-              "Ectoplasm",
-              "Ectoplasm Shard",
-              "Greater Ectoplasm",
-              "Ectoplasm Crystal",
-              "Excellent Ectoplasm",
-              "Ectoplasm Cluster",
-              "Exceptional Ectoplasm",
-              "Ectoplasm Aggregate",
-              "Extraordinary Ectoplasm",
-              "Purified Slime",
-              "Spark",
-              "Glow Dust",
-              "Bug Dust",
-              "Chitin Powder",
-            ],
-          },
-          {
-            title: "Advanced materials",
-            items: [
-              "Green Vitriol Dust",
-              "Gleam Root Dust",
-              "Basalt Dust",
-              "Obsidian Dust",
-              "Iron Dust",
-              "Silver Dust",
-              "Gold Dust",
-              "Diamond Dust",
-              "Aquamarine Dust",
-              "Moonstone Dust",
-              "Piscine Ivory Dust",
-              "Sparkling Dust",
-            ],
-          },
-          {
-            title: "Other reagents",
-            items: [
-              "Corrosive Blood",
-              "Magma Gel",
-              "Aerated Banshee Gel",
-              "Antiseptic",
-              "Enshrouded Oil",
-              "Enshrouded Ice",
-              "White Glowing Substance",
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "creatures",
-    title: "Creatures & cloth",
-    icon: PawPrint,
-    chests: [
-      {
-        name: "Animal Parts",
-        note: "Fur, bones, scales and organs",
-        sections: [
-          {
-            items: [
-              "Animal Fur",
-              "Fur Patch",
-              "Dried Fur",
-              "Bones",
-              "Feather",
-              "Critter Parts",
-              "Critter Carapace",
-              "Capybara Bristles",
-              "Giant Critter Scales",
-              "Drak Claws",
-              "Drak Teeth",
-              "Drak Scales",
-              "Drak Blood",
-              "Corrupted Boar Tusk",
-              "Reptile Hide",
-              "Water Reptile Hide",
-              "Scales",
-              "Venom Stinger",
-              "Fish Bones",
-              "Fish Teeth",
-              "Fish Scales",
-              "Fish Poison Gland",
-              "Electric Nerve",
-              "Ember Carapace",
-            ],
-          },
-        ],
-      },
-      {
-        name: "Cloth & Leather",
-        note: "Thread, fabric, leather and paper",
-        sections: [
-          {
-            items: [
-              "String",
-              "Torn Cloth",
-              "Linen",
-              "Fabric",
-              "Blue Fabric",
-              "Green Fabric",
-              "Red Fabric",
-              "Yellow Fabric",
-              "Orange Fabric",
-              "Violet Fabric",
-              "Mauveine",
-              "Hardened Leather",
-              "Leather",
-              "Reptile Leather",
-              "Water Reptile Leather",
-              "Padding",
-              "Warm Padding",
-              "Wool",
-              "Raw Wool",
-              "Straw",
-              "Paper",
-              "Old Books",
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "kitchen",
-    title: "Farm & kitchen",
-    icon: Wheat,
-    chests: [
-      {
-        name: "Seeds & Farming",
-        note: "Seedlings, crops, soil and animal feed",
-        sections: [
-          { title: "Seeds and seedlings", rules: [{ source: "building", match: /Seedling/i }] },
-          {
-            title: "Crops and plants",
-            items: [
-              "Flax",
-              "Aloe",
-              "Chamomile",
-              "Calla Luna",
-              "Daylily",
-              "Glimmer Gentian",
-              "Passionflower",
-              "Shadowbloom",
-              "Stapelia Starflower",
-              "Saffron",
-              "Rooibos",
-              "Wolfsbane",
-              "Kindlewastes Flower",
-              "Gleam Root",
-              "Mushroom Flesh",
-              "Mint Mushroom Meat",
-              "Pink Mushroom Meat",
-              "Azure Russula",
-              "Coffee Beans",
-              "Raw Rice",
-              "Wheat Grains",
-            ],
-          },
-          {
-            title: "Soil",
-            items: [
-              "Fertilised Farm Soil",
-              "Farm Soil",
-              "Flower Soil",
-              "Basalt Farm Soil",
-              "Fertile Springlands Dirt",
-              "Fertile Revelwood Dirt",
-              "Fertile Blackmire Dirt",
-              "Fertile Nomad Highlands Dirt",
-              "Fertile Kindlewastes Sand",
-              "Fertile Veilwater Basin Dirt",
-              "Fertile Cinder's Cradle Dirt",
-              "Fertile Altered Dirt",
-            ],
-          },
-          { title: "Animal feed and bait", rules: [{ source: "animal-food", match: /./ }] },
-        ],
-      },
-      {
-        name: "Food & Ingredients",
-        note: "Raw food and cooking ingredients",
-        sections: [
-          { title: "Raw ingredients", rules: [{ source: "consumables", match: /^_*Food_(.*_)?raw_/i }] },
-          { title: "Cooking ingredients", items: ["Spice", "Flour", "Shortcrust Pastry Base"] },
-          {
-            title: "Prepared ingredients",
-            items: ["Roasted Coffee Beans", "Ground Coffee Beans"],
-            rules: [
-              { source: "consumables", match: /^_*Food_(?!.*grilled).*_pro?c+essed_(hydration|sweets|grain|bad)_/i },
-            ],
-          },
-        ],
-      },
-      {
-        name: "Potions & Consumables",
-        note: "Ready to use; ingredients stay in their own chests",
-        sections: [
-          { title: "Potions", rules: [{ source: "consumables", match: /Consumable_Potion_(Health|Mana)/i }] },
-          {
-            title: "Remedies and elixirs",
-            items: ["Wound Ointment"],
-            rules: [{ source: "consumables", match: /Consumable_/i }],
-          },
-          { title: "Meals and drinks", rules: [{ source: "consumables", match: /^_*Food_|Water_Pouch/i }] },
-          {
-            title: "Skewers",
-            items: [
-              "Raw Meat and Azure Russula Skewer",
-              "Raw Meat and Corncob Skewer",
-              "Raw Meat and Forest Beet Skewer",
-              "Raw Meat and Hazelnut Skewer",
-              "Raw Meat and Mushroom Skewer",
-              "Raw Meat and Tomato Skewer",
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "building",
-    title: "Building & crafting",
-    icon: Hammer,
-    chests: [
-      {
-        name: "Building Materials",
-        note: "Blocks, bricks, glass and regional terrain",
-        sections: [
-          {
-            title: "Blocks",
-            items: ["Wood Planks", "Rough Wood Block"],
-            rules: [{ source: "building", match: /^_*Block_/i }],
-          },
-          {
-            title: "Bricks, clay and glass",
-            items: ["Fired Bricks", "Glass", "Glass Shards", "Lump of Clay", "Red Marble Fragment"],
-          },
-          {
-            title: "Road blocks",
-            items: [
-              "Ancient Road Block",
-              "Dirt Road Block",
-              "Rocky Stone Road Block",
-              "Smooth Stone Road Block",
-              "Granite Rubble Road Block",
-              "Limestone Road Block",
-              "Shell Limestone Road Block",
-            ],
-          },
-          {
-            title: "Regional dirt, rubble and stone",
-            items: [
-              "Springlands Dirt",
-              "Springlands Rubble",
-              "Revelwood Dirt",
-              "Revelwood Rubble",
-              "Revelwood Stone",
-              "Blackmire Dirt",
-              "Blackmire Rubble",
-              "Blackmire Stone",
-              "Nomad Highlands Dirt",
-              "Nomad Highlands Rubble",
-              "Kindlewastes Rubble",
-              "Albaneve Summits Dirt",
-              "Veilwater Basin Dirt",
-              "Veilwater Basin Sand",
-              "Veilwater Basin Rubble",
-              "Cinder's Cradle Dirt",
-              "Cinder's Cradle Sand",
-              "Cinder's Cradle Rubble",
-            ],
-          },
-          {
-            title: "Construction and overgrowth",
-            items: ["Vukah Nesting Material"],
-            rules: [{ source: "building", match: /^_*(Base_|Material_)/i }],
-          },
-        ],
-      },
-      {
-        name: "Crafting Components",
-        note: "Fuel, intermediates and archaic materials",
-        sections: [
-          {
-            items: [
-              "Charcoal",
-              "Coal",
-              "Coal Powder",
-              "Tar",
-              "Bonemeal",
-              "Black Powder",
-              "Archaic Infusion",
-              "Archaic Shards",
-              "Archaic Core",
-              ...ARCHAIC_ESSENCES,
-              "Vorgoth's Bound Essence",
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "combat",
-    title: "Combat",
-    icon: Swords,
-    chests: [
-      {
-        name: "Ammo & Explosives",
-        note: "Arrows, spells, throwables and traps",
-        sections: [
-          { title: "Arrows", rules: [{ source: "ammunition", match: /_Arrow_/i }] },
-          { title: "Spell charges", rules: [{ source: "ammunition", match: /_Spell_/i }] },
-          {
-            title: "Throwables and explosives",
-            items: ["Explosive Barrel"],
-            rules: [
-              { source: "weapons", match: /Grenade|Bomb|Throwable/i },
-              { source: "building", match: /Consumable_Toy/i },
-            ],
-          },
-          { title: "Traps", items: ["Snap Trap"] },
-          { title: "Fishing bait", rules: [{ source: "ammunition", match: /Fish(ing)?_?Bait/i }] },
-        ],
-      },
-      {
-        name: "Weapons & Armor",
-        note: "Weapons, armour, rings and tools",
-        sections: [
-          // Lore weapons put "Lore_" between the hands and the type: Weapon_T5_1H_Lore_Axe_….
-          { title: "Swords", rules: [{ source: "weapons", match: /_(1H_(Lore_)?Sword|2H_(Lore_)?GreatSword)/i }] },
-          { title: "Axes", rules: [{ source: "weapons", match: /_(1H_(Lore_)?Axe|2H_(Lore_)?GreatAxe)/i }] },
-          { title: "Maces", rules: [{ source: "weapons", match: /_[12]H_(Lore_)?(Mace|Hammer)/i }] },
-          { title: "Daggers", rules: [{ source: "weapons", match: /_2H_(Lore_)?Daggers/i }] },
-          { title: "Bows", rules: [{ source: "weapons", match: /_2H_(Lore_)?Bow/i }] },
-          { title: "Staves", rules: [{ source: "weapons", match: /_2H_(Lore_)?Staff/i }] },
-          { title: "Wands", rules: [{ source: "weapons", match: /_1H_(Lore_)?Wand/i }] },
-          { title: "Shields and wards", rules: [{ source: "equipment", match: /^_*(Craft_)?(Shield|Ward)_/i }] },
-          { title: "Helmets", rules: [{ source: "equipment", match: /^_*Armor_.*_Helmet/i }] },
-          { title: "Chest armor", rules: [{ source: "equipment", match: /^_*Armor_.*_Chest/i }] },
-          { title: "Gloves", rules: [{ source: "equipment", match: /^_*Armor_.*_Arms/i }] },
-          { title: "Trousers", rules: [{ source: "equipment", match: /^_*Armor_.*_Legs/i }] },
-          { title: "Boots", rules: [{ source: "equipment", match: /^_*Armor_.*_Boots/i }] },
-          { title: "Rings and backpacks", rules: [{ source: "equipment", match: /^_*(Ring|Backpack)_/i }] },
-          {
-            title: "Tools",
-            rules: ["tools", "fishing", "weapons", "building"].map(source => ({ source, match: /^_*Tool_/i })),
-          },
-        ],
-      },
-      {
-        name: "Runes & Upgrades",
-        note: "Runes and weapon gems",
-        sections: [
-          { title: "Runes", items: ["Runes", "Legendary Runes"] },
-          { title: "Weapon gems", rules: [{ source: "gems", match: /./ }] },
-        ],
-      },
-    ],
-  },
-  {
-    id: "display",
-    title: "Display & keepsakes",
-    icon: Landmark,
-    chests: [
-      {
-        name: "Furniture & Decor",
-        note: "Furniture, lights, plants and showpieces",
-        sections: [
-          { title: "Furniture and lighting", rules: [{ source: "building", match: /Prop_Decoration_Comfort/i }] },
-          { title: "Trophies for display", rules: [{ source: "building", match: /Prop_Decoration_Boss/i }] },
-          { title: "Paintings", rules: [{ source: "building", match: /Collection_paintings/i }] },
-          { title: "Showcases and racks", rules: [{ source: "building", match: /Prop_Collection/i }] },
-          { title: "Plants and pots", rules: [{ source: "building", match: /Flower_Pot|Farmbed/i }] },
-          { title: "Storage", rules: [{ source: "building", match: /Prop_Storage/i }] },
-          { title: "Instruments", rules: [{ source: "instruments", match: /./ }] },
-          {
-            title: "Stations and mechanisms",
-            rules: [
-              {
-                source: "building",
-                match:
-                  /Craftingstation|Prop_(Production|Component|Logic|Water|NPC|Sign|GrappleHook|Building)|Animal_(Farm|Pet)_(Feeder|Housing)/i,
-              },
-            ],
-          },
-          { title: "Decorations", rules: [{ source: "building", match: /./ }] },
-        ],
-      },
-      {
-        name: "Rare Loot & Trophies",
-        note: "Boss heads and valuables you don't want used up",
-        sections: [
-          {
-            title: "Boss heads and trophies",
-            items: [
-              "Ancient S.P.D.R. Construct Eye",
-              "Cyclops Head",
-              "Hollow Cyclops Head",
-              "Hollow Titan Head",
-              "Hollow Wispwyvern Head",
-              "Hydrak'Dal Head",
-              "Direwolf Head",
-              "Vukah Brawler Head",
-              "Vorgoth's Eye",
-            ],
-            rules: [{ source: "materials", match: /Trophy/i }],
-          },
-          { title: "Rare drops", items: ["Gold Coins", "Enshrouded Cyclops Eye", "Enshrouded Vulture Talon"] },
-        ],
-      },
-      {
-        name: "Quests & Collectibles",
-        note: "Keys, collection pieces and things you can't replace",
-        sections: [
-          {
-            title: "Keys",
-            items: ["Bronze Key", "Silver Key", "Gold Key"],
-            rules: [{ source: "tools", match: /^_*(Key_|Lockpick)/i }],
-          },
-          {
-            title: "Map pieces",
-            rules: [{ source: "collectibles", match: /mapPiece|TreasureMap|Collection_Worldmap/i }],
-          },
-          { title: "Music sheets and lore", rules: [{ source: "collectibles", match: /8kLoreText/i }] },
-          { title: "Collection pieces", rules: [{ source: "collectibles", match: /./ }] },
-        ],
-      },
-    ],
-  },
-  {
-    id: "overflow",
-    title: "Overflow",
-    icon: Inbox,
-    chests: [
-      { name: "Overflow & Unsorted", note: "Expedition loot, surplus and anything not sorted yet", sections: [] },
-    ],
-  },
 ];
 
 /** Names of items that aren't kept in a chest: abilities, fishing junk and retired items listed under "Materials". */
@@ -709,6 +131,41 @@ export type StoredItem = { source: string; entry: Entry };
 export type FilledSection = { title?: string; items: StoredItem[] };
 export type FilledChest = { number: number; name: string; note: string; sections: FilledSection[] };
 export type FilledGroup = Omit<ChestGroup, "chests"> & { chests: FilledChest[] };
+/**
+ * `leftover` holds the items no chest names or has a rule for; they're in the catch-all chest, or in `unsorted` when
+ * the plan has none.
+ */
+export type FilledPlan = { groups: FilledGroup[]; unsorted: StoredItem[]; leftover: StoredItem[] };
+
+/** Every item a chest could hold. Event, DLC and Twitch-drop items only show up once found, as everywhere else. */
+export function storableItems(categories: Category[]): StoredItem[] {
+  const stored = (e: Entry) => !NOT_STORED.has(e.name) && !NOT_STORED_CODE.test(e.code ?? "") && (e.done || !e.limited);
+  return STORED_SOURCES.flatMap(source =>
+    (categories.find(c => c.id === source)?.entries ?? []).filter(stored).map(entry => ({ source, entry })),
+  );
+}
+
+const compiled = new Map<string, RegExp | null>();
+
+/** A rule's pattern as a regular expression, or null when it isn't a valid one. */
+export function compileRule(match: string): RegExp | null {
+  if (!compiled.has(match)) {
+    let re: RegExp | null = null;
+    try {
+      re = match.trim() ? new RegExp(match, "i") : null;
+    } catch {
+      re = null;
+    }
+    compiled.set(match, re);
+  }
+  return compiled.get(match)!;
+}
+
+/** The items a rule takes when no earlier chest has them. */
+export function ruleItems(rule: Rule, items: StoredItem[]) {
+  const re = compileRule(rule.match);
+  return re ? items.filter(i => i.source === rule.source && re.test(i.entry.code ?? "")) : [];
+}
 
 /** Tier from a debug name (`Weapon_T5_…`, `Ammo_T2-TX_…`); items without one go last. */
 const tier = (e: Entry) => Number(/_T(\d)/.exec(e.code ?? "")?.[1] ?? 9);
@@ -716,14 +173,12 @@ const byTier = (a: StoredItem, b: StoredItem) =>
   tier(a.entry) - tier(b.entry) || a.entry.name.localeCompare(b.entry.name);
 
 /**
- * Puts the categories' items into the plan's chests. Named items come first, in the order the plan names them; rule
- * items follow by tier. Event, DLC and Twitch-drop items only show up once found, as everywhere else.
+ * Puts the categories' items into the plan's chests. An item goes into the first chest that names it; items no chest
+ * names go into the first chest with a rule that takes them, and anything left into the first catch-all chest. Named
+ * items come first, in the order the plan names them; rule items follow by tier.
  */
-export function fillPlan(categories: Category[]): FilledGroup[] {
-  const stored = (e: Entry) => !NOT_STORED.has(e.name) && !NOT_STORED_CODE.test(e.code ?? "") && (e.done || !e.limited);
-  const all: StoredItem[] = STORED_SOURCES.flatMap(source =>
-    (categories.find(c => c.id === source)?.entries ?? []).filter(stored).map(entry => ({ source, entry })),
-  );
+export function fillPlan(plan: StoragePlan, categories: Category[]): FilledPlan {
+  const all = storableItems(categories);
   const placed = new Set<StoredItem>();
   const take = (items: StoredItem[]) => {
     const fresh = items.filter(i => !placed.has(i));
@@ -732,28 +187,115 @@ export function fillPlan(categories: Category[]): FilledGroup[] {
   };
 
   // Every named item first, so a name wins over any rule; then the rules, chest by chest.
-  const plan = STORAGE_PLAN.flatMap(g => g.chests.flatMap(c => c.sections));
-  const named = plan.map(s => take((s.items ?? []).flatMap(n => all.filter(i => i.entry.name === n))));
-  const ruled = plan.map(s =>
-    take((s.rules ?? []).flatMap(r => all.filter(i => i.source === r.source && r.match.test(i.entry.code ?? "")))).sort(
-      byTier,
-    ),
-  );
+  const sections = plan.groups.flatMap(g => g.chests.flatMap(c => c.sections));
+  const named = sections.map(s => take((s.items ?? []).flatMap(n => all.filter(i => i.entry.name === n))));
+  const ruled = sections.map(s => take((s.rules ?? []).flatMap(r => ruleItems(r, all))).sort(byTier));
 
   let number = 0;
   let index = 0;
-  const groups: FilledGroup[] = STORAGE_PLAN.map(g => ({
+  let catchAll: FilledChest | undefined;
+  const groups: FilledGroup[] = plan.groups.map(g => ({
     ...g,
-    chests: g.chests.map(c => ({
-      number: ++number,
-      name: c.name,
-      note: c.note,
-      sections: c.sections
-        .map(s => ({ title: s.title, items: [...named[index], ...ruled[index++]] }))
-        .filter(s => s.items.length > 0),
-    })),
+    chests: g.chests.map(c => {
+      const chest = {
+        number: ++number,
+        name: c.name,
+        note: c.note,
+        sections: c.sections
+          .map(s => ({ title: s.title, items: [...named[index], ...ruled[index++]] }))
+          .filter(s => s.items.length > 0),
+      };
+      if (c.catchAll && !catchAll) catchAll = chest;
+      return chest;
+    }),
   }));
   const rest = take(all).sort(byTier);
-  if (rest.length > 0) groups[groups.length - 1].chests[0].sections.push({ title: "Not sorted yet", items: rest });
-  return groups;
+  if (catchAll && rest.length > 0) catchAll.sections.push({ title: "Not sorted yet", items: rest });
+  return { groups, unsorted: catchAll ? [] : rest, leftover: rest };
 }
+
+/** Where a section is in a plan: its row, chest and place in the chest. */
+export type SectionAt = { gi: number; ci: number; si: number };
+
+/** Names `name` in one section only: taken out of every other section that names it, then added at `at`. */
+export function placeItem(plan: StoragePlan, name: string, at: SectionAt) {
+  for (const g of plan.groups)
+    for (const c of g.chests)
+      for (const s of c.sections) {
+        if (!s.items?.includes(name)) continue;
+        s.items = s.items.filter(n => n !== name);
+        if (s.items.length === 0) delete s.items;
+      }
+  const section = plan.groups[at.gi].chests[at.ci].sections[at.si];
+  (section.items ??= []).push(name);
+}
+
+const PLAN_KEY = "embertracker.storagePlan";
+
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+const list = (v: unknown) => (Array.isArray(v) ? (v as unknown[]) : []);
+const objects = (v: unknown) =>
+  list(v).filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x));
+const isColour = (v: unknown): v is GroupColour => GROUP_COLOURS.some(c => c.id === v);
+
+/** A plan from parsed JSON, keeping what's valid: unknown icons and colours fall back, unknown sources are dropped. */
+export function parseStoragePlan(raw: unknown): StoragePlan {
+  const groups = objects((raw as { groups?: unknown })?.groups).map((r): ChestGroup => ({
+    title: str(r.title),
+    icon: typeof r.icon === "string" && r.icon in GROUP_ICONS ? r.icon : "package",
+    colour: isColour(r.colour) ? r.colour : "gold",
+    chests: objects(r.chests).map((r): Chest => {
+      const chest: Chest = {
+        name: str(r.name),
+        note: str(r.note),
+        sections: objects(r.sections).map((r): Section => {
+          const section: Section = {};
+          if (typeof r.title === "string" && r.title) section.title = r.title;
+          const items = list(r.items).filter((i): i is string => typeof i === "string" && i !== "");
+          if (items.length > 0) section.items = items;
+          const rules = objects(r.rules)
+            .filter(x => STORED_SOURCES.includes(str(x.source)) && typeof x.match === "string")
+            .map(x => ({ source: str(x.source), match: str(x.match) }));
+          if (rules.length > 0) section.rules = rules;
+          return section;
+        }),
+      };
+      if (r.catchAll === true) chest.catchAll = true;
+      return chest;
+    }),
+  }));
+  return { groups };
+}
+
+/** The plan kept on this PC, or null when none has been set up yet. */
+export function loadStoragePlan(): StoragePlan | null {
+  try {
+    const stored = localStorage.getItem(PLAN_KEY);
+    return stored === null ? null : parseStoragePlan(JSON.parse(stored));
+  } catch {
+    return null;
+  }
+}
+
+export const saveStoragePlan = (plan: StoragePlan) => localStorage.setItem(PLAN_KEY, JSON.stringify(plan));
+
+const EXPORT_KIND = "embertracker.storagePlan";
+export const EXPORT_FILE_NAME = "embertracker-storage-plan.json";
+
+/** A plan as a file to share or copy to another PC. */
+export const exportStoragePlan = (plan: StoragePlan) =>
+  JSON.stringify({ kind: EXPORT_KIND, version: 1, plan }, null, 2);
+
+/** A plan from an exported file; throws with a message to show when it isn't one. */
+export function importStoragePlan(text: string): StoragePlan {
+  let raw: { kind?: unknown; plan?: unknown };
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new Error("This file isn't an exported storage plan.");
+  }
+  if (raw?.kind !== EXPORT_KIND || !raw.plan) throw new Error("This file isn't an exported storage plan.");
+  return parseStoragePlan(raw.plan);
+}
+
+export const countChests = (plan: StoragePlan) => plan.groups.reduce((n, g) => n + g.chests.length, 0);

@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import {
   BookOpen,
@@ -13,9 +13,6 @@ import {
 } from "lucide-react";
 import { EmptyState } from "../components/EmptyState";
 import { fmtDate } from "../lib/format";
-import { namedAltars } from "../lib/altars";
-import { altarSize, CELL_METRES, homesInZone, loadPlan, paintedCells } from "../lib/buildPlan";
-import { fillPlan } from "../lib/storagePlan";
 import { BUILD_PATH, characterSections, STORAGE_PATH } from "../routes";
 import { useSaves } from "../state/SavesContext";
 import type { Report, SkillRank } from "../types/report";
@@ -75,8 +72,8 @@ function Character({ report }: { report: Report }) {
 
       <div className="eyebrow character__heading">YOUR PLANS</div>
       <div className="character__plans">
-        <StoragePlanCard report={report} />
-        <BuildPlanCard report={report} />
+        <PlanCard path={STORAGE_PATH} />
+        <PlanCard path={BUILD_PATH} />
       </div>
     </div>
   );
@@ -123,16 +120,11 @@ function Skills({ skills }: { skills: SkillRank[] }) {
   );
 }
 
-function StoragePlanCard({ report }: { report: Report }) {
-  const section = characterSections.find(s => s.path === STORAGE_PATH)!;
-  const { chests, items, found } = useMemo(() => {
-    const chests = fillPlan(report.categories).flatMap(g => g.chests);
-    const items = chests.flatMap(c => c.sections.flatMap(s => s.items));
-    return { chests: chests.length, items: items.length, found: items.filter(i => i.entry.done).length };
-  }, [report]);
-
+/** A link to one of the character's plans. */
+function PlanCard({ path }: { path: string }) {
+  const section = characterSections.find(s => s.path === path)!;
   return (
-    <Link className="panel plan-card" to={STORAGE_PATH}>
+    <Link className="panel plan-card" to={path}>
       <div className="plan-card__head">
         <div className="icon-badge">
           <section.icon size={22} />
@@ -141,75 +133,6 @@ function StoragePlanCard({ report }: { report: Report }) {
           <h3 className="plan-card__title">{section.title}</h3>
           <p className="copy plan-card__text">{section.intro}</p>
         </div>
-      </div>
-      <div className="plan-card__facts">
-        <span>
-          <b>{chests}</b> chests
-        </span>
-        <span>
-          <b>{items.toLocaleString()}</b> items
-        </span>
-        <span>
-          <b>{found.toLocaleString()}</b> picked up
-        </span>
-      </div>
-      <span className="plan-card__open">
-        Open {section.title.toLowerCase()} <ChevronRight size={15} />
-      </span>
-    </Link>
-  );
-}
-
-/** The free plan, or with a world save the plans of its altars. */
-function BuildPlanCard({ report }: { report: Report }) {
-  const section = characterSections.find(s => s.path === BUILD_PATH)!;
-  const altars = namedAltars(report);
-  const { level, painted, homes, planned } = useMemo(() => {
-    const plans = altars.length > 0 ? altars.map(a => loadPlan(a.planKey, a.planLevel)) : [loadPlan()];
-    return {
-      level: plans[0].level,
-      painted: plans.reduce((n, p) => n + paintedCells(p), 0),
-      homes: new Set(plans.flatMap(p => homesInZone(p).map(h => h.survivor))).size,
-      planned: plans.filter(p => paintedCells(p) > 0).length,
-    };
-  }, [altars]);
-  const size = altarSize(level);
-
-  return (
-    <Link className="panel plan-card" to={BUILD_PATH}>
-      <div className="plan-card__head">
-        <div className="icon-badge">
-          <section.icon size={22} />
-        </div>
-        <div>
-          <h3 className="plan-card__title">{section.title}</h3>
-          <p className="copy plan-card__text">{section.intro}</p>
-        </div>
-      </div>
-      <div className="plan-card__facts">
-        {altars.length > 0 ? (
-          <span>
-            <b>{planned}</b> of {altars.length} altars planned
-          </span>
-        ) : (
-          <>
-            <span>
-              Altar level <b>{level}</b>
-            </span>
-            <span>
-              <b>
-                {size} × {size}
-              </b>{" "}
-              m
-            </span>
-          </>
-        )}
-        <span>
-          <b>{(painted * CELL_METRES * CELL_METRES).toLocaleString()}</b> m² planned
-        </span>
-        <span>
-          <b>{homes}</b> {homes === 1 ? "survivor" : "survivors"} housed
-        </span>
       </div>
       <span className="plan-card__open">
         Open {section.title.toLowerCase()} <ChevronRight size={15} />

@@ -4,7 +4,7 @@ import { Minus, Plus, RotateCcw } from "lucide-react";
 import { cx } from "../lib/cx";
 import { Contours } from "./Contours";
 import { LOCATION_PX, MAJOR_LANDMARKS, type Landmark } from "../lib/landmarks";
-import { HIDDEN_SEA, type MapDetail, type MapImage, type MapLayers } from "../lib/mapImage";
+import { HIDDEN_SEA, type MapDetail, type MapGap, type MapImage, type MapLayers } from "../lib/mapImage";
 import { useGameData } from "../state/GameDataContext";
 import type { Pos } from "../types/report";
 
@@ -47,8 +47,54 @@ const CAP_MIDDLE = 0.637 / 2;
 const MAX_ICON_GROWTH = 3;
 /** Markers grow with the zoom like landmark icons, but less. */
 const MAX_MARKER_GROWTH = 1.5;
+/**
+ * Rings around unexplored stretches, in pixels: at least this wide, and only around stretches smaller than the largest
+ * size on screen, as larger ones are plain to see. At most so many are drawn, the largest first.
+ */
+const GAP_RING_MIN_PX = 7;
+const GAP_RING_MAX_PX = 28;
+const MAX_GAP_RINGS = 40;
 /** The points of a diamond around `x`, `y`, `d` from its centre to each corner. */
 export const diamond = (x: number, y: number, d: number) => `${x},${y - d} ${x + d},${y} ${x},${y + d} ${x - d},${y}`;
+
+/** A map control that turns a layer on or off; `label` names the layer in its tooltip. */
+export function MapToggle({
+  on,
+  label,
+  onToggle,
+  children,
+}: {
+  on: boolean;
+  label: string;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      className={cx("map-view__button", on && "map-view__button--on")}
+      onClick={onToggle}
+      title={`${on ? "Hide" : "Show"} ${label}`}
+      aria-pressed={on}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** The radius, in map cells, of a circle as large as `gap`. */
+const gapRadius = (gap: MapGap) => Math.sqrt(gap.cells / Math.PI);
+
+/** How wide `gap` is in metres, roughly: the width of a circle as large as it. */
+const gapAcross = (gap: MapGap, scale: number) => Math.max(10, Math.round((gapRadius(gap) * 2 * scale) / 10) * 10);
+
+/** The corners of `gap`'s bounds as places in the world, to focus the map on. */
+const gapPlaces = (gap: MapGap, size: number, scale: number): Pos[] => {
+  const [west, north, east, south] = gap.box;
+  return [
+    [west * scale, (size - north) * scale],
+    [(east + 1) * scale, (size - south - 1) * scale],
+  ];
+};
 
 /** The view around `places`, with some room around them; the whole map without places. */
 function fit(places: Pos[], size: number, scale: number, ratio: number): Wanted {
@@ -118,7 +164,8 @@ export function useDetailTiles(detail: MapDetail | null, keys: string[]) {
 /**
  * The map image with markers, zoomed by changing the SVG's viewBox. The view is in map cells: `scale` metres each,
  * row 0 in the north. `biomes` names the image's regions, in report biome order. `landmarks` are drawn under the
- * markers to find your way by. `fill` makes it fill its container.
+ * markers to find your way by. `gaps` tints the land still in the fog and rings the stretches of it too small to see.
+ * `fill` makes it fill its container. `controls`, such as `MapToggle`s, go under the zoom buttons.
  */
 export function MapView({
   image,
@@ -126,18 +173,22 @@ export function MapView({
   markers,
   biomes,
   landmarks = [],
+  gaps,
   focus,
   compact,
   fill,
+  controls,
 }: {
   image: MapImage;
   scale: number;
   markers: MapMarker[];
   biomes?: string[];
   landmarks?: Landmark[];
+  gaps?: boolean;
   focus?: Pos[];
   compact?: boolean;
   fill?: boolean;
+  controls?: ReactNode;
 }) {
   const navigate = useNavigate();
   const { iconUrl } = useGameData();
@@ -228,6 +279,9 @@ export function MapView({
   const open = (m: { to?: string }) => {
     if (m.to && !drag.current?.moved) navigate(m.to);
   };
+  const goTo = (gap: MapGap) => {
+    if (!drag.current?.moved) setWanted(fit(gapPlaces(gap, size, scale), size, scale, ratio));
+  };
 
   const shown = (Math.min(view.w, size) * Math.min(view.h, size)) / (size * size);
   const growth = Math.min(MAX_ICON_GROWTH, Math.max(1, shown ** -0.25));
@@ -259,6 +313,12 @@ export function MapView({
     );
   };
   const placeAt = (l: Landmark) => `translate(${at(l).x} ${at(l).y}) scale(${perPixel})`;
+  const rings = gaps
+    ? image.gaps
+        .filter(g => gapRadius(g) / perPixel < GAP_RING_MAX_PX && inView(g))
+        .slice(0, MAX_GAP_RINGS)
+        .reverse()
+    : [];
   const mapClass = cx("map-view__image", image.terrain && "map-view__image--smooth");
   /** The map with its detail tiles, as uncovered or as hidden in the fog. */
   const layer = (which: keyof MapLayers) => (
@@ -317,6 +377,28 @@ export function MapView({
         {image.terrain && <rect x={view.x} y={view.y} width={view.w} height={view.h} fill={HIDDEN_SEA} />}
         {layer("hidden")}
         <g mask={`url(#${fogId})`}>{layer("revealed")}</g>
+        {gaps && (
+          <image
+            href={image.gapOverlay}
+            x={0}
+            y={0}
+            width={size}
+            height={size}
+            preserveAspectRatio="none"
+            className={cx(mapClass, "map-view__gaps")}
+          />
+        )}
+        {rings.map(g => (
+          <g
+            key={`${g.x},${g.y}`}
+            className="map-view__gap"
+            transform={`translate(${g.x + 0.5} ${g.y + 0.5}) scale(${perPixel})`}
+            onClick={() => goTo(g)}
+            data-tip={`Unexplored${biomes?.[g.biome] ? ` ${biomes[g.biome]}` : ""}, about ${gapAcross(g, scale)} m across`}
+          >
+            <circle r={Math.max(GAP_RING_MIN_PX, gapRadius(g) / perPixel + 3)} className="map-view__gap-ring" />
+          </g>
+        ))}
         {showRegions &&
           image.regions.map(
             g =>
@@ -401,6 +483,7 @@ export function MapView({
         <button className="map-view__button" onClick={() => setWanted(null)} title="Reset view">
           <RotateCcw size={15} />
         </button>
+        {controls && <div className="map-view__controls-group">{controls}</div>}
       </div>
     </div>
   );

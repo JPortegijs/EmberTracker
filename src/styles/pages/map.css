@@ -62,12 +62,6 @@
   margin-bottom: 6px;
 }
 
-.map-legend__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-
 .map-legend__row {
   display: flex;
   align-items: center;
@@ -86,15 +80,6 @@ a.map-legend__row:hover .map-legend__name {
   flex-shrink: 0;
   width: 14px;
   height: 14px;
-}
-
-/* Game icons need a little more room than the swatches; the negative margin keeps the rows' text aligned. */
-.map-legend__icon {
-  flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  margin: -4px;
-  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.8));
 }
 
 .map-legend__name {

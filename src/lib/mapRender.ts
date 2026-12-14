@@ -22,8 +22,24 @@ const LABEL_BLOCK = 16;
 const DETAIL_SCALE = 6;
 const DETAIL_ZERO = 127;
 
+/** Unexplored land: its tint, and how opaque it's drawn inside and along the edge of the fog. */
+const GAP_RGB = [0xff, 0x5a, 0x1f];
+const GAP_INSIDE = 0x5c;
+const GAP_EDGE = 0xff;
+/** Cells from an uncovered cell that still count as the edge of the fog. */
+const GAP_EDGE_CELLS = 2;
+/** Stretches of unexplored land smaller than this many cells are only tinted, not listed. */
+export const MIN_GAP_CELLS = 25;
+/** The most stretches listed, largest first. */
+const MAX_GAPS = 300;
+
 /** Where a biome's name goes: `biome` is the report biome index, `x` and `y` are map cells. */
 export type MapRegion = { biome: number; x: number; y: number };
+/**
+ * A connected stretch of unexplored land, in map cells: `x`, `y` is the cell furthest inside it, `box` its bounds as
+ * [west, north, east, south], and `biome` the report biome index of most of its cells.
+ */
+export type MapGap = { x: number; y: number; cells: number; biome: number; box: [number, number, number, number] };
 /** RGBA pixels of the same picture as uncovered and as hidden in the fog. */
 export type Layers = { revealed: Pixels; hidden: Pixels };
 export type Pixels = Uint8ClampedArray<ArrayBuffer>;
@@ -156,6 +172,115 @@ export function fogMask(cells: Uint8Array) {
     mask[i * 4 + 3] = revealed ? 255 : 0;
   }
   return { mask, hasFog };
+}
+
+/**
+ * The land still in the fog: an overlay tinting it, opaque along the edge of the fog, and its connected stretches,
+ * largest first. `land` marks the cells above the sea; without it every cell in a biome counts, as in the percentages.
+ */
+export function fogGaps(cells: Uint8Array, land: Uint8Array | null) {
+  const size = mapSize(cells);
+  const n = size * size;
+  const open = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    open[i] = cells[i] & ~REVEALED && !(cells[i] & REVEALED) && (!land || land[i]) ? 1 : 0;
+  }
+
+  // Uncovered cells within GAP_EDGE_CELLS, along the rows and then along the columns.
+  const row = new Uint8Array(n);
+  const near = new Uint8Array(n);
+  const e = GAP_EDGE_CELLS;
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++)
+      for (let d = Math.max(0, x - e); d <= Math.min(size - 1, x + e); d++)
+        if (cells[y * size + d] & REVEALED) {
+          row[y * size + x] = 1;
+          break;
+        }
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++)
+      for (let d = Math.max(0, y - e); d <= Math.min(size - 1, y + e); d++)
+        if (row[d * size + x]) {
+          near[y * size + x] = 1;
+          break;
+        }
+  const overlay: Pixels = new Uint8ClampedArray(n * 4);
+  for (let i = 0; i < n; i++) {
+    if (!open[i]) continue;
+    overlay.set(GAP_RGB, i * 4);
+    overlay[i * 4 + 3] = near[i] ? GAP_EDGE : GAP_INSIDE;
+  }
+
+  // Two-pass chamfer distance to the nearest cell that isn't unexplored land, to find the middle of each stretch.
+  const dist = new Float32Array(n);
+  for (let i = 0; i < n; i++) dist[i] = open[i] ? Infinity : 0;
+  const relax = (i: number, x: number, y: number, step: number) => {
+    const d = x < 0 || y < 0 || x >= size || y >= size ? step : dist[y * size + x] + step;
+    if (d < dist[i]) dist[i] = d;
+  };
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      if (!open[i]) continue;
+      relax(i, x - 1, y, 1);
+      relax(i, x, y - 1, 1);
+      relax(i, x - 1, y - 1, Math.SQRT2);
+      relax(i, x + 1, y - 1, Math.SQRT2);
+    }
+  for (let y = size - 1; y >= 0; y--)
+    for (let x = size - 1; x >= 0; x--) {
+      const i = y * size + x;
+      if (!open[i]) continue;
+      relax(i, x + 1, y, 1);
+      relax(i, x, y + 1, 1);
+      relax(i, x + 1, y + 1, Math.SQRT2);
+      relax(i, x - 1, y + 1, Math.SQRT2);
+    }
+
+  const gaps: MapGap[] = [];
+  const stack = new Int32Array(n);
+  const biomes = new Uint32Array(PALETTE.length);
+  for (let start = 0; start < n; start++) {
+    if (open[start] !== 1) continue;
+    // Flood fill, marking cells as 2 once they're on the stack.
+    open[start] = 2;
+    stack[0] = start;
+    let top = 1;
+    let count = 0;
+    let deepest = start;
+    let [west, north, east, south] = [size, size, 0, 0];
+    biomes.fill(0);
+    while (top > 0) {
+      const i = stack[--top];
+      const x = i % size;
+      const y = (i - x) / size;
+      count++;
+      biomes[cells[i] & ~REVEALED]++;
+      if (dist[i] > dist[deepest]) deepest = i;
+      if (x < west) west = x;
+      if (x > east) east = x;
+      if (y < north) north = y;
+      if (y > south) south = y;
+      for (const j of [x > 0 ? i - 1 : -1, x < size - 1 ? i + 1 : -1, i - size, i + size]) {
+        if (j >= 0 && j < n && open[j] === 1) {
+          open[j] = 2;
+          stack[top++] = j;
+        }
+      }
+    }
+    if (count < MIN_GAP_CELLS) continue;
+    let biome = 1;
+    for (let b = 2; b < biomes.length; b++) if (biomes[b] > biomes[biome]) biome = b;
+    gaps.push({
+      x: deepest % size,
+      y: Math.floor(deepest / size),
+      cells: count,
+      biome: biome - 1,
+      box: [west, north, east, south],
+    });
+  }
+  gaps.sort((a, b) => b.cells - a.cells);
+  return { overlay, gaps: gaps.slice(0, MAX_GAPS) };
 }
 
 /**

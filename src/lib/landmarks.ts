@@ -65,15 +65,3 @@ export function landmarks(report: Report): Landmark[] {
   cache = { report, landmarks: list };
   return list;
 }
-
-/** Each landmark kind's most common game icon, for the legend. */
-export function iconsByKind(list: Landmark[]) {
-  const counts = new Map<LandmarkKind, Map<string, number>>();
-  for (const l of list) {
-    if (!l.icon) continue;
-    const kind = counts.get(l.kind) ?? new Map<string, number>();
-    kind.set(l.icon, (kind.get(l.icon) ?? 0) + 1);
-    counts.set(l.kind, kind);
-  }
-  return new Map([...counts].map(([kind, icons]) => [kind, [...icons].sort((a, b) => b[1] - a[1])[0][0]]));
-}

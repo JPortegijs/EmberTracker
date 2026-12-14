@@ -3,10 +3,10 @@ import { mapDetail, mapTerrain } from "../api/gameData";
 import { mapGrid } from "../api/saves";
 import { useGameData } from "../state/GameDataContext";
 import type { Report } from "../types/report";
-import type { MapRegion } from "./mapRender";
+import type { MapGap, MapRegion } from "./mapRender";
 import type { DetailResult, FogResult, LayerBlobs, TerrainResult, WorkerRequest } from "./mapWorker";
 
-export { BIOME_COLOURS, HIDDEN_SEA, type MapRegion } from "./mapRender";
+export { BIOME_COLOURS, HIDDEN_SEA, type MapGap, type MapRegion } from "./mapRender";
 
 /** Rendered detail tiles kept for reuse. */
 const DETAIL_CACHE = 32;
@@ -22,7 +22,8 @@ export type MapLayers = { revealed: string; hidden: string };
 export type MapDetail = { tiles: number; tile: (column: number, row: number) => Promise<MapLayers | null> };
 /**
  * `layers` is the whole map, one pixel per cell; `fog` is a mask that's opaque where the character has uncovered the
- * map. `terrain`: drawn with relief and water; without it biomes are flat colours.
+ * map. `terrain`: drawn with relief and water; without it biomes are flat colours. `gapOverlay` tints the land still
+ * in the fog, and `gaps` are its connected stretches, largest first.
  */
 export type MapImage = {
   size: number;
@@ -30,6 +31,8 @@ export type MapImage = {
   layers: MapLayers;
   fog: string;
   hasFog: boolean;
+  gapOverlay: string;
+  gaps: MapGap[];
   regions: MapRegion[];
   detail: MapDetail | null;
 };
@@ -61,7 +64,7 @@ const urls = (blobs: LayerBlobs): MapLayers => ({
 });
 const revoke = (...list: string[]) => setTimeout(() => list.forEach(u => URL.revokeObjectURL(u)), REVOKE_AFTER_MS);
 
-type Terrain = Omit<MapImage, "fog" | "hasFog"> & { dispose: () => void };
+type Terrain = Omit<MapImage, "fog" | "hasFog" | "gapOverlay" | "gaps"> & { dispose: () => void };
 
 function detailTiles(generation: number, tiles: number): MapDetail & { dispose: () => void } {
   const cache = new Map<string, Promise<MapLayers | null>>();
@@ -135,22 +138,27 @@ async function load(report: Report, generation: number, detailCount: number) {
   let image: MapImage | null = null;
   try {
     const cells = await mapGrid();
-    const [terrain, fog] = await Promise.all([
-      loadTerrain(generation, detailCount, cells),
-      call<FogResult>({ type: "fog", cells }),
-    ]);
+    // The terrain first, so the worker knows where the sea is when it looks for land still in the fog.
+    const terrain = await loadTerrain(generation, detailCount, cells);
+    const fog = terrain && (await call<FogResult>({ type: "fog", generation, cells }));
     if (terrain && fog && terrain.size * terrain.size === cells.length) {
       const { dispose: _, ...rest } = terrain;
-      image = { ...rest, fog: URL.createObjectURL(fog.mask), hasFog: fog.hasFog };
+      image = {
+        ...rest,
+        fog: URL.createObjectURL(fog.mask),
+        hasFog: fog.hasFog,
+        gapOverlay: URL.createObjectURL(fog.gapOverlay),
+        gaps: fog.gaps,
+      };
     }
   } catch {
     // No map to draw: shown as such.
   }
   if (request !== loads) {
-    if (image) URL.revokeObjectURL(image.fog);
+    if (image) [image.fog, image.gapOverlay].forEach(u => URL.revokeObjectURL(u));
     return latest?.image;
   }
-  if (latest?.image && latest.image.fog !== image?.fog) revoke(latest.image.fog);
+  if (latest?.image && latest.image.fog !== image?.fog) revoke(latest.image.fog, latest.image.gapOverlay);
   latest = { report, generation, image };
   return image;
 }

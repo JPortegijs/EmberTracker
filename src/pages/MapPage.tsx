@@ -1,15 +1,14 @@
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Eye, EyeOff, LoaderCircle, Map as MapIcon, Search } from "lucide-react";
+import { CloudFog, Landmark, LoaderCircle, Map as MapIcon, Search } from "lucide-react";
 import { EmptyState } from "../components/EmptyState";
-import { diamond, MapView, type MapMarker } from "../components/MapView";
+import { diamond, MapToggle, MapView, type MapMarker } from "../components/MapView";
 import { Select } from "../components/Select";
 import { cx } from "../lib/cx";
 import { pct } from "../lib/format";
-import { iconsByKind, landmarks, MAJOR_LANDMARKS, type LandmarkKind } from "../lib/landmarks";
+import { landmarks } from "../lib/landmarks";
 import { BIOME_COLOURS, useMapImage } from "../lib/mapImage";
 import { BIOMES_PATH, entryLink } from "../routes";
-import { useGameData } from "../state/GameDataContext";
 import { useSaves } from "../state/SavesContext";
 import type { Report } from "../types/report";
 
@@ -69,13 +68,7 @@ function MapExplorer({ report }: { report: Report }) {
   const focus = useMemo(() => (query && markers.length > 0 ? markers.map(m => m.pos) : undefined), [query, markers]);
   const biomes = useMemo(() => report.biomes.map(b => b.name), [report]);
   const showLandmarks = params.get("landmarks") !== "off";
-  const { iconUrl } = useGameData();
-  const legendIcons = useMemo(() => iconsByKind(landmarks(report)), [report]);
-  const legendIcon = (kind: LandmarkKind) => {
-    const key = legendIcons.get(kind);
-    const url = key && iconUrl(key);
-    return url ? <img className="map-legend__icon" src={url} alt="" /> : null;
-  };
+  const showGaps = params.get("gaps") !== "off";
 
   return (
     <div className="map-page">
@@ -98,6 +91,23 @@ function MapExplorer({ report }: { report: Report }) {
             biomes={biomes}
             focus={focus}
             landmarks={showLandmarks ? landmarks(report) : undefined}
+            gaps={showGaps && image.hasFog}
+            controls={
+              <>
+                {image.hasFog && (
+                  <MapToggle on={showGaps} label="unexplored land" onToggle={() => set("gaps", showGaps ? "off" : "")}>
+                    <CloudFog size={16} />
+                  </MapToggle>
+                )}
+                <MapToggle
+                  on={showLandmarks}
+                  label="landmarks"
+                  onToggle={() => set("landmarks", showLandmarks ? "off" : "")}
+                >
+                  <Landmark size={15} />
+                </MapToggle>
+              </>
+            }
           />
         )}
       </div>
@@ -164,40 +174,6 @@ function MapExplorer({ report }: { report: Report }) {
                 </g>
               </svg>
               <span className="map-legend__name">Found</span>
-            </div>
-          </div>
-          <div className="map-legend">
-            <div className="map-legend__head">
-              <span className="eyebrow">Landmarks</span>
-              <button className="button button--text" onClick={() => set("landmarks", showLandmarks ? "off" : "")}>
-                {showLandmarks ? (
-                  <>
-                    <EyeOff size={14} /> Hide
-                  </>
-                ) : (
-                  <>
-                    <Eye size={14} /> Show
-                  </>
-                )}
-              </button>
-            </div>
-            {[...MAJOR_LANDMARKS].reverse().map(s => (
-              <div key={s.kind} className="map-legend__row">
-                {legendIcon(s.kind) ?? (
-                  <svg className="map-legend__swatch" viewBox="-8 -13 16 20">
-                    <path d={s.path} className={`map-view__symbol map-view__symbol--${s.kind}`} />
-                  </svg>
-                )}
-                <span className="map-legend__name">{s.label}</span>
-              </div>
-            ))}
-            <div className="map-legend__row">
-              {legendIcon("location") ?? (
-                <svg className="map-legend__swatch" viewBox="-4 -4 8 8">
-                  <circle r={2.5} className="map-view__location-dot" />
-                </svg>
-              )}
-              <span className="map-legend__name">Named places, shown when zoomed in</span>
             </div>
           </div>
           <p className="copy copy--fine">

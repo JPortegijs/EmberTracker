@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { decodeBc4, fogMask, mapSize, regions, renderTerrain, REVEALED, seaLevel } from "./mapRender";
+import {
+  decodeBc4,
+  fogGaps,
+  fogMask,
+  mapSize,
+  MIN_GAP_CELLS,
+  regions,
+  renderTerrain,
+  REVEALED,
+  seaLevel,
+} from "./mapRender";
 
 /** One BC4 block: end values `a` and `b`, then the same 3-bit palette index for all sixteen pixels. */
 function block(a: number, b: number, index: number) {
@@ -59,6 +69,55 @@ describe("fogMask", () => {
     expect(hasFog).toBe(true);
     expect([mask[3], mask[7], mask[11], mask[15]]).toEqual([255, 0, 0, 255]);
     expect(fogMask(new Uint8Array([1, 2, 3, 4])).hasFog).toBe(false);
+  });
+});
+
+describe("fogGaps", () => {
+  /** A `size` square map of biome 1, uncovered except where `hidden` says. */
+  const map = (size: number, hidden: (x: number, y: number) => boolean) =>
+    Uint8Array.from({ length: size * size }, (_, i) => (hidden(i % size, Math.floor(i / size)) ? 1 : 1 | REVEALED));
+
+  it("finds each stretch of land still in the fog, largest first", () => {
+    // A 10 × 10 hole and a 6 × 6 hole, and a hole too small to list.
+    const cells = map(
+      40,
+      (x, y) =>
+        (x >= 2 && x < 12 && y >= 2 && y < 12) || (x >= 20 && x < 26 && y >= 30 && y < 36) || (x === 35 && y === 5),
+    );
+    const { gaps } = fogGaps(cells, null);
+    expect(gaps.map(g => g.cells)).toEqual([100, 36]);
+    expect(gaps[0].box).toEqual([2, 2, 11, 11]);
+    expect(gaps[1].box).toEqual([20, 30, 25, 35]);
+    expect(gaps[0].biome).toBe(0);
+    // The cell furthest inside sits in the middle.
+    expect(gaps[0].x).toBeGreaterThanOrEqual(5);
+    expect(gaps[0].x).toBeLessThanOrEqual(8);
+  });
+
+  it("is quick enough on a full-size map", () => {
+    const cells = map(1280, (x, y) => (x * 7 + y * 13) % 97 < 40);
+    const start = performance.now();
+    fogGaps(cells, null);
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+
+  it("tints the land in the fog, solid along its edge, and leaves out the sea and the outside", () => {
+    const size = 20;
+    const cells = map(size, x => x >= 5);
+    cells[size - 1] = 0;
+    const land = Uint8Array.from({ length: size * size }, (_, i) => (i % size === 18 ? 0 : 1));
+    const { overlay, gaps } = fogGaps(cells, land);
+    const alpha = (x: number, y: number) => overlay[(y * size + x) * 4 + 3];
+    expect(alpha(2, 3)).toBe(0);
+    expect(alpha(5, 3)).toBe(255);
+    expect(alpha(6, 3)).toBe(255);
+    expect(alpha(12, 3)).toBeGreaterThan(0);
+    expect(alpha(12, 3)).toBeLessThan(255);
+    expect(alpha(18, 3)).toBe(0);
+    expect(alpha(19, 0)).toBe(0);
+    // The sea column cuts off the last column, which is too small to list.
+    expect(size - 1).toBeLessThan(MIN_GAP_CELLS);
+    expect(gaps.map(g => g.cells)).toEqual([13 * size]);
   });
 });
 

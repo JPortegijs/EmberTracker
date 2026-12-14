@@ -60,6 +60,30 @@
   mask-type: alpha;
 }
 
+/* Land still in the fog: tinted in the missing markers' colour, solid along the edge of the fog. Rings, drawn in screen
+   pixels, mark the stretches too small to see; selecting one zooms in on it. */
+.map-view__gaps {
+  pointer-events: none;
+}
+
+.map-view__gap {
+  cursor: pointer;
+}
+
+.map-view__gap-ring {
+  fill: transparent;
+  stroke: var(--marker-missing);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  filter: drop-shadow(0 0 1.5px rgba(10, 8, 6, 0.95));
+  pointer-events: all;
+  transition: stroke 0.2s;
+}
+
+.map-view__gap:hover .map-view__gap-ring {
+  stroke: var(--yellow);
+}
+
 /* Text on the map: a dark outline under the letters keeps them legible on any terrain. */
 .map-view__region,
 .map-view__name {
@@ -214,4 +238,25 @@
 .map-view__button:hover {
   border-color: var(--gold);
   color: var(--yellow);
+}
+
+/* Layer toggles, set a little apart from the zoom buttons. Off, they're dimmed. */
+.map-view__controls-group {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.map-view__button[aria-pressed="false"] {
+  border-color: var(--line);
+  color: var(--dim);
+}
+
+.map-view__button[aria-pressed="false"]:hover {
+  border-color: var(--gold);
+  color: var(--yellow);
+}
+
+.map-view__button--on {
+  box-shadow: var(--glow-gold);
 }

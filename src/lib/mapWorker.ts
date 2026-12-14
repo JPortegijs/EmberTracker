@@ -1,16 +1,19 @@
 import {
   decodeBc4,
   detailRenderer,
+  fogGaps,
   fogMask,
   renderTerrain,
   type Layers,
+  type MapGap,
   type MapRegion,
   type Pixels,
 } from "./mapRender";
 
+/** `generation` is the game data the terrain was drawn from; the fog leaves out its sea when it matches. */
 export type WorkerRequest =
   | { type: "terrain"; generation: number; cells: Uint8Array; heights: Uint16Array; detailTiles: number }
-  | { type: "fog"; cells: Uint8Array }
+  | { type: "fog"; generation: number; cells: Uint8Array }
   | { type: "detail"; generation: number; column: number; row: number; bytes: Uint8Array };
 
 export type LayerBlobs = { revealed: Blob; hidden: Blob };
@@ -21,7 +24,7 @@ export type TerrainResult = {
   regions: MapRegion[];
   detailTiles: number;
 } | null;
-export type FogResult = { mask: Blob; hasFog: boolean } | null;
+export type FogResult = { mask: Blob; hasFog: boolean; gapOverlay: Blob; gaps: MapGap[] } | null;
 export type DetailResult = LayerBlobs | null;
 
 /** The worker's own scope; the DOM types describe a window instead. */
@@ -32,6 +35,8 @@ const scope = self as unknown as {
 
 /** The detail renderer of the last terrain, and the game data generation it was drawn from. */
 let detail: { generation: number; tiles: number; draw: ReturnType<typeof detailRenderer> } | null = null;
+/** The cells above the sea in the last terrain, null without a height map. */
+let land: { generation: number; cells: Uint8Array | null } | null = null;
 
 function png(pixels: Pixels, side: number) {
   const canvas = new OffscreenCanvas(side, side);
@@ -54,6 +59,7 @@ async function handle(request: WorkerRequest): Promise<TerrainResult | FogResult
       if (!drawn) return null;
       const tiles = drawn.terrain && detailTiles > 0 && drawn.size % detailTiles === 0 ? detailTiles : 0;
       detail = tiles ? { generation, tiles, draw: detailRenderer(cells, heights, drawn.sea, tiles) } : null;
+      land = { generation, cells: drawn.terrain ? Uint8Array.from(heights, h => (h > drawn.sea ? 1 : 0)) : null };
       const layers = await pngs(drawn.layers, drawn.size);
       return { size: drawn.size, terrain: drawn.terrain, layers, regions: drawn.regions, detailTiles: tiles };
     }
@@ -61,7 +67,9 @@ async function handle(request: WorkerRequest): Promise<TerrainResult | FogResult
       const side = Math.round(Math.sqrt(request.cells.length));
       if (!side || side * side !== request.cells.length) return null;
       const { mask, hasFog } = fogMask(request.cells);
-      return { mask: await png(mask, side), hasFog };
+      const { overlay, gaps } = fogGaps(request.cells, land?.generation === request.generation ? land.cells : null);
+      const [maskPng, gapOverlay] = await Promise.all([png(mask, side), png(overlay, side)]);
+      return { mask: maskPng, hasFog, gapOverlay, gaps };
     }
     case "detail": {
       if (!detail || detail.generation !== request.generation) return null;

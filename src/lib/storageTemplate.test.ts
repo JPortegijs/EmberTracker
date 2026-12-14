@@ -2,12 +2,15 @@
 import { describe, expect, it } from "vitest";
 import catalogJson from "../../crates/ember-save/catalog/catalog.json?raw";
 import type { Category, Entry } from "../types/report";
-import { fillPlan, type FilledGroup } from "./storagePlan";
+import { CHEST_NAME_MAX, fillPlan, type FilledGroup } from "./storagePlan";
 import { PLAN_TEMPLATES, TEMPLATE_PLAN } from "./storageTemplate";
 
 const ENORMOUS_SLOTS = 72;
-/** Every kind of block is 75 items, a few over; the plan keeps them together anyway. */
-const OVER_ON_PURPOSE = ["Building Blocks"];
+/**
+ * Every kind of block is 75 items and every ingredient 79, a few over; the plan keeps them together anyway. Nobody
+ * holds one of each of the 95 cooked meals or 102 spell charges at once, so each shares one chest.
+ */
+const OVER_ON_PURPOSE = ["Building Blocks", "Ingredients", "Cooked Meals", "Spells"];
 
 /** Report id per catalog category, as `ITEM_CATEGORIES` in crates/ember-save/src/progress.rs. */
 const SOURCES: Record<string, string> = {
@@ -64,6 +67,13 @@ describe("ready-made plans", () => {
     expect(PLAN_TEMPLATES.map(t => t.plan)).toEqual([TEMPLATE_PLAN]);
   });
 
+  it("keeps every chest name within the limit", () => {
+    const long = PLAN_TEMPLATES.flatMap(t => t.plan.groups.flatMap(g => g.chests))
+      .map(c => c.name)
+      .filter(n => n.length > CHEST_NAME_MAX);
+    expect(long).toEqual([]);
+  });
+
   it("fits every sorted chest in an Enormous Magic Chest", () => {
     const filled = fillPlan(TEMPLATE_PLAN, categories);
     const sorted = filled.groups.filter(g => g.title !== "Spill-over");
@@ -74,16 +84,17 @@ describe("ready-made plans", () => {
     expect(chests(sorted).every(c => size(c) > 0)).toBe(true);
   });
 
-  it("splits meals and spell charges by tier, and keeps music sheets with the instruments", () => {
+  it("keeps food in two chests, spell charges in one, and music sheets with the instruments", () => {
     const where = new Map<string, string>();
     for (const c of chests(fillPlan(TEMPLATE_PLAN, categories).groups))
       for (const s of c.sections) for (const i of s.items) where.set(i.entry.code ?? "", c.name);
     const chestOf = (pattern: RegExp) => [...where].filter(([code]) => pattern.test(code)).map(([, chest]) => chest);
 
-    expect(new Set(chestOf(/^_*Food_T[1-4]_dish_/))).toEqual(new Set(["Meals, tiers 1–4"]));
-    expect(new Set(chestOf(/^_*Food_T[5-7]_dish_/))).toEqual(new Set(["Meals, tiers 5–7"]));
-    expect(new Set(chestOf(/^Ammo_T[0-5]_Spell_/))).toEqual(new Set(["Spells, tiers 0–5"]));
-    expect(new Set(chestOf(/^Ammo_T[67]_Spell_/))).toEqual(new Set(["Spells, tiers 6–7"]));
+    expect(new Set(chestOf(/^_*Food_(grilled_)?T[1-7]_(dish|fish)_/))).toEqual(new Set(["Cooked Meals"]));
+    expect(new Set(chestOf(/_raw_dish_|_processed_(hydration_|grain_Rice)|_(roasted|ground)_CoffeeBeans/))).toEqual(
+      new Set(["Ingredients"]),
+    );
+    expect(new Set(chestOf(/^Ammo_T[0-7][^_]*_Spell_/))).toEqual(new Set(["Spells"]));
     expect(new Set(chestOf(/_bard_song_/))).toEqual(new Set(["Music & Instruments"]));
   });
 });

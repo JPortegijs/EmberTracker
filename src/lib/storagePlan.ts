@@ -83,6 +83,9 @@ export type ChestGroup = { title: string; icon: string; colour: GroupColour; che
 
 export type StoragePlan = { groups: ChestGroup[] };
 
+/** The longest chest name, so names stay short enough to read at a glance on a chest card. */
+export const CHEST_NAME_MAX = 20;
+
 /** The report categories whose items a plan stores. */
 export const STORED_SOURCES = [
   "materials",

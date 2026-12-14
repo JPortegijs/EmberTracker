@@ -31,11 +31,13 @@ export function TextField({
   value,
   placeholder,
   className,
+  maxLength,
   onChange,
 }: {
   value: string;
   placeholder: string;
   className?: string;
+  maxLength?: number;
   onChange: (value: string) => void;
 }) {
   return (
@@ -43,6 +45,7 @@ export function TextField({
       className={cx("storage-editor__field", className)}
       value={value}
       placeholder={placeholder}
+      maxLength={maxLength}
       aria-label={placeholder}
       onChange={e => onChange(e.target.value)}
     />

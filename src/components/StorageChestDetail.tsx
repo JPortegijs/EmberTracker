@@ -2,6 +2,7 @@ import { useMemo, useState, type KeyboardEvent } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronLeft, ChevronRight, Plus, Search, Trash2, X } from "lucide-react";
 import { cx } from "../lib/cx";
 import {
+  CHEST_NAME_MAX,
   compileRule,
   placeItem,
   ruleItems,
@@ -84,6 +85,7 @@ export function StorageChestDetail({
               className="storage-chest__name"
               value={chest.name}
               placeholder="Chest name"
+              maxLength={CHEST_NAME_MAX}
               onChange={v => set(c => (c.name = v))}
             />
             <TextField value={chest.note} placeholder="Note (optional)" onChange={v => set(c => (c.note = v))} />

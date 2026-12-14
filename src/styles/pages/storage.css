@@ -401,7 +401,7 @@
 }
 
 .storage-editor__row-title {
-  flex: 1;
+  flex: 0 1 420px;
   min-width: 200px;
   height: 42px;
   font: 600 24px var(--display);
@@ -431,6 +431,16 @@
 .storage-editor__icon-button:hover:not(:disabled) {
   border-color: var(--accent, var(--gold));
   color: var(--white);
+}
+
+.storage-editor__row-head .storage-editor__tools {
+  align-self: flex-start;
+  margin-left: auto;
+}
+
+.storage-editor__row-head .storage-editor__icon-button {
+  background: transparent;
+  border-color: transparent;
 }
 
 .storage-editor__icon-button:disabled {

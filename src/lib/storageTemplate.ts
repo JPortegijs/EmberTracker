@@ -264,24 +264,32 @@ const RAW_INGREDIENTS: Section = {
   title: "Raw ingredients",
   rules: [{ source: "consumables", match: "^_*Food_(.*_)?raw_" }],
 };
-const COOKING: Section = { title: "Cooking ingredients", items: ["Spice", "Flour", "Shortcrust Pastry Base"] };
-const PREPARED: Section = {
-  title: "Prepared ingredients",
-  items: ["Roasted Coffee Beans", "Ground Coffee Beans"],
+const STAPLES: Section = {
+  title: "Flour, sugar, dairy and coffee",
+  items: ["Spice", "Flour", "Shortcrust Pastry Base", "Roasted Coffee Beans", "Ground Coffee Beans"],
   rules: [{ source: "consumables", match: "^_*Food_(?!.*grilled).*_pro?c+essed_(hydration|sweets|grain|bad)_" }],
 };
 const POTIONS: Section = {
-  title: "Potions",
+  title: "Health and mana potions",
   rules: [{ source: "consumables", match: "Consumable_Potion_(Health|Mana)" }],
 };
-const REMEDIES: Section = {
-  title: "Remedies and elixirs",
+const FLASKS: Section = {
+  title: "Flasks and antidotes",
+  rules: [{ source: "consumables", match: "Consumable_Potion_" }],
+};
+const BANDAGES: Section = {
+  title: "Bandages and ointments",
   items: ["Wound Ointment"],
+  rules: [{ source: "consumables", match: "Consumable_Bandage_" }],
+};
+const SCROLLS: Section = { title: "Scrolls", rules: [{ source: "consumables", match: "Consumable_Scroll_" }] };
+const OTHER_CONSUMABLES: Section = {
+  title: "Kits and heaters",
   rules: [{ source: "consumables", match: "Consumable_" }],
 };
 const MEALS: Section = { title: "Meals and drinks", rules: [{ source: "consumables", match: "^_*Food_|Water_Pouch" }] };
 const SKEWERS: Section = {
-  title: "Skewers",
+  title: "Raw skewers, ready for the fire",
   items: [
     "Raw Meat and Azure Russula Skewer",
     "Raw Meat and Corncob Skewer",
@@ -453,8 +461,9 @@ const COLLECTION: Section = { title: "Collection pieces", rules: [{ source: "col
 
 /**
  * The plan for mixed chest sizes, from Wood & Plants to Overflow & Unsorted. A chest that could need more than the
- * 72 slots of an Enormous Magic Chest, one of each item it takes, is split; only Building Blocks is a few over. Gear
- * and decor would fill dozens of chests, so they go in the spill-over row.
+ * 72 slots of an Enormous Magic Chest, one of each item it takes, is split; only Building Blocks and Ingredients are a
+ * few over, and Cooked Meals and Spells hold far more kinds than anyone keeps at once. Gear and decor would fill dozens of
+ * chests, so they go in the spill-over row.
  */
 export const TEMPLATE_PLAN: StoragePlan = {
   groups: [
@@ -494,6 +503,11 @@ export const TEMPLATE_PLAN: StoragePlan = {
           note: "Reagents, ectoplasm and dusts",
           sections: [ALCHEMICAL, MAGICAL, { title: "Advanced materials", items: DUSTS }, OTHER_REAGENTS],
         },
+        {
+          name: "Potions & Scrolls",
+          note: "Potions, flasks, bandages, scrolls and kits",
+          sections: [POTIONS, FLASKS, BANDAGES, SCROLLS, OTHER_CONSUMABLES],
+        },
       ],
     },
     {
@@ -513,27 +527,11 @@ export const TEMPLATE_PLAN: StoragePlan = {
         { name: "Seedlings", note: "Every seedling, ready to plant", sections: [SEEDLINGS] },
         { name: "Crops, Soil & Feed", note: "Harvest, farm soils and animal feed", sections: [CROPS, SOIL, FEED] },
         {
-          name: "Food & Ingredients",
-          note: "Raw food and cooking ingredients",
-          sections: [RAW_INGREDIENTS, COOKING],
+          name: "Ingredients",
+          note: "Everything you cook with: raw food, staples and raw skewers",
+          sections: [RAW_INGREDIENTS, STAPLES, SKEWERS],
         },
-        {
-          name: "Potions & Remedies",
-          note: "Potions, elixirs and prepared ingredients",
-          sections: [POTIONS, REMEDIES, PREPARED],
-        },
-        {
-          name: "Meals, tiers 1–4",
-          note: "Cooked food and drinks up to tier 4",
-          sections: [
-            {
-              title: "Meals and drinks",
-              rules: [{ source: "consumables", match: "^_*Food_T[0-4]_|Water_Pouch" }],
-            },
-            SKEWERS,
-          ],
-        },
-        { name: "Meals, tiers 5–7", note: "Cooked food and drinks from tier 5", sections: [MEALS] },
+        { name: "Cooked Meals", note: "More than fit; you only keep a few at a time", sections: [MEALS] },
       ],
     },
     {
@@ -543,7 +541,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
       chests: [
         { name: "Building Blocks", note: "Every kind of block", sections: [BLOCKS] },
         {
-          name: "Bricks, Roads & Terrain",
+          name: "Bricks & Terrain",
           note: "Bricks, glass, road blocks and regional terrain",
           sections: [BRICKS, ROAD_BLOCKS, REGIONAL, CONSTRUCTION],
         },
@@ -565,13 +563,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
       colour: "ember",
       chests: [
         { name: "Arrows & Throwables", note: "Arrows, bombs and traps", sections: [ARROWS, THROWABLES, TRAPS] },
-        {
-          name: "Spells, tiers 0–5",
-          note: "Spell charges up to tier 5",
-          // `[^_]*` also takes the shared tiers, as in Ammo_T2-TX_….
-          sections: [{ title: "Spell charges", rules: [{ source: "ammunition", match: "_T[0-5][^_]*_Spell_" }] }],
-        },
-        { name: "Spells, tiers 6–7", note: "Spell charges from tier 6", sections: [SPELLS] },
+        { name: "Spells", note: "More than fit; you only keep a few at a time", sections: [SPELLS] },
         { name: "Runes & Upgrades", note: "Runes and weapon gems", sections: [RUNES, WEAPON_GEMS] },
       ],
     },

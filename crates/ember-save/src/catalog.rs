@@ -285,7 +285,7 @@ fn entries<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<KnowledgeEntry>
 
 /// The catalogue layout this crate reads. Bump it when the JSON or the way it's built changes, so
 /// stored catalogues written by an older app version are rebuilt instead of misread.
-pub const FORMAT: u32 = 7;
+pub const FORMAT: u32 = 8;
 
 fn current() -> &'static RwLock<Arc<Catalog>> {
     static CATALOG: OnceLock<RwLock<Arc<Catalog>>> = OnceLock::new();

@@ -4,6 +4,8 @@
 //! - `GameKnowledgeResource`: every knowledge flag and the skill-point flags of roots and wells.
 //! - `SceneResource` (main scene): `questEntities` are placed objects with their position, the flags
 //!   they unlock and their `TemplateResource`, whose `name` says what the object is.
+//! - `SceneEntityChunkResource` (main scene): every other placed object, as its template and a
+//!   16.16 fixed-point position. Pickups and chests name a `DefaultInventoryResource` with their contents.
 //! - `BiomeMapResource` (main scene): a grid of biome names; positions are fixed-point at 2^32 per metre.
 //! - `ItemInfo`, `ItemKnowledgeResource` and `RecipeRegistryResource`: items and recipes.
 //! - `NpcCollection`: survivors and their rescue flag. `JournalRegistryResource`: quests, lore
@@ -121,11 +123,72 @@ struct MapMarkerLine {
     marker_type: Option<String>,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DefaultInventoryLine {
+    default_inventory: Option<String>,
+}
+
 struct Template {
     name: String,
     loca_tag: Option<String>,
     /// The GUID of the marker type the in-game map shows it with, if any.
     marker_type: Option<String>,
+    /// The GUID of the `DefaultInventoryResource` a pickup or chest is filled from, if any.
+    default_inventory: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct InventoryLine {
+    #[serde(rename = "$guid")]
+    guid: String,
+    root_group: InventoryGroup,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct InventoryGroup {
+    is_selector: bool,
+    #[serde(default)]
+    stacks: Vec<InventoryStack>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct InventoryStack {
+    item: IdValue,
+    count_min: u32,
+    spawn_probability: f64,
+}
+
+#[derive(Deserialize)]
+struct EntityChunkLine {
+    #[serde(rename = "$guid")]
+    guid: String,
+    templates: Vec<String>,
+    entities: Vec<ChunkEntity>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ChunkEntity {
+    template_index: usize,
+    transform: ChunkTransform,
+}
+
+/// Each coordinate is 16.16 fixed point, split into its low and high 16 bits.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ChunkTransform {
+    position_x0: u32,
+    position_x1: u32,
+    position_z0: u32,
+    position_z1: u32,
+}
+
+fn fixed_16_16(low: u32, high: u32) -> f32 {
+    ((high << 16 | low & 0xffff) as i32) as f32 / 65536.0
 }
 
 #[derive(Deserialize)]
@@ -180,6 +243,13 @@ pub struct Resources {
     biome_map: Option<BiomeMap>,
     quest_entities: Option<Vec<Value>>,
     quest_items: Option<Vec<Value>>,
+    /// Inventory GUID -> the items it always holds.
+    inventories: HashMap<String, Vec<u32>>,
+    /// The main scene's chunk entities as (index into `scene_templates`, x, z). Templates and
+    /// inventories may arrive after the chunks, so entities are matched to them when building.
+    scene_entities: Vec<(u32, f32, f32)>,
+    scene_templates: Vec<String>,
+    scene_template_index: HashMap<String, u32>,
     skill_tree: Option<Value>,
     item_knowledge: Option<Value>,
     recipes: Option<Value>,
@@ -213,7 +283,46 @@ impl Resources {
                 let marker_type = component("keen::ecs::MapMarker")
                     .and_then(|v| serde_json::from_str::<MapMarkerLine>(v).ok())
                     .and_then(|m| m.marker_type);
-                self.templates.insert(t.guid, Template { name: t.name.unwrap_or_default(), loca_tag, marker_type });
+                let default_inventory = component("keen::ecs::DefaultInventory")
+                    .and_then(|v| serde_json::from_str::<DefaultInventoryLine>(v).ok())
+                    .and_then(|d| d.default_inventory);
+                self.templates.insert(t.guid, Template { name: t.name.unwrap_or_default(), loca_tag, marker_type, default_inventory });
+            }
+            "keen::ecs::DefaultInventoryResource" => {
+                let inventory: InventoryLine = parse(ty, line)?;
+                let group = inventory.root_group;
+                let always = group
+                    .stacks
+                    .iter()
+                    .filter(|s| !group.is_selector && s.spawn_probability >= 1.0 && s.count_min >= 1)
+                    .map(|s| s.item.value)
+                    .collect();
+                self.inventories.insert(inventory.guid, always);
+            }
+            "keen::SceneEntityChunkResource" if line.contains(MAIN_SCENE) => {
+                let chunk: EntityChunkLine = parse(ty, line)?;
+                if chunk.guid == MAIN_SCENE {
+                    let global: Vec<u32> = chunk
+                        .templates
+                        .into_iter()
+                        .map(|guid| {
+                            let next = self.scene_templates.len() as u32;
+                            *self.scene_template_index.entry(guid.clone()).or_insert_with(|| {
+                                self.scene_templates.push(guid);
+                                next
+                            })
+                        })
+                        .collect();
+                    for e in chunk.entities {
+                        let Some(&template) = global.get(e.template_index) else { continue };
+                        let t = e.transform;
+                        self.scene_entities.push((
+                            template,
+                            fixed_16_16(t.position_x0, t.position_x1),
+                            fixed_16_16(t.position_z0, t.position_z1),
+                        ));
+                    }
+                }
             }
             "keen::MapMarkerRegistryResource" => {
                 let registry: MarkerRegistry = parse(ty, line)?;
@@ -1012,6 +1121,25 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
         let (x, z) = (num_f(q, &["transform", "position", "x"]) / 2f64.powi(32), num_f(q, &["transform", "position", "z"]) / 2f64.powi(32));
         placed_items.entry(num(q, &["itemId", "value"]) as u32).or_default().push((biome_at(x, z), pos(x, z)));
     }
+    // Pickups and chests that always hold an item, such as unique weapons lying in the world.
+    // Enemy corpses drop rolled loot, and items found in many spots are forage or coins.
+    const MAX_FIXED_SPOTS: usize = 12;
+    let mut fixed_items: HashMap<u32, Vec<(f64, f64)>> = HashMap::new();
+    for &(index, x, z) in &res.scene_entities {
+        let Some(template) = res.templates.get(&res.scene_templates[index as usize]) else { continue };
+        if template.name.starts_with("LootContainer_Enemy_") {
+            continue;
+        }
+        let Some(contents) = template.default_inventory.as_ref().and_then(|g| res.inventories.get(g)) else { continue };
+        for &item in contents {
+            fixed_items.entry(item).or_default().push((x as f64, z as f64));
+        }
+    }
+    for (item, spots) in fixed_items {
+        if spots.len() <= MAX_FIXED_SPOTS {
+            placed_items.entry(item).or_default().extend(spots.into_iter().map(|(x, z)| (biome_at(x, z), pos(x, z))));
+        }
+    }
     for c in &mut collectibles {
         if let Some(places) = placed_items.get(&c.item) {
             c.pos = places.first().map(|(_, p)| *p);
@@ -1169,6 +1297,12 @@ mod tests {
         assert_eq!(source_name("CryptKeeper"), "Crypt Keeper");
         assert_eq!(source_name("Wetlands"), "Veilwater Basin");
         assert_eq!(source_name("None"), "");
+    }
+
+    #[test]
+    fn reads_split_fixed_point_positions() {
+        assert_eq!(fixed_16_16(32768, 3967), 3967.5);
+        assert_eq!(fixed_16_16(0, 0xffff), -1.0);
     }
 
     #[test]

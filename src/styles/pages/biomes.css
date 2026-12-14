@@ -4,6 +4,27 @@
   gap: 20px;
 }
 
+/* Scale the name and figure with the card so "Albaneve Summits" stays on one line at the narrowest column */
+.biome-card {
+  container-type: inline-size;
+}
+
+.biome-card .stat-card__head {
+  gap: 12px;
+}
+
+.biome-card .panel__title {
+  font-size: clamp(20px, 7.5cqi, 28px);
+}
+
+.biome-card .stat-card__value {
+  font-size: clamp(30px, 12cqi, 42px);
+}
+
+.biome-card .stat-card__caption {
+  font-size: clamp(12px, 4.5cqi, 15px);
+}
+
 .biomes__note {
   max-width: 900px;
   margin-top: 20px;

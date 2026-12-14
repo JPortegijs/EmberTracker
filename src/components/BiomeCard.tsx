@@ -37,7 +37,7 @@ function PartRow({ p, biome }: { p: BiomePart; biome: string }) {
 export function BiomeCard({ b }: { b: Biome }) {
   const t = biomeTally(b);
   return (
-    <section className={cx("panel stat-card", b.percent !== null && b.percent >= 100 && "stat-card--complete")}>
+    <section className={cx("panel stat-card biome-card", b.percent !== null && b.percent >= 100 && "stat-card--complete")}>
       <div className="stat-card__head">
         <h2 className="panel__title panel__title--flush">{b.name}</h2>
         <div className="stat-card__figure">

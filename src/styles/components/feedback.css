@@ -27,6 +27,49 @@
   color: #f2b9a6;
 }
 
+/* Offers a newer release of the app */
+.update-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding: 12px 18px;
+  background: linear-gradient(90deg, #3a2c1e99, #241b1366);
+  border: 1px solid var(--line-gold);
+  border-left: 3px solid var(--gold);
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.update-banner__icon {
+  flex-shrink: 0;
+  color: var(--gold);
+  filter: drop-shadow(0 0 6px #ecd79966);
+}
+
+.update-banner__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.update-banner__text strong {
+  color: var(--white);
+}
+
+.update-banner__error {
+  display: block;
+  margin-top: 4px;
+  color: var(--blood);
+  overflow-wrap: anywhere;
+}
+
+.update-banner__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 20px;
+}
+
 .loading-panel {
   display: flex;
   align-items: center;

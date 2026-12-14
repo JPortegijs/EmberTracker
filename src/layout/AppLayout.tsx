@@ -3,10 +3,12 @@ import { Outlet, useLocation } from "react-router";
 import { LoaderCircle } from "lucide-react";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { Tooltip } from "../components/Tooltip";
+import { UpdateBanner } from "../components/UpdateBanner";
 import { cx } from "../lib/cx";
 import { loadSidebarCollapsed, saveSidebarCollapsed } from "../lib/storage";
 import { BUILD_PATH, MAP_PATH, OVERVIEW_PATH, SETTINGS_PATH } from "../routes";
 import { useSaves } from "../state/SavesContext";
+import { useAppUpdate } from "../state/useAppUpdate";
 import { Footer } from "./Footer";
 import { PageHeading } from "./PageHeading";
 import { Sidebar } from "./Sidebar";
@@ -20,6 +22,7 @@ export function AppLayout() {
   const loading = !report && (scanning || analysing) && pathname !== SETTINGS_PATH;
   const [collapsed, setCollapsed] = useState(loadSidebarCollapsed);
   const toggleSidebar = () => setCollapsed(c => !c);
+  const update = useAppUpdate();
   useEffect(() => saveSidebarCollapsed(collapsed), [collapsed]);
 
   useEffect(() => {
@@ -44,6 +47,7 @@ export function AppLayout() {
           )}
         >
           <PageHeading />
+          <UpdateBanner update={update} />
           {error && <div className="notice notice--error">{error}</div>}
           {report?.warnings.map((w, i) => (
             <p className="notice notice--warning" key={i}>

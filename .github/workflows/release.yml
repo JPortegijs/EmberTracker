@@ -32,12 +32,14 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: v__VERSION__
           releaseName: EmberTracker v__VERSION__
           releaseDraft: false
           releaseBody: |
-            Download **EmberTracker___VERSION___x64-setup.exe** below and run it. No admin rights or extra software needed on Windows 11.
+            Download **EmberTracker___VERSION___x64-setup.exe** below and run it. No admin rights or extra software needed on Windows 11. Already have EmberTracker? It offers this update itself when you start it.
 
             The installer isn't code-signed, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
 

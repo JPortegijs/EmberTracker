@@ -1,5 +1,6 @@
 mod gamedata;
 mod regional;
+mod updates;
 
 use ember_gamedata::steam::{self, ENSHROUDED_APP_ID};
 use ember_save::{detail::Detail, Flags, Report, SaveKind};
@@ -225,6 +226,8 @@ fn time_format() -> regional::TimeFormat {
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Pending::default())
         .setup(|app| {
             let game_data = GameData::load(app.path().app_local_data_dir()?.join("gamedata"));
             game_data.start();
@@ -242,7 +245,9 @@ pub fn run() {
             file_stamps,
             game_data_status,
             retry_game_data,
-            time_format
+            time_format,
+            updates::check_update,
+            updates::install_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running EmberTracker");

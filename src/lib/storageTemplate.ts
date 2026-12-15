@@ -20,17 +20,9 @@ const WOOD: Section = {
 const TREE_PRODUCTS: Section = { title: "Tree products", items: ["Resin", "Wax", "Wood Acid", "Palm Leaves"] };
 const PLANT_MATERIALS: Section = {
   title: "Plant materials",
-  items: [
-    "Plant Fiber",
-    "Foliage",
-    "Moss",
-    "Paper Reed",
-    "Indigo Plant",
-    "Luminous Growth",
-    "Underwater Luminous Growth",
-  ],
+  items: ["Plant Fiber", "Paper Reed"],
 };
-const OTHER_PLANT: Section = { title: "Other plant-derived", items: ["Shroud Wood", "Blackmire Bark"] };
+const OTHER_PLANT: Section = { title: "Other plant-derived", items: ["Shroud Wood"] };
 
 const BASIC_STONE: Section = {
   title: "Basic stone",
@@ -38,7 +30,20 @@ const BASIC_STONE: Section = {
 };
 const TERRAIN: Section = {
   title: "Earth and terrain",
-  items: ["Sand", "Shroud Sand", "Snow", "Ice", "Underwater Mud", "Cinder Rock", "Rubble", "Field Stones", "Fine Sand"],
+  items: [
+    "Sand",
+    "Shroud Sand",
+    "Snow",
+    "Ice",
+    "Underwater Mud",
+    "Cinder Rock",
+    "Rubble",
+    "Field Stones",
+    "Fine Sand",
+    "Moss",
+    "Luminous Growth",
+    "Underwater Luminous Growth",
+  ],
 };
 const MINERALS: Section = {
   title: "Minerals and crystals",
@@ -219,6 +224,7 @@ const CROPS: Section = {
   title: "Crops and plants",
   items: [
     "Flax",
+    "Indigo Plant",
     "Aloe",
     "Chamomile",
     "Calla Luna",
@@ -232,7 +238,6 @@ const CROPS: Section = {
     "Wolfsbane",
     "Kindlewastes Flower",
     "Gleam Root",
-    "Mushroom Flesh",
     "Mint Mushroom Meat",
     "Pink Mushroom Meat",
     "Azure Russula",
@@ -344,6 +349,7 @@ const REGIONAL: Section = {
     "Cinder's Cradle Rubble",
   ],
 };
+const PLANT_TERRAIN: Section = { title: "Plant terrain", items: ["Foliage", "Blackmire Bark", "Mushroom Flesh"] };
 const CONSTRUCTION: Section = {
   title: "Construction and overgrowth",
   items: ["Vukah Nesting Material"],
@@ -543,7 +549,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
         {
           name: "Bricks & Terrain",
           note: "Bricks, glass, road blocks and regional terrain",
-          sections: [BRICKS, ROAD_BLOCKS, REGIONAL, CONSTRUCTION],
+          sections: [BRICKS, ROAD_BLOCKS, REGIONAL, PLANT_TERRAIN, CONSTRUCTION],
         },
         {
           name: "Crafting Components",

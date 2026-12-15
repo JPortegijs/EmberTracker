@@ -97,4 +97,16 @@ describe("ready-made plans", () => {
     expect(new Set(chestOf(/^Ammo_T[0-7][^_]*_Spell_/))).toEqual(new Set(["Spells"]));
     expect(new Set(chestOf(/_bard_song_/))).toEqual(new Set(["Music & Instruments"]));
   });
+
+  it("names only the material when a potted plant or building piece shares its name", () => {
+    const where = new Map<string, string>();
+    for (const c of chests(fillPlan(TEMPLATE_PLAN, categories).groups))
+      for (const s of c.sections) for (const i of s.items) where.set(i.entry.code ?? "", c.name);
+
+    expect(where.get("Material_T2_Indigo_Plant")).toBe("Crops, Soil & Feed");
+    expect(where.get("Flower_Pot_Round_Large_Indigo")).toBe("Furniture & Decor");
+    expect(where.get("Material_T1_FogTerrain_Mycelium")).toBe("Shroud Materials");
+    expect(where.get("Material_T3_Overgrowth_Mycelium")).toBe("Bricks & Terrain");
+    expect(where.get("Build_TerrainMaterial_T2_TallTree_Bark")).toBe("Bricks & Terrain");
+  });
 });

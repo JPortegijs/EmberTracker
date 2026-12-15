@@ -189,9 +189,12 @@ export function fillPlan(plan: StoragePlan, categories: Category[]): FilledPlan 
     return fresh;
   };
 
-  // Every named item first, so a name wins over any rule; then the rules, chest by chest.
+  // Every named item first, so a name wins over any rule; then the rules, chest by chest. A name some items share,
+  // such as the Indigo Plant material and the potted one, names only the first; the rest go by the rules.
   const sections = plan.groups.flatMap(g => g.chests.flatMap(c => c.sections));
-  const named = sections.map(s => take((s.items ?? []).flatMap(n => all.filter(i => i.entry.name === n))));
+  const first = new Map<string, StoredItem>();
+  for (const i of all) if (!first.has(i.entry.name)) first.set(i.entry.name, i);
+  const named = sections.map(s => take((s.items ?? []).flatMap(n => first.get(n) ?? [])));
   const ruled = sections.map(s => take((s.rules ?? []).flatMap(r => ruleItems(r, all))).sort(byTier));
 
   let number = 0;

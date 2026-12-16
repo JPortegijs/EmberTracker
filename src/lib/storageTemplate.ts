@@ -469,12 +469,12 @@ const COLLECTION: Section = { title: "Collection pieces", rules: [{ source: "col
  * The plan for mixed chest sizes, from Wood & Plants to Overflow & Unsorted. A chest that could need more than the
  * 72 slots of an Enormous Magic Chest, one of each item it takes, is split; only Building Blocks and Ingredients are a
  * few over, and Cooked Meals and Spells hold far more kinds than anyone keeps at once. Gear and decor would fill dozens of
- * chests, so they go in the spill-over row.
+ * chests, so they go in the Gear & Overflow row.
  */
 export const TEMPLATE_PLAN: StoragePlan = {
   groups: [
     {
-      title: "Raw resources",
+      title: "Wood & Stone",
       icon: "mountain",
       color: "stone",
       chests: [
@@ -499,7 +499,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
       ],
     },
     {
-      title: "Shroud & alchemy",
+      title: "Shroud & Alchemy",
       icon: "flask",
       color: "violet",
       chests: [
@@ -517,7 +517,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
       ],
     },
     {
-      title: "Creatures & cloth",
+      title: "Creatures & Cloth",
       icon: "paw",
       color: "blood",
       chests: [
@@ -526,7 +526,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
       ],
     },
     {
-      title: "Farm & kitchen",
+      title: "Farm & Kitchen",
       icon: "wheat",
       color: "green",
       chests: [
@@ -541,7 +541,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
       ],
     },
     {
-      title: "Building & crafting",
+      title: "Building & Crafting",
       icon: "hammer",
       color: "copper",
       chests: [
@@ -564,7 +564,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
       ],
     },
     {
-      title: "Combat",
+      title: "Ammo & Runes",
       icon: "swords",
       color: "ember",
       chests: [
@@ -574,7 +574,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
       ],
     },
     {
-      title: "Keepsakes",
+      title: "Loot & Lore",
       icon: "landmark",
       color: "gold",
       chests: [
@@ -597,7 +597,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
       ],
     },
     {
-      title: "Spill-over",
+      title: "Gear & Overflow",
       icon: "archive",
       color: "gray",
       chests: [
@@ -627,7 +627,7 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
     id: "classic",
     name: "Mixed chest sizes",
     summary:
-      "A small chest for each kind of material, and no chest needing more than an Enormous Magic Chest's 72 slots. Gear and decor go in a spill-over row.",
+      "A small chest for each kind of material, and no chest needing more than an Enormous Magic Chest's 72 slots. Gear and decor go in a Gear & Overflow row.",
     plan: TEMPLATE_PLAN,
   },
 ];

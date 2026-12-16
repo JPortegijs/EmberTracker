@@ -76,7 +76,7 @@ describe("ready-made plans", () => {
 
   it("fits every sorted chest in an Enormous Magic Chest", () => {
     const filled = fillPlan(TEMPLATE_PLAN, categories);
-    const sorted = filled.groups.filter(g => g.title !== "Spill-over");
+    const sorted = filled.groups.filter(g => g.title !== "Gear & Overflow");
     const over = chests(sorted)
       .filter(c => size(c) > ENORMOUS_SLOTS && !OVER_ON_PURPOSE.includes(c.name))
       .map(c => `${c.name}: ${size(c)}`);

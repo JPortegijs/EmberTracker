@@ -158,7 +158,7 @@ function DetailView({ d, report }: { d: Detail; report: Report }) {
             <MapView
               compact
               image={image}
-              scale={report.catalogue.mapScale}
+              scale={report.catalog.mapScale}
               focus={d.places}
               biomes={report.biomes.map(b => b.name)}
               landmarks={landmarks(report)}

@@ -11,7 +11,7 @@ import type { Pos } from "../types/report";
 /** `label` is the tooltip; `name`, when given, is written next to the marker once zoomed in. */
 export type MapMarker = { key: string; pos: Pos; done: boolean; label: string; name?: string; to?: string };
 
-/** What the player asked for: the centre and width of the view, in map cells. */
+/** What the player asked for: the center and width of the view, in map cells. */
 type Wanted = { cx: number; cy: number; w: number };
 /** What is shown: the visible rectangle, in map cells. */
 type View = { x: number; y: number; w: number; h: number };
@@ -41,7 +41,7 @@ const MARKER_PX = 4;
 const NAME_PX = 14;
 const REGION_PX = 20;
 const LOCATION_NAME_PX = 14;
-/** Half the cap height of the body font (Alegreya), in em: the baseline offset that centres a name on its marker. */
+/** Half the cap height of the body font (Alegreya), in em: the baseline offset that centers a name on its marker. */
 const CAP_MIDDLE = 0.637 / 2;
 /** Landmark icons grow with the zoom (with the fourth root of the zoomed-in area), up to this many times their size. */
 const MAX_ICON_GROWTH = 3;
@@ -54,7 +54,7 @@ const MAX_MARKER_GROWTH = 1.5;
 const GAP_RING_MIN_PX = 7;
 const GAP_RING_MAX_PX = 28;
 const MAX_GAP_RINGS = 40;
-/** The points of a diamond around `x`, `y`, `d` from its centre to each corner. */
+/** The points of a diamond around `x`, `y`, `d` from its center to each corner. */
 export const diamond = (x: number, y: number, d: number) => `${x},${y - d} ${x + d},${y} ${x},${y + d} ${x - d},${y}`;
 
 /** A map control that turns a layer on or off; `label` names the layer in its tooltip. */
@@ -84,7 +84,7 @@ export function MapToggle({
 /** The radius, in map cells, of a circle as large as `gap`. */
 const gapRadius = (gap: MapGap) => Math.sqrt(gap.cells / Math.PI);
 
-/** How wide `gap` is in metres, roughly: the width of a circle as large as it. */
+/** How wide `gap` is in meters, roughly: the width of a circle as large as it. */
 const gapAcross = (gap: MapGap, scale: number) => Math.max(10, Math.round((gapRadius(gap) * 2 * scale) / 10) * 10);
 
 /** The corners of `gap`'s bounds as places in the world, to focus the map on. */
@@ -106,9 +106,9 @@ function fit(places: Pos[], size: number, scale: number, ratio: number): Wanted 
   return { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, w };
 }
 
-/** Along one axis: the start of a `length` long view centred on `centre`, kept on the map or centring the map. */
-const startOf = (centre: number, length: number, size: number) =>
-  length >= size ? (size - length) / 2 : Math.min(size - length, Math.max(0, centre - length / 2));
+/** Along one axis: the start of a `length` long view centered on `center`, kept on the map or centering the map. */
+const startOf = (center: number, length: number, size: number) =>
+  length >= size ? (size - length) / 2 : Math.min(size - length, Math.max(0, center - length / 2));
 
 /** The visible rectangle for `wanted`, zoomed out no further than the whole map and kept over it. */
 function show(wanted: Wanted, size: number, ratio: number): View {
@@ -117,7 +117,7 @@ function show(wanted: Wanted, size: number, ratio: number): View {
   return { x: startOf(wanted.cx, w, size), y: startOf(wanted.cy, h, size), w, h };
 }
 
-const centreOf = (v: View): Wanted => ({ cx: v.x + v.w / 2, cy: v.y + v.h / 2, w: v.w });
+const centerOf = (v: View): Wanted => ({ cx: v.x + v.w / 2, cy: v.y + v.h / 2, w: v.w });
 
 /** The detail tiles over `view` as "column,row" keys, or none when cells are drawn smaller than `DETAIL_FROM_PX`. */
 function detailKeys(detail: MapDetail | null, view: View, size: number, perPixel: number) {
@@ -162,7 +162,7 @@ export function useDetailTiles(detail: MapDetail | null, keys: string[]) {
 }
 
 /**
- * The map image with markers, zoomed by changing the SVG's viewBox. The view is in map cells: `scale` metres each,
+ * The map image with markers, zoomed by changing the SVG's viewBox. The view is in map cells: `scale` meters each,
  * row 0 in the north. `biomes` names the image's regions, in report biome order. `landmarks` are drawn under the
  * markers to find your way by. `gaps` tints the land still in the fog and rings the stretches of it too small to see.
  * `fill` makes it fill its container. `controls`, such as `MapToggle`s, go under the zoom buttons.
@@ -228,12 +228,12 @@ export function MapView({
     return { x: view.x + (clientX - rect.left) * perPixel, y: view.y + (clientY - rect.top) * perPixel };
   };
   const zoom = (factor: number, at?: { x: number; y: number }) => {
-    const centre = at ?? { x: view.x + view.w / 2, y: view.y + view.h / 2 };
-    const next = show({ ...centreOf(view), w: view.w * factor }, size, ratio);
+    const center = at ?? { x: view.x + view.w / 2, y: view.y + view.h / 2 };
+    const next = show({ ...centerOf(view), w: view.w * factor }, size, ratio);
     const k = next.w / view.w;
     setWanted({
-      cx: centre.x - (centre.x - view.x) * k + next.w / 2,
-      cy: centre.y - (centre.y - view.y) * k + next.h / 2,
+      cx: center.x - (center.x - view.x) * k + next.w / 2,
+      cy: center.y - (center.y - view.y) * k + next.h / 2,
       w: next.w,
     });
   };
@@ -266,7 +266,7 @@ export function MapView({
       setDragging(true);
     }
     d.moved = true;
-    const start = centreOf(d.view);
+    const start = centerOf(d.view);
     setWanted({ ...start, cx: start.cx - dx * perPixel, cy: start.cy - dy * perPixel });
   };
   const onPointerUp = () => {

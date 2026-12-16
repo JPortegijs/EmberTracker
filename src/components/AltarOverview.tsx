@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { ChevronRight, LoaderCircle } from "lucide-react";
 import { diamond, MapView, type MapMarker } from "./MapView";
 import { altarName, altarZone, type NamedAltar } from "../lib/altars";
-import { CELL_METRES, loadPlan, paintedCells } from "../lib/buildPlan";
+import { CELL_METERS, loadPlan, paintedCells } from "../lib/buildPlan";
 import { cx } from "../lib/cx";
 import { useMapImage } from "../lib/mapImage";
 import { buildLink, FREE_PLAN_ID } from "../routes";
@@ -12,7 +12,7 @@ import type { Report } from "../types/report";
 const LEGEND_RIM = diamond(0.5, 0.5, 0.5);
 const LEGEND_DIAMOND = diamond(0.5, 0.5, 0.4);
 
-const area = (cells: number) => `${(cells * CELL_METRES * CELL_METRES).toLocaleString()} m²`;
+const area = (cells: number) => `${(cells * CELL_METERS * CELL_METERS).toLocaleString()} m²`;
 
 /** An altar's map marker, drawn in the list and the legend. */
 function MarkerSwatch({ planned }: { planned: boolean }) {
@@ -60,7 +60,7 @@ export function AltarOverview({ report, altars }: { report: Report; altars: Name
         {image === null && (
           <p className="notice notice--info">The game data has no biome map, so the altars can't be shown on it.</p>
         )}
-        {image && <MapView fill image={image} scale={report.catalogue.mapScale} markers={markers} focus={focus} />}
+        {image && <MapView fill image={image} scale={report.catalog.mapScale} markers={markers} focus={focus} />}
       </div>
       <aside className="panel map-page__side">
         <div className="map-page__side-body">

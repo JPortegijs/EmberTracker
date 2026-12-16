@@ -9,7 +9,7 @@ export function PageHeading() {
   const isOverview = section.path === OVERVIEW_PATH;
   // The first history entry has the "default" key, so there is nothing in the app to go back to.
   const canGoBack = useLocation().key !== "default" && !isOverview;
-  const { report, busy, scanning, analysing, scanSaves, refresh } = useSaves();
+  const { report, busy, scanning, analyzing, scanSaves, refresh } = useSaves();
   const refreshes = report !== null && section.path !== SETTINGS_PATH;
 
   return (
@@ -27,7 +27,7 @@ export function PageHeading() {
           disabled={busy}
         >
           <RefreshCw size={16} className={busy ? "u-spin" : undefined} />
-          {scanning ? "Scanning…" : analysing ? "Reading save…" : refreshes ? "Refresh" : "Scan save files"}
+          {scanning ? "Scanning…" : analyzing ? "Reading save…" : refreshes ? "Refresh" : "Scan save files"}
         </button>
       </div>
       <h1 className="page-heading__title">{section.title}</h1>

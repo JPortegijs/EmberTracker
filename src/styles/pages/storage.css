@@ -3,7 +3,7 @@
   gap: 20px;
 }
 
-/* Accent colour per row of chests, picked in the plan; used by the jump chips and the row panels */
+/* Accent color per row of chests, picked in the plan; used by the jump chips and the row panels */
 .storage--stone {
   --accent: #c9b78f;
 }
@@ -31,7 +31,7 @@
 .storage--gold {
   --accent: var(--gold);
 }
-.storage--grey {
+.storage--gray {
   --accent: var(--dim);
 }
 

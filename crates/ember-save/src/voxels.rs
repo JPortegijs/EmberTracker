@@ -1,4 +1,4 @@
-//! The voxels of a base section: the half-metre blocks in its build zone, from which the player's buildings are read.
+//! The voxels of a base section: the half-meter blocks in its build zone, from which the player's buildings are read.
 //!
 //! After the zone (see [`crate::world::altar`]) a base holds a u32 size, then that many bytes: a u8 (6), 256
 //! 16-byte material GUIDs, and chunks of 32³ voxels. A chunk is its corner (u16 x, height, z, in voxels), a u16 level
@@ -30,10 +30,10 @@ const MIXED_TRAILER: usize = 2;
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuiltCell {
-    /// Counted from the zone's centre like the build planner's cells: x eastwards and z northwards.
+    /// Counted from the zone's center like the build planner's cells: x eastwards and z northwards.
     pub x: i32,
     pub z: i32,
-    /// The top of the highest building voxel, in metres above the zone's centre.
+    /// The top of the highest building voxel, in meters above the zone's center.
     pub top: f64,
 }
 
@@ -100,9 +100,9 @@ pub fn built_cells(d: &[u8]) -> Result<Vec<BuiltCell>, SaveError> {
         return Err(layout("voxel chunks overrun their block"));
     }
 
-    let centre = (min[1] + max[1]) as f64 / 4.0;
+    let center = (min[1] + max[1]) as f64 / 4.0;
     let mut out: Vec<BuiltCell> =
-        cells.into_iter().map(|((x, z), top)| BuiltCell { x: x as i32, z: z as i32, top: (top + 1) as f64 / 2.0 - centre }).collect();
+        cells.into_iter().map(|((x, z), top)| BuiltCell { x: x as i32, z: z as i32, top: (top + 1) as f64 / 2.0 - center }).collect();
     out.sort_by_key(|c| (c.z, c.x));
     Ok(out)
 }
@@ -302,7 +302,7 @@ mod tests {
         // Brick 63 sits at x, height and z 24 to 31, outside a zone that ends at 24.
         bricks[63] = mixed(wall);
         let d = base_with_chunk([0, 0, 0], 24, [0, 0, 0], &bricks);
-        // The zone's centre is voxel 12, so voxels 0 to 7 along x are cells -3 (0 to 3) and -2 (4 to 7).
+        // The zone's center is voxel 12, so voxels 0 to 7 along x are cells -3 (0 to 3) and -2 (4 to 7).
         assert_eq!(built_cells(&d).unwrap(), [-3, -2].map(|x| BuiltCell { x, z: -3, top: 0.5 - 6.0 }).to_vec());
 
         assert_eq!(built_cells(&crate::world::testutil::base(1, [10, 10, 10], 80)).unwrap(), []);

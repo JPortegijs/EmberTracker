@@ -21,7 +21,7 @@ export type ScanResult = {
 export type Measure = "collected" | "discovered" | "completed" | "unknown";
 export type Group = "collections" | "progression" | "exploration";
 
-/** A position in metres: x grows eastwards, z northwards. */
+/** A position in meters: x grows eastwards, z northwards. */
 export type Pos = [number, number];
 
 /**
@@ -63,8 +63,8 @@ export type BiomePart = { id: string; title: string; found: number | null; total
 export type Biome = { name: string; parts: BiomePart[]; percent: number | null; revealed: number | null };
 
 /**
- * A base's Flame Altar, at the centre of its build zone. `id` is the base's GUID, which survives renumbered base
- * sections; `size` is the zone's side in metres and `level` is null when that isn't an altar level's size. `name` is
+ * A base's Flame Altar, at the center of its build zone. `id` is the base's GUID, which survives renumbered base
+ * sections; `size` is the zone's side in meters and `level` is null when that isn't an altar level's size. `name` is
  * the name the player gave it, null when it hasn't been renamed. `built` lists the zone's 2 m cells with building
  * blocks in them.
  */
@@ -81,7 +81,7 @@ export type Altar = {
 
 /**
  * A 2 m cell of an altar's zone with building blocks, counted like the build planner's cells. `top` is the highest
- * building block's top in metres above the zone's centre.
+ * building block's top in meters above the zone's center.
  */
 export type BuiltCell = { x: number; z: number; top: number };
 
@@ -112,8 +112,8 @@ export type Report = {
   biomes: Biome[];
   overall: { percent: number | null; included: string[] };
   warnings: string[];
-  /** `mapScale` is metres per map cell; 0 when there's no map. */
-  catalogue: { source: string; gameData: string; entries: number; mapScale: number };
+  /** `mapScale` is meters per map cell; 0 when there's no map. */
+  catalog: { source: string; gameData: string; entries: number; mapScale: number };
 };
 
 /** Another entry; `category` is empty when it has no page of its own. */

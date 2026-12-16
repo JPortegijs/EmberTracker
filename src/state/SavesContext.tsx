@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { analyseSaves, fileStamps, scanSaveFolders } from "../api/saves";
+import { analyzeSaves, fileStamps, scanSaveFolders } from "../api/saves";
 import { loadSelection, saveSelection } from "../lib/storage";
 import type { Report, ScanResult } from "../types/report";
 
@@ -8,10 +8,10 @@ const WATCH_INTERVAL_MS = 5000;
 type SavesState = {
   scan: ScanResult | null;
   report: Report | null;
-  analysedAt: Date | null;
+  analyzedAt: Date | null;
   error: string;
   scanning: boolean;
-  analysing: boolean;
+  analyzing: boolean;
   busy: boolean;
   watching: boolean;
   setWatching: (watching: boolean) => void;
@@ -30,36 +30,36 @@ export function SavesProvider({ children }: { children: ReactNode }) {
   const [characterPath, setCharacterPath] = useState("");
   const [worldPath, setWorldPath] = useState("");
   const [report, setReport] = useState<Report | null>(null);
-  const [analysing, setAnalysing] = useState(false);
-  const [analysedAt, setAnalysedAt] = useState<Date | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analyzedAt, setAnalyzedAt] = useState<Date | null>(null);
   const [error, setError] = useState("");
   const [watching, setWatching] = useState(true);
   const stamps = useRef<(number | null)[]>([]);
-  const analysedPaths = useRef<[string, string]>(["", ""]);
+  const analyzedPaths = useRef<[string, string]>(["", ""]);
   /** Numbers each analysis, so only the latest one's result is shown. */
   const latest = useRef(0);
   const started = useRef(false);
 
-  const analyse = useCallback(async (character: string, world: string, quiet = false) => {
+  const analyze = useCallback(async (character: string, world: string, quiet = false) => {
     if (!character) return;
     const request = ++latest.current;
-    setAnalysing(true);
+    setAnalyzing(true);
     try {
       // Stamped before reading, so a save written during the analysis is picked up by the next check.
       const before = await fileStamps([character, world]);
-      const result = await analyseSaves(character, world || null);
+      const result = await analyzeSaves(character, world || null);
       if (request !== latest.current) return;
       setReport(result);
-      setAnalysedAt(new Date());
+      setAnalyzedAt(new Date());
       setError("");
       stamps.current = before;
-      analysedPaths.current = [character, world];
+      analyzedPaths.current = [character, world];
       saveSelection({ character, world });
     } catch (e) {
       if (request !== latest.current) return;
       setError(quiet ? `The save changed but couldn't be read yet (${e}). Retrying shortly.` : String(e));
     } finally {
-      if (request === latest.current) setAnalysing(false);
+      if (request === latest.current) setAnalyzing(false);
     }
   }, []);
 
@@ -76,13 +76,13 @@ export function SavesProvider({ children }: { children: ReactNode }) {
       const world = saved.world === "" ? undefined : (worlds.find(f => f.path === saved.world) ?? worlds[0]);
       setCharacterPath(character?.path ?? "");
       setWorldPath(world?.path ?? "");
-      if (character) await analyse(character.path, world?.path ?? "");
+      if (character) await analyze(character.path, world?.path ?? "");
     } catch (e) {
       setError(String(e));
     } finally {
       setScanning(false);
     }
-  }, [analyse]);
+  }, [analyze]);
 
   useEffect(() => {
     if (started.current) return;
@@ -98,9 +98,9 @@ export function SavesProvider({ children }: { children: ReactNode }) {
       if (checking) return;
       checking = true;
       try {
-        const [character, world] = analysedPaths.current;
+        const [character, world] = analyzedPaths.current;
         const now = await fileStamps([character, world]);
-        if (now.some((s, i) => s !== stamps.current[i])) await analyse(character, world, true);
+        if (now.some((s, i) => s !== stamps.current[i])) await analyze(character, world, true);
       } catch {
         // The next check tries again.
       } finally {
@@ -108,28 +108,28 @@ export function SavesProvider({ children }: { children: ReactNode }) {
       }
     }, WATCH_INTERVAL_MS);
     return () => clearInterval(id);
-  }, [watching, hasReport, analyse]);
+  }, [watching, hasReport, analyze]);
 
   const pick = useCallback(
     (character: string, world: string) => {
       setCharacterPath(character);
       setWorldPath(world);
-      analyse(character, world);
+      analyze(character, world);
     },
-    [analyse],
+    [analyze],
   );
 
-  const refresh = useCallback(() => analyse(characterPath, worldPath), [analyse, characterPath, worldPath]);
+  const refresh = useCallback(() => analyze(characterPath, worldPath), [analyze, characterPath, worldPath]);
 
   const value = useMemo<SavesState>(
     () => ({
       scan,
       report,
-      analysedAt,
+      analyzedAt,
       error,
       scanning,
-      analysing,
-      busy: scanning || analysing,
+      analyzing,
+      busy: scanning || analyzing,
       watching,
       setWatching,
       characterPath,
@@ -141,10 +141,10 @@ export function SavesProvider({ children }: { children: ReactNode }) {
     [
       scan,
       report,
-      analysedAt,
+      analyzedAt,
       error,
       scanning,
-      analysing,
+      analyzing,
       watching,
       characterPath,
       worldPath,

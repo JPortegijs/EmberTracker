@@ -40,23 +40,23 @@ pub fn is_base(section: &str) -> bool {
     section.strip_prefix("base").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
-/// Voxels per metre in a base's build zone.
-const VOXELS_PER_METRE: f64 = 2.0;
-/// Metres per side of a level 1 altar's build zone; each level adds as much.
-const METRES_PER_LEVEL: u32 = 40;
+/// Voxels per meter in a base's build zone.
+const VOXELS_PER_METER: f64 = 2.0;
+/// Meters per side of a level 1 altar's build zone; each level adds as much.
+const METERS_PER_LEVEL: u32 = 40;
 
-/// The Flame Altar of a base: the centre of its build zone, which is a cube around the altar.
+/// The Flame Altar of a base: the center of its build zone, which is a cube around the altar.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Altar {
     /// The base's GUID as hex, which stays the same when the base sections are renumbered.
     pub id: String,
     pub section: String,
-    /// Metres: x eastwards and z northwards, like the catalogue's positions.
+    /// Meters: x eastwards and z northwards, like the catalog's positions.
     pub pos: [f64; 2],
-    /// The height of the zone's centre, in metres.
+    /// The height of the zone's center, in meters.
     pub height: f64,
-    /// The side of the build zone, in metres.
+    /// The side of the build zone, in meters.
     pub size: u32,
     /// 1 to 4; None when the zone's size isn't one of an altar level's.
     pub level: Option<u8>,
@@ -97,7 +97,7 @@ pub fn altar_name_id(entities: &[u8], guid: &[u8]) -> Option<u64> {
 }
 
 /// A base section: the base's GUID, then its build zone as the voxel coordinates (u32 x, height,
-/// z) of its lowest and highest corners, at [`VOXELS_PER_METRE`].
+/// z) of its lowest and highest corners, at [`VOXELS_PER_METER`].
 pub fn altar(section: &str, d: &[u8]) -> Result<Altar, SaveError> {
     let id = d.get(..16).ok_or_else(|| layout("base is too short"))?;
     let v: Vec<u32> = (0..6).map(|i| u32_at(d, 16 + i * 4)).collect::<Option<_>>().ok_or_else(|| layout("base is too short"))?;
@@ -106,14 +106,14 @@ pub fn altar(section: &str, d: &[u8]) -> Result<Altar, SaveError> {
     if max[1].checked_sub(min[1]) != Some(side) || max[2].checked_sub(min[2]) != Some(side) {
         return Err(layout("base zone isn't a cube"));
     }
-    let centre = |i: usize| (min[i] + max[i]) as f64 / 2.0 / VOXELS_PER_METRE;
-    let size = (side as f64 / VOXELS_PER_METRE) as u32;
-    let level = size.is_multiple_of(METRES_PER_LEVEL).then_some(size / METRES_PER_LEVEL).filter(|l| (1..=4).contains(l)).map(|l| l as u8);
+    let center = |i: usize| (min[i] + max[i]) as f64 / 2.0 / VOXELS_PER_METER;
+    let size = (side as f64 / VOXELS_PER_METER) as u32;
+    let level = size.is_multiple_of(METERS_PER_LEVEL).then_some(size / METERS_PER_LEVEL).filter(|l| (1..=4).contains(l)).map(|l| l as u8);
     Ok(Altar {
         id: id.iter().map(|b| format!("{b:02x}")).collect(),
         section: section.to_owned(),
-        pos: [centre(0), centre(2)],
-        height: centre(1),
+        pos: [center(0), center(2)],
+        height: center(1),
         size,
         level,
         name: None,
@@ -190,7 +190,7 @@ mod tests {
     }
 
     #[test]
-    fn recognises_base_sections() {
+    fn recognizes_base_sections() {
         assert!(is_base("base00") && is_base("base12"));
         assert!(!is_base("base") && !is_base("basement") && !is_base("chunk_1"));
     }

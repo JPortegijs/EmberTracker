@@ -162,32 +162,32 @@ pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 /// The flags of the last analysis, for entry details and the map.
 #[derive(Default)]
-struct Analysed(Mutex<Flags>);
+struct Analyzed(Mutex<Flags>);
 
 /// Saves are only ever opened for reading.
 #[tauri::command(async)]
-fn analyse_saves(character_path: String, world_path: Option<String>, analysed: State<Analysed>) -> Result<Report, String> {
+fn analyze_saves(character_path: String, world_path: Option<String>, analyzed: State<Analyzed>) -> Result<Report, String> {
     let character = fs::read(&character_path).map_err(|e| format!("Couldn't read {character_path}: {e}"))?;
     let world = match world_path.filter(|p| !p.is_empty()) {
         Some(p) => Some(fs::read(&p).map_err(|e| format!("Couldn't read {p}: {e}"))?),
         None => None,
     };
-    let a = ember_save::analyse_with_flags(&character, world.as_deref()).map_err(|e| e.to_string())?;
-    *lock(&analysed.0) = a.flags;
+    let a = ember_save::analyze_with_flags(&character, world.as_deref()).map_err(|e| e.to_string())?;
+    *lock(&analyzed.0) = a.flags;
     Ok(a.report)
 }
 
 /// None when the entry doesn't exist in the last analysis.
 #[tauri::command(async)]
-fn entry_detail(category: String, id: u32, analysed: State<Analysed>) -> Option<Detail> {
-    ember_save::detail::detail(&category, id, &lock(&analysed.0))
+fn entry_detail(category: String, id: u32, analyzed: State<Analyzed>) -> Option<Detail> {
+    ember_save::detail::detail(&category, id, &lock(&analyzed.0))
 }
 
 /// The map as raw bytes, row by row from the north (see `ember_save::map::north_up`); empty
-/// when the catalogue has no biome map.
+/// when the catalog has no biome map.
 #[tauri::command(async)]
-fn map_grid(analysed: State<Analysed>) -> Response {
-    Response::new(ember_save::map::north_up(lock(&analysed.0).fog.as_deref()))
+fn map_grid(analyzed: State<Analyzed>) -> Response {
+    Response::new(ember_save::map::north_up(lock(&analyzed.0).fog.as_deref()))
 }
 
 /// The in-game map's height map: a little-endian u16 per map cell, row by row from the north;
@@ -232,12 +232,12 @@ pub fn run() {
             let game_data = GameData::load(app.path().app_local_data_dir()?.join("gamedata"));
             game_data.start();
             app.manage(game_data);
-            app.manage(Analysed::default());
+            app.manage(Analyzed::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             scan_saves,
-            analyse_saves,
+            analyze_saves,
             entry_detail,
             map_grid,
             map_terrain,

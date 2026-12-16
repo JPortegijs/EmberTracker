@@ -1,4 +1,4 @@
-//! Game catalogue: which knowledge ids are items, recipes, Elixir Wells, Shroud Roots and places
+//! Game catalog: which knowledge ids are items, recipes, Elixir Wells, Shroud Roots and places
 //! or notes found in the world.
 //! Built from the game files by the `ember-gamedata` crate. A copy is embedded as a fallback; the
 //! app installs a freshly extracted one with [`install`] when the player's game version differs.
@@ -35,7 +35,7 @@ pub enum RewardKind {
     Root,
 }
 
-/// A position in whole metres: `[x, z]`, with x growing eastwards and z northwards.
+/// A position in whole meters: `[x, z]`, with x growing eastwards and z northwards.
 pub type Pos = [i32; 2];
 
 #[derive(Debug, Clone, Deserialize)]
@@ -162,7 +162,7 @@ pub struct Skill {
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct MapRuns {
     pub size: usize,
-    /// Metres per cell.
+    /// Meters per cell.
     pub scale: f64,
     pub runs: Vec<u32>,
 }
@@ -247,7 +247,7 @@ impl Catalog {
     }
 
     /// The biome grid, `map.size` cells square, with row r covering z from `r * scale`: row 0 is
-    /// in the south. Empty when the catalogue has none.
+    /// in the south. Empty when the catalog has none.
     pub fn biome_grid(&self) -> &[u8] {
         &self.index().grid
     }
@@ -283,8 +283,8 @@ fn entries<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<KnowledgeEntry>
         .collect())
 }
 
-/// The catalogue layout this crate reads. Bump it when the JSON or the way it's built changes, so
-/// stored catalogues written by an older app version are rebuilt instead of misread.
+/// The catalog layout this crate reads. Bump it when the JSON or the way it's built changes, so
+/// stored catalogs written by an older app version are rebuilt instead of misread.
 pub const FORMAT: u32 = 8;
 
 fn current() -> &'static RwLock<Arc<Catalog>> {
@@ -292,26 +292,26 @@ fn current() -> &'static RwLock<Arc<Catalog>> {
     CATALOG.get_or_init(|| RwLock::new(Arc::new(embedded())))
 }
 
-/// The catalogue that ships with the app.
+/// The catalog that ships with the app.
 pub fn embedded() -> Catalog {
-    serde_json::from_str(include_str!("../catalog/catalog.json")).expect("embedded catalogue is valid")
+    serde_json::from_str(include_str!("../catalog/catalog.json")).expect("embedded catalog is valid")
 }
 
-/// The catalogue in use: the installed one, or the embedded fallback.
+/// The catalog in use: the installed one, or the embedded fallback.
 pub fn catalog() -> Arc<Catalog> {
     current().read().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// Parses a catalogue without installing it.
+/// Parses a catalog without installing it.
 pub fn parse(json: &str) -> Result<Catalog, String> {
     let c: Catalog = serde_json::from_str(json).map_err(|e| e.to_string())?;
     if c.format != FORMAT {
-        return Err(format!("catalogue format {} isn't the supported format {FORMAT}", c.format));
+        return Err(format!("catalog format {} isn't the supported format {FORMAT}", c.format));
     }
     Ok(c)
 }
 
-/// Replaces the catalogue used by every later analysis.
+/// Replaces the catalog used by every later analysis.
 pub fn install(catalog: Catalog) {
     *current().write().unwrap_or_else(|e| e.into_inner()) = Arc::new(catalog);
 }
@@ -321,7 +321,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn embedded_catalogue_loads() {
+    fn embedded_catalog_loads() {
         let c = catalog();
         assert!(c.knowledge.len() > 1000);
         assert!(c.rewards.iter().any(|r| r.kind == RewardKind::Well));

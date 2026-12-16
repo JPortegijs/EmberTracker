@@ -157,7 +157,7 @@
     background 0.2s;
 }
 
-/* Centres the capitals rather than the font's line box, which sits them off-centre */
+/* Centers the capitals rather than the font's line box, which sits them off-center */
 .segmented__label {
   text-box: trim-both cap alphabetic;
 }

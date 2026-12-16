@@ -7,7 +7,7 @@ import { Select } from "../components/Select";
 import { cx } from "../lib/cx";
 import { pct } from "../lib/format";
 import { landmarks } from "../lib/landmarks";
-import { BIOME_COLOURS, useMapImage } from "../lib/mapImage";
+import { BIOME_COLORS, useMapImage } from "../lib/mapImage";
 import { BIOMES_PATH, entryLink } from "../routes";
 import { useSaves } from "../state/SavesContext";
 import type { Report } from "../types/report";
@@ -86,7 +86,7 @@ function MapExplorer({ report }: { report: Report }) {
           <MapView
             fill
             image={image}
-            scale={report.catalogue.mapScale}
+            scale={report.catalog.mapScale}
             markers={markers}
             biomes={biomes}
             focus={focus}
@@ -151,7 +151,7 @@ function MapExplorer({ report }: { report: Report }) {
             {report.biomes.map((b, i) => (
               <Link key={b.name} className="map-legend__row" to={BIOMES_PATH}>
                 <svg className="map-legend__swatch" viewBox="0 0 1 1">
-                  <rect width={1} height={1} fill={BIOME_COLOURS[i]} />
+                  <rect width={1} height={1} fill={BIOME_COLORS[i]} />
                 </svg>
                 <span className="map-legend__name">{b.name}</span>
                 <b className="map-legend__value">{pct(b.revealed)}</b>

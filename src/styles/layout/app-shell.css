@@ -92,7 +92,7 @@
   --sidebar-width: 76px;
 }
 
-/* Centred where the sidebar's edge meets the footer's 1px top rule (the footer is 52px tall). */
+/* Centered where the sidebar's edge meets the footer's 1px top rule (the footer is 52px tall). */
 .app-shell__collapse {
   position: absolute;
   bottom: 51.5px;

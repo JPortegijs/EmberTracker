@@ -92,12 +92,12 @@ const FOG_HEADER: usize = 13;
 const FOG_SIZE: usize = 1280;
 
 /// The `fogofwar` grid, `FOG_SIZE` cells square with row 0 in the north, if the layout is
-/// recognised. A cell above 127 is revealed.
+/// recognized. A cell above 127 is revealed.
 pub fn fog_cells(d: &[u8]) -> Option<&[u8]> {
     (d.len() == FOG_HEADER + FOG_SIZE * FOG_SIZE).then(|| &d[FOG_HEADER..])
 }
 
-/// Fraction of the `fogofwar` grid the character has revealed, if the layout is recognised.
+/// Fraction of the `fogofwar` grid the character has revealed, if the layout is recognized.
 /// The grid covers a square around Embervale, so it includes areas that can't be explored.
 pub fn fog_revealed(d: &[u8]) -> Option<f64> {
     let cells = fog_cells(d)?;

@@ -6,7 +6,7 @@ import type { Report } from "../types/report";
 import type { MapGap, MapRegion } from "./mapRender";
 import type { DetailResult, FogResult, LayerBlobs, TerrainResult, WorkerRequest } from "./mapWorker";
 
-export { BIOME_COLOURS, HIDDEN_SEA, type MapGap, type MapRegion } from "./mapRender";
+export { BIOME_COLORS, HIDDEN_SEA, type MapGap, type MapRegion } from "./mapRender";
 
 /** Rendered detail tiles kept for reuse. */
 const DETAIL_CACHE = 32;
@@ -22,7 +22,7 @@ export type MapLayers = { revealed: string; hidden: string };
 export type MapDetail = { tiles: number; tile: (column: number, row: number) => Promise<MapLayers | null> };
 /**
  * `layers` is the whole map, one pixel per cell; `fog` is a mask that's opaque where the character has uncovered the
- * map. `terrain`: drawn with relief and water; without it biomes are flat colours. `gapOverlay` tints the land still
+ * map. `terrain`: drawn with relief and water; without it biomes are flat colors. `gapOverlay` tints the land still
  * in the fog, and `gaps` are its connected stretches, largest first.
  */
 export type MapImage = {
@@ -95,7 +95,7 @@ function detailTiles(generation: number, tiles: number): MapDetail & { dispose: 
   };
 }
 
-/** The terrain of one game data generation: it only changes when a new catalogue and height map are installed. */
+/** The terrain of one game data generation: it only changes when a new catalog and height map are installed. */
 let terrainCache: { generation: number; terrain: Promise<Terrain | null> } | null = null;
 
 function loadTerrain(generation: number, detailCount: number, cells: Uint8Array) {

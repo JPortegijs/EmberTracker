@@ -14,7 +14,7 @@
   --ember: #e8913a;
   --blood: #e07a5f;
 
-  /* Map markers: more saturated than any biome colour, so they stand out on all terrain */
+  /* Map markers: more saturated than any biome color, so they stand out on all terrain */
   --marker-missing: #ff5a1f;
   --marker-found: #3dff6e;
 

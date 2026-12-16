@@ -1,4 +1,4 @@
-//! Rebuilds the catalogue bundled with the app (crates/ember-save/catalog/catalog.json) from the
+//! Rebuilds the catalog bundled with the app (crates/ember-save/catalog/catalog.json) from the
 //! installed game, and compares it with the previous one. Close Enshrouded first.
 //!
 //! cargo run --release --example update-catalog [-- <game folder>]
@@ -50,7 +50,7 @@ fn main() -> Result<(), String> {
         let gone: Vec<u64> = old.iter().copied().filter(|id| !built.ids.contains(&(*id as u32))).collect();
         let unique: HashSet<_> = gone.iter().collect();
         println!(
-            "Previous catalogue: {} of {} ids are still present{}",
+            "Previous catalog: {} of {} ids are still present{}",
             old.len() - gone.len(),
             old.len(),
             if unique.is_empty() { String::new() } else { format!("; missing {gone:?}") }

@@ -1,4 +1,4 @@
-//! Builds EmberTracker's catalogue and item icons from the player's installed copy of Enshrouded,
+//! Builds EmberTracker's catalog and item icons from the player's installed copy of Enshrouded,
 //! so they match the game version the player has. Run [`refresh`] when [`needs_refresh`] says so.
 //!
 //! Layout of the data folder:
@@ -33,7 +33,7 @@ pub enum Step {
     DownloadingTools,
     ReadingGameFiles,
     ExportingIcons,
-    BuildingCatalogue,
+    BuildingCatalog,
     Saving,
 }
 
@@ -122,7 +122,7 @@ pub fn needs_refresh(stored: Option<&Stored>, game: &GameInstall) -> bool {
     stored.is_none_or(|s| s.catalog.game_build != game.build || !s.icons.is_dir() || s.data_version != DATA_VERSION)
 }
 
-/// Rejects a catalogue that parsed but is clearly incomplete, e.g. after a game update moved things.
+/// Rejects a catalog that parsed but is clearly incomplete, e.g. after a game update moved things.
 fn check(catalog: &Catalog) -> Result<(), String> {
     if catalog.knowledge.len() < 1000 {
         return Err(format!("only {} items and recipes were found", catalog.knowledge.len()));
@@ -189,7 +189,7 @@ pub fn refresh(game: &GameInstall, data_dir: &Path, progress: &dyn Fn(Step)) -> 
         let export = work.join("export");
         extract::export(&tools, &game.dir, &export)?;
 
-        progress(Step::BuildingCatalogue);
+        progress(Step::BuildingCatalog);
         let texts_path = export.join("translations-en.json");
         let texts = fs::read_to_string(&texts_path).map_err(io_err("read", &texts_path))?;
         let texts = builder::Texts::from_json(texts.trim_start_matches('\u{feff}'))?;

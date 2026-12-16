@@ -58,7 +58,9 @@ export function BiomeCard({ b }: { b: Biome }) {
               Map uncovered
               <ChevronRight className="biome-parts__chevron" size={14} />
             </span>
-            <b className="biome-parts__value">{pct(b.revealed)}</b>
+            <b className={cx("biome-parts__value", b.revealed >= 100 && "biome-parts__value--done")}>
+              {pct(b.revealed)}
+            </b>
           </Link>
         )}
       </div>

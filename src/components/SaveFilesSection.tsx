@@ -66,7 +66,7 @@ export function SaveFilesSection() {
               <SelectableRow selected={worldPath === ""} onSelect={() => pick(characterPath, "")}>
                 <div className="file-row__info">
                   <b className="file-row__name">No world save</b>
-                  <small className="file-row__meta">Analyse the character on its own</small>
+                  <small className="file-row__meta">Analyze the character on its own</small>
                 </div>
               </SelectableRow>
               {worlds.map(f => (
@@ -111,8 +111,8 @@ export function SaveFilesSection() {
         </div>
         {report && (
           <p className="copy copy--fine">
-            Catalogue: {report.catalogue.entries.toLocaleString()} entries · {report.catalogue.gameData}.{" "}
-            {report.catalogue.source}.
+            Catalog: {report.catalog.entries.toLocaleString()} entries · {report.catalog.gameData}.{" "}
+            {report.catalog.source}.
           </p>
         )}
       </section>

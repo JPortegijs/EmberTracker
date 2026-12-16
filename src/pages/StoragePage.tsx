@@ -225,7 +225,7 @@ function PlanView({
               g.chests.map(c => (
                 <button
                   key={c.number}
-                  className={cx("storage__chip", `storage--${g.colour}`)}
+                  className={cx("storage__chip", `storage--${g.color}`)}
                   onClick={() =>
                     document
                       .getElementById(`chest-${c.number}`)
@@ -272,7 +272,7 @@ function GroupSection({ g }: { g: FilledGroup }) {
   const first = g.chests[0].number;
   const last = g.chests[g.chests.length - 1].number;
   return (
-    <section className={cx("panel", "storage-category", `storage--${g.colour}`)}>
+    <section className={cx("panel", "storage-category", `storage--${g.color}`)}>
       <div className="panel__head panel__head--center">
         <div className="storage-category__title">
           <div className="storage-category__badge">
@@ -299,7 +299,7 @@ function GroupSection({ g }: { g: FilledGroup }) {
 /** Items no chest takes, when the plan has no catch-all chest. */
 function Unsorted({ items, empty }: { items: StoredItem[]; empty: boolean }) {
   return (
-    <section className="panel storage-category storage--grey">
+    <section className="panel storage-category storage--gray">
       <div className="panel__head panel__head--center">
         <div>
           <h2 className="panel__title panel__title--flush">Not in a chest yet</h2>

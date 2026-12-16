@@ -6,7 +6,7 @@ import { fmtTime } from "../lib/format";
 import { useSaves } from "../state/SavesContext";
 
 export function Footer() {
-  const { report, watching, setWatching, analysedAt } = useSaves();
+  const { report, watching, setWatching, analyzedAt } = useSaves();
 
   return (
     <footer className="app-shell__footer app-footer">
@@ -32,7 +32,7 @@ export function Footer() {
               {watching ? <Eye size={13} /> : <EyeOff size={13} />}
               {watching ? "WATCHING SAVE" : "WATCH PAUSED"}
             </button>
-            {analysedAt && <span>UPDATED {fmtTime(analysedAt)}</span>}
+            {analyzedAt && <span>UPDATED {fmtTime(analyzedAt)}</span>}
             <span className="app-footer__separator" />
           </>
         )}

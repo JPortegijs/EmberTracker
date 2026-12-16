@@ -53,8 +53,8 @@ export const GROUP_ICONS: Record<string, { label: string; icon: LucideIcon }> = 
   inbox: { label: "Inbox", icon: Inbox },
 };
 
-/** Accent colours for a row of chests; each names a CSS modifier (`storage--stone`). */
-export const GROUP_COLOURS = [
+/** Accent colors for a row of chests; each names a CSS modifier (`storage--stone`). */
+export const GROUP_COLORS = [
   { id: "stone", label: "Stone" },
   { id: "violet", label: "Violet" },
   { id: "blood", label: "Blood" },
@@ -64,10 +64,10 @@ export const GROUP_COLOURS = [
   { id: "copper", label: "Copper" },
   { id: "ember", label: "Ember" },
   { id: "gold", label: "Gold" },
-  { id: "grey", label: "Grey" },
+  { id: "gray", label: "Gray" },
 ] as const;
 
-export type GroupColour = (typeof GROUP_COLOURS)[number]["id"];
+export type GroupColor = (typeof GROUP_COLORS)[number]["id"];
 
 /** Items of report category `source` whose debug name matches `match`, a regular expression that ignores case. */
 export type Rule = { source: string; match: string };
@@ -79,7 +79,7 @@ export type Section = { title?: string; items?: string[]; rules?: Rule[] };
 export type Chest = { name: string; note: string; sections: Section[]; catchAll?: boolean };
 
 /** A row of chests on the page. `icon` is a key of `GROUP_ICONS`. */
-export type ChestGroup = { title: string; icon: string; colour: GroupColour; chests: Chest[] };
+export type ChestGroup = { title: string; icon: string; color: GroupColor; chests: Chest[] };
 
 export type StoragePlan = { groups: ChestGroup[] };
 
@@ -242,14 +242,20 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const list = (v: unknown) => (Array.isArray(v) ? (v as unknown[]) : []);
 const objects = (v: unknown) =>
   list(v).filter((x): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x));
-const isColour = (v: unknown): v is GroupColour => GROUP_COLOURS.some(c => c.id === v);
+const isColor = (v: unknown): v is GroupColor => GROUP_COLORS.some(c => c.id === v);
+/** Plans saved before the switch to American spelling have `colour`, and `grey` for gray. */
+const color = (r: Record<string, unknown>): GroupColor => {
+  const v = r.color ?? r.colour;
+  const id = v === "grey" ? "gray" : v;
+  return isColor(id) ? id : "gold";
+};
 
-/** A plan from parsed JSON, keeping what's valid: unknown icons and colours fall back, unknown sources are dropped. */
+/** A plan from parsed JSON, keeping what's valid: unknown icons and colors fall back, unknown sources are dropped. */
 export function parseStoragePlan(raw: unknown): StoragePlan {
   const groups = objects((raw as { groups?: unknown })?.groups).map((r): ChestGroup => ({
     title: str(r.title),
     icon: typeof r.icon === "string" && r.icon in GROUP_ICONS ? r.icon : "package",
-    colour: isColour(r.colour) ? r.colour : "gold",
+    color: color(r),
     chests: objects(r.chests).map((r): Chest => {
       const chest: Chest = {
         name: str(r.name),

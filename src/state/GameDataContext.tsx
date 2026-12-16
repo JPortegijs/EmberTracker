@@ -18,7 +18,7 @@ const GameDataContext = createContext<GameDataValue | null>(null);
 /** The status is a small flat object, so comparing its JSON is enough. */
 const same = (a: GameDataStatus | null, b: GameDataStatus) => a !== null && JSON.stringify(a) === JSON.stringify(b);
 
-/** Follows the background job that extracts the catalogue and icons from the installed game. */
+/** Follows the background job that extracts the catalog and icons from the installed game. */
 export function GameDataProvider({ children }: { children: ReactNode }) {
   const { refresh } = useSaves();
   const [status, setStatus] = useState<GameDataStatus | null>(null);

@@ -3,8 +3,8 @@ import type { Detail, Report, ScanResult } from "../types/report";
 
 export const scanSaveFolders = (customPath: string | null) => invoke<ScanResult>("scan_saves", { customPath });
 
-export const analyseSaves = (characterPath: string, worldPath: string | null) =>
-  invoke<Report>("analyse_saves", { characterPath, worldPath });
+export const analyzeSaves = (characterPath: string, worldPath: string | null) =>
+  invoke<Report>("analyze_saves", { characterPath, worldPath });
 
 /** Null when the entry isn't in the last analysis. */
 export const entryDetail = (category: string, id: number) => invoke<Detail | null>("entry_detail", { category, id });

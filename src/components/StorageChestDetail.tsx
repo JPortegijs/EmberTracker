@@ -64,7 +64,7 @@ export function StorageChestDetail({
   const stored = filled?.sections.flatMap(s => s.items) ?? [];
 
   return (
-    <div className={cx("storage-chest", `storage--${group.colour}`)}>
+    <div className={cx("storage-chest", `storage--${group.color}`)}>
       <section className="panel storage-chest__head">
         <div className="storage-chest__nav">
           <button className="button button--text" onClick={onClose}>

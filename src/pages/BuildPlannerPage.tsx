@@ -10,7 +10,7 @@ import {
   ALTAR_LEVELS,
   altarSize,
   boardPoint,
-  CELL_METRES,
+  CELL_METERS,
   cellKey,
   exportFileName,
   exportPlan,
@@ -77,13 +77,13 @@ const TOOLS = [
   { id: "rectangle", label: "Rectangle", icon: Square, key: "r" },
 ] as const;
 
-/** Metres from the altar's centre to the middle of a cell, as "3 m east". */
+/** Meters from the altar's center to the middle of a cell, as "3 m east". */
 function offset(cells: number, positive: string, negative: string) {
-  const metres = (cells + 0.5) * CELL_METRES;
-  return `${Math.abs(metres)} m ${metres >= 0 ? positive : negative}`;
+  const meters = (cells + 0.5) * CELL_METERS;
+  return `${Math.abs(meters)} m ${meters >= 0 ? positive : negative}`;
 }
 
-const area = (cells: number) => (cells * CELL_METRES * CELL_METRES).toLocaleString();
+const area = (cells: number) => (cells * CELL_METERS * CELL_METERS).toLocaleString();
 const tileLabel = (tile?: Tile) => TILES.find(t => t.id === tile)?.label;
 
 const MAP_OPACITY: Record<BuildMapMode, number> = { off: 0, faint: 0.45, clear: 0.9 };
@@ -92,10 +92,10 @@ const MAP_LABELS: Record<BuildMapMode, string> = { off: "Off", faint: "Faint", c
 /** Shades for the save's buildings, from the lowest top in the zone to the highest. */
 const BUILT_SHADES = 4;
 
-/** Metres above or below the altar's centre, as "6 m above". */
-function heightLabel(metres: number) {
-  const m = Math.round(Math.abs(metres));
-  return m === 0 ? "level with" : `${m} m ${metres > 0 ? "above" : "below"}`;
+/** Meters above or below the altar's center, as "6 m above". */
+function heightLabel(meters: number) {
+  const m = Math.round(Math.abs(meters));
+  return m === 0 ? "level with" : `${m} m ${meters > 0 ? "above" : "below"}`;
 }
 
 /**
@@ -289,7 +289,7 @@ function Planner({
             altar,
             altars,
             image: image && report && mapMode !== "off" ? image : null,
-            scale: report?.catalogue.mapScale ?? 0,
+            scale: report?.catalog.mapScale ?? 0,
             opacity: MAP_OPACITY[mapMode],
             built: showBuilt ? built : [],
           }
@@ -385,7 +385,7 @@ function Planner({
               ))}
             </div>
             <p className="copy copy--fine">
-              A {size} × {size} m build zone: {2 * half} × {2 * half} cells of {CELL_METRES} m, with the altar in the
+              A {size} × {size} m build zone: {2 * half} × {2 * half} cells of {CELL_METERS} m, with the altar in the
               middle.
             </p>
           </div>
@@ -575,7 +575,7 @@ function Planner({
             </p>
           )}
           <p className="copy copy--fine">
-            North is up. Thin lines mark every {CELL_METRES} m, the brighter ones every {5 * CELL_METRES} m. Drag to
+            North is up. Thin lines mark every {CELL_METERS} m, the brighter ones every {5 * CELL_METERS} m. Drag to
             paint, and use 1–{TILES.length} to pick a tile, E for the eraser, B and R for the tools.
             {survivors.length > 0 && " Drag a survivor onto the grid to give them a home."}
             {altar && " Dashed squares are the zones of your other altars nearby."} The plan is kept on this PC; Export
@@ -609,8 +609,8 @@ function Avatar({ survivor }: { survivor: Survivor }) {
 }
 
 function rectSize(a: Cell, b: Cell) {
-  const w = (Math.abs(a.x - b.x) + 1) * CELL_METRES;
-  const d = (Math.abs(a.z - b.z) + 1) * CELL_METRES;
+  const w = (Math.abs(a.x - b.x) + 1) * CELL_METERS;
+  const d = (Math.abs(a.z - b.z) + 1) * CELL_METERS;
   return `${w} × ${d} m, ${(w * d).toLocaleString()} m²`;
 }
 
@@ -884,7 +884,7 @@ function Board({
   };
   const margin = half / 10;
   const extent = half + margin;
-  // The square viewBox is centred in the element, so a wide or tall board shows more on two sides.
+  // The square viewBox is centered in the element, so a wide or tall board shows more on two sides.
   const [aspect, setAspect] = useState(1);
   useLayoutEffect(() => {
     const el = svg.current;
@@ -903,7 +903,7 @@ function Board({
   const neighbours = site
     ? site.altars
         .filter(a => a.id !== site.altar.id)
-        .map(a => ({ altar: a, ...boardPoint(a.pos, site.altar.pos), half: a.size / 2 / CELL_METRES }))
+        .map(a => ({ altar: a, ...boardPoint(a.pos, site.altar.pos), half: a.size / 2 / CELL_METERS }))
         .filter(n => Math.abs(n.x) - n.half < reach.x && Math.abs(n.y) - n.half < reach.y)
     : [];
 

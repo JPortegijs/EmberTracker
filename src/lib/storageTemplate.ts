@@ -393,7 +393,7 @@ const WEAPONS: Section[] = [
   { title: "Staves", rules: [{ source: "weapons", match: "_2H_(Lore_)?Staff" }] },
   { title: "Wands", rules: [{ source: "weapons", match: "_1H_(Lore_)?Wand" }] },
 ];
-const ARMOUR: Section[] = [
+const ARMOR: Section[] = [
   { title: "Shields and wards", rules: [{ source: "equipment", match: "^_*(Craft_)?(Shield|Ward)_" }] },
   { title: "Helmets", rules: [{ source: "equipment", match: "^_*Armor_.*_Helmet" }] },
   { title: "Chest armor", rules: [{ source: "equipment", match: "^_*Armor_.*_Chest" }] },
@@ -476,7 +476,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
     {
       title: "Raw resources",
       icon: "mountain",
-      colour: "stone",
+      color: "stone",
       chests: [
         {
           name: "Wood & Plants",
@@ -501,7 +501,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
     {
       title: "Shroud & alchemy",
       icon: "flask",
-      colour: "violet",
+      color: "violet",
       chests: [
         { name: "Shroud Materials", note: "Everything that comes out of the Shroud", sections: [{ items: SHROUD }] },
         {
@@ -519,7 +519,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
     {
       title: "Creatures & cloth",
       icon: "paw",
-      colour: "blood",
+      color: "blood",
       chests: [
         { name: "Animal Parts", note: "Fur, bones, scales and organs", sections: [{ items: ANIMAL_PARTS }] },
         { name: "Cloth & Leather", note: "Thread, fabric, leather and paper", sections: [{ items: CLOTH }] },
@@ -528,7 +528,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
     {
       title: "Farm & kitchen",
       icon: "wheat",
-      colour: "green",
+      color: "green",
       chests: [
         { name: "Seedlings", note: "Every seedling, ready to plant", sections: [SEEDLINGS] },
         { name: "Crops, Soil & Feed", note: "Harvest, farm soils and animal feed", sections: [CROPS, SOIL, FEED] },
@@ -543,7 +543,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
     {
       title: "Building & crafting",
       icon: "hammer",
-      colour: "copper",
+      color: "copper",
       chests: [
         { name: "Building Blocks", note: "Every kind of block", sections: [BLOCKS] },
         {
@@ -566,7 +566,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
     {
       title: "Combat",
       icon: "swords",
-      colour: "ember",
+      color: "ember",
       chests: [
         { name: "Arrows & Throwables", note: "Arrows, bombs and traps", sections: [ARROWS, THROWABLES, TRAPS] },
         { name: "Spells", note: "More than fit; you only keep a few at a time", sections: [SPELLS] },
@@ -576,7 +576,7 @@ export const TEMPLATE_PLAN: StoragePlan = {
     {
       title: "Keepsakes",
       icon: "landmark",
-      colour: "gold",
+      color: "gold",
       chests: [
         {
           name: "Rare Loot & Trophies",
@@ -599,10 +599,10 @@ export const TEMPLATE_PLAN: StoragePlan = {
     {
       title: "Spill-over",
       icon: "archive",
-      colour: "grey",
+      color: "gray",
       chests: [
         { name: "Weapons", note: "Far more than fit; keep only what you use", sections: WEAPONS },
-        { name: "Armour & Rings", note: "Far more than fit; keep only what you use", sections: ARMOUR },
+        { name: "Armor & Rings", note: "Far more than fit; keep only what you use", sections: ARMOR },
         {
           name: "Furniture & Decor",
           note: "Far more than fit; keep only what you build with",

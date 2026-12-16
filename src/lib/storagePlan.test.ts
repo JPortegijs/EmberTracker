@@ -80,7 +80,7 @@ describe("fillPlan", () => {
 
   it("keeps items nothing takes apart when no chest is the catch-all", () => {
     const plan: StoragePlan = {
-      groups: [{ title: "Row", icon: "package", colour: "gold", chests: [{ name: "A", note: "", sections: [] }] }],
+      groups: [{ title: "Row", icon: "package", color: "gold", chests: [{ name: "A", note: "", sections: [] }] }],
     };
     const filled = fillPlan(plan, [category("materials", [entry("Mystery Goo", "Something_New")])]);
     expect(filled.groups[0].chests[0].sections).toEqual([]);
@@ -93,7 +93,7 @@ describe("fillPlan", () => {
         {
           title: "Row",
           icon: "package",
-          colour: "gold",
+          color: "gold",
           chests: [{ name: "A", note: "", sections: [{ rules: [{ source: "materials", match: "(" }] }] }],
         },
       ],
@@ -126,7 +126,7 @@ describe("placeItem", () => {
         {
           title: "Row",
           icon: "package",
-          colour: "gold",
+          color: "gold",
           chests: [
             { name: "A", note: "", sections: [{ items: ["Wood Logs", "Stone"] }] },
             { name: "B", note: "", sections: [{}, { items: ["Resin"] }] },
@@ -152,7 +152,7 @@ describe("plan files", () => {
         {
           title: "Row",
           icon: "no-such-icon",
-          colour: "plaid",
+          color: "plaid",
           chests: [
             {
               name: "A",
@@ -169,11 +169,16 @@ describe("plan files", () => {
         {
           title: "Row",
           icon: "package",
-          colour: "gold",
+          color: "gold",
           chests: [{ name: "A", note: "", sections: [{ items: ["Wood Logs"] }] }],
         },
       ],
     });
+  });
+
+  it("reads the British `colour` and `grey` of older plans", () => {
+    const plan = parseStoragePlan({ groups: [{ title: "Row", icon: "package", colour: "grey", chests: [] }] });
+    expect(plan.groups[0].color).toBe("gray");
   });
 
   it("refuses files that aren't an exported plan", () => {

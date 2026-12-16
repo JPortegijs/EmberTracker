@@ -4,8 +4,8 @@
  * needs a new mask.
  */
 
-/** Biome colours, in report biome order (Springlands first). */
-export const BIOME_COLOURS = ["#86a94e", "#4f8a55", "#6c5a7c", "#b9a05c", "#d4a35b", "#c9d4de", "#47939a", "#b0553a"];
+/** Biome colors, in report biome order (Springlands first). */
+export const BIOME_COLORS = ["#86a94e", "#4f8a55", "#6c5a7c", "#b9a05c", "#d4a35b", "#c9d4de", "#47939a", "#b0553a"];
 const OUTSIDE = "#1d1813";
 const WATER = "#2c4a5c";
 const COAST = "#1b2f3b";
@@ -45,7 +45,7 @@ export type Layers = { revealed: Pixels; hidden: Pixels };
 export type Pixels = Uint8ClampedArray<ArrayBuffer>;
 
 const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-const PALETTE = [OUTSIDE, ...BIOME_COLOURS].map(rgb);
+const PALETTE = [OUTSIDE, ...BIOME_COLORS].map(rgb);
 const [WATER_RGB, COAST_RGB] = [rgb(WATER), rgb(COAST)];
 /** The sea as hidden in the fog, which surrounds the map with terrain. */
 export const HIDDEN_SEA = `rgb(${WATER_RGB.map(c => Math.round(c * HIDDEN)).join(" ")})`;
@@ -285,7 +285,7 @@ export function fogGaps(cells: Uint8Array, land: Uint8Array | null) {
 
 /**
  * The whole map, one pixel per cell. With `heights` of the same size, it's drawn with hill shading, contour lines and
- * the sea; without, biomes are flat colours. Null when `cells` isn't square.
+ * the sea; without, biomes are flat colors. Null when `cells` isn't square.
  */
 export function renderTerrain(cells: Uint8Array, heights: Uint16Array) {
   const size = mapSize(cells);
@@ -300,10 +300,10 @@ export function renderTerrain(cells: Uint8Array, heights: Uint16Array) {
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
       const i = y * size + x;
-      let colour = PALETTE[cells[i] & ~REVEALED] ?? PALETTE[0];
+      let color = PALETTE[cells[i] & ~REVEALED] ?? PALETTE[0];
       let k = 1;
       if (wet(x, y)) {
-        colour = wet(x - 1, y) && wet(x + 1, y) && wet(x, y - 1) && wet(x, y + 1) ? WATER_RGB : COAST_RGB;
+        color = wet(x - 1, y) && wet(x + 1, y) && wet(x, y - 1) && wet(x, y + 1) ? WATER_RGB : COAST_RGB;
       } else if (terrain) {
         const v = height(x, y);
         const slope = height(x + 1, y) - height(x - 1, y) - (height(x, y + 1) - height(x, y - 1));
@@ -315,7 +315,7 @@ export function renderTerrain(cells: Uint8Array, heights: Uint16Array) {
         )
           k *= 0.82;
       }
-      put(out, i, colour[0], colour[1], colour[2], k);
+      put(out, i, color[0], color[1], color[2], k);
     }
   const biomeAt = (x: number, y: number) => (wet(x, y) ? -1 : (cells[y * size + x] & ~REVEALED) - 1);
   return { size, terrain, sea, layers: out, regions: regions(biomeAt, size) };
@@ -323,7 +323,7 @@ export function renderTerrain(cells: Uint8Array, heights: Uint16Array) {
 
 /**
  * Draws detail tiles like `renderTerrain` draws the whole map, but with the detail height's fine relief on top and
- * with colours and heights blended between cells. Contour lines follow the height map alone, so they stay smooth.
+ * with colors and heights blended between cells. Contour lines follow the height map alone, so they stay smooth.
  * `draw` takes the tile at `column` from the west and `row` from the north and its decoded BC4 values.
  */
 export function detailRenderer(cells: Uint8Array, heights: Uint16Array, sea: number, tiles: number) {
@@ -341,7 +341,7 @@ export function detailRenderer(cells: Uint8Array, heights: Uint16Array, sea: num
     const perCell = side / (size / tiles);
     const [left, top] = [column * (size / tiles), row * (size / tiles)];
     const at = (x: number, y: number) => Math.min(side - 1, Math.max(0, y)) * side + Math.min(side - 1, Math.max(0, x));
-    // Where a pixel's centre falls between the centres of the four cells around it.
+    // Where a pixel's center falls between the centers of the four cells around it.
     const corner = new Int32Array(side * side);
     const weights = new Float32Array(side * side * 2);
     const base = new Float32Array(side * side);

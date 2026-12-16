@@ -17,9 +17,9 @@ import { Sidebar } from "./Sidebar";
 const FIT_PATHS = [OVERVIEW_PATH, MAP_PATH, BUILD_PATH];
 
 export function AppLayout() {
-  const { error, report, scanning, analysing } = useSaves();
+  const { error, report, scanning, analyzing } = useSaves();
   const { pathname } = useLocation();
-  const loading = !report && (scanning || analysing) && pathname !== SETTINGS_PATH;
+  const loading = !report && (scanning || analyzing) && pathname !== SETTINGS_PATH;
   const [collapsed, setCollapsed] = useState(loadSidebarCollapsed);
   const toggleSidebar = () => setCollapsed(c => !c);
   const update = useAppUpdate();

@@ -122,7 +122,7 @@ describe("fogGaps", () => {
 });
 
 describe("renderTerrain", () => {
-  it("draws flat biome colours without a height map, darker in the fog", () => {
+  it("draws flat biome colors without a height map, darker in the fog", () => {
     const drawn = renderTerrain(new Uint8Array(16).fill(1), new Uint16Array())!;
     expect(drawn.terrain).toBe(false);
     // Springlands is #86a94e.

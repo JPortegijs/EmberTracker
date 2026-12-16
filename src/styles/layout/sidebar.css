@@ -286,7 +286,13 @@
 .sidebar--collapsed .nav__item {
   grid-template-columns: 20px;
   justify-content: center;
+  aspect-ratio: 1;
   padding-inline: 0;
+}
+
+/* Keeps the footer's height, so the top borders stay aligned. */
+.sidebar--collapsed .nav--utility .nav__item {
+  aspect-ratio: auto;
 }
 
 /* Stands in for the character card, with a rule where the journey's label would be. */

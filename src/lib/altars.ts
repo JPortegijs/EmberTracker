@@ -3,7 +3,7 @@ import { landmarks } from "./landmarks";
 import type { Altar, Report } from "../types/report";
 
 /** A landmark further than this from an altar doesn't name it. */
-const NEAR_METRES = 600;
+const NEAR_METERS = 600;
 
 /**
  * An altar of the selected world, numbered in base order, with the closest landmark for altars the player hasn't
@@ -20,7 +20,7 @@ export function namedAltars(report: Report): NamedAltar[] {
   const places = landmarks(report);
   const altars = (world?.altars ?? []).map((a, i) => {
     let near: string | null = null;
-    let best = NEAR_METRES;
+    let best = NEAR_METERS;
     for (const l of places) {
       const d = Math.hypot(l.pos[0] - a.pos[0], l.pos[1] - a.pos[1]);
       if (d < best) [best, near] = [d, l.name];

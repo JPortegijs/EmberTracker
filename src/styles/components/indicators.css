@@ -53,7 +53,7 @@
   background: var(--gold);
   box-shadow: 0 0 6px #ecd79988;
 }
-/* Sized to the text, and centred on its lowercase letters and old-style figures */
+/* Sized to the text, and centered on its lowercase letters and old-style figures */
 .path-hint {
   display: inline-flex;
   vertical-align: -0.23em;

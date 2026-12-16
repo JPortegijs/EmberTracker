@@ -1,7 +1,7 @@
-/** Metres per grid cell: the size of the game's 2 m foundations, walls and ceilings. */
-export const CELL_METRES = 2;
+/** Meters per grid cell: the size of the game's 2 m foundations, walls and ceilings. */
+export const CELL_METERS = 2;
 
-/** An altar's build zone is a cube this many metres along each side, with the altar at its centre. */
+/** An altar's build zone is a cube this many meters along each side, with the altar at its center. */
 export const ALTAR_LEVELS = [
   { level: 1, size: 40 },
   { level: 2, size: 80 },
@@ -11,7 +11,7 @@ export const ALTAR_LEVELS = [
 
 export type AltarLevel = (typeof ALTAR_LEVELS)[number]["level"];
 
-/** `id` also names the tile's CSS modifier, which sets its colour. */
+/** `id` also names the tile's CSS modifier, which sets its color. */
 export const TILES = [
   { id: "home", label: "Home", hint: "Rooms where survivors live" },
   { id: "path", label: "Path", hint: "Roads and courtyards" },
@@ -22,7 +22,7 @@ export const TILES = [
 
 export type Tile = (typeof TILES)[number]["id"];
 
-/** A cell counted from the altar's centre: x grows eastwards and z northwards, so the cells around it are -1 and 0. */
+/** A cell counted from the altar's center: x grows eastwards and z northwards, so the cells around it are -1 and 0. */
 export type Cell = { x: number; z: number };
 
 /** Painted cells by `x,z`. Cells outside the current zone are kept, so lowering the level doesn't lose them. */
@@ -54,8 +54,8 @@ const PLAN_KEY = "embertracker.buildPlan";
 
 export const altarSize = (level: AltarLevel) => ALTAR_LEVELS.find(l => l.level === level)!.size;
 
-/** Cells from the altar's centre to the zone's edge. */
-export const halfCells = (level: AltarLevel) => altarSize(level) / CELL_METRES / 2;
+/** Cells from the altar's center to the zone's edge. */
+export const halfCells = (level: AltarLevel) => altarSize(level) / CELL_METERS / 2;
 
 export const cellKey = ({ x, z }: Cell) => `${x},${z}`;
 
@@ -69,7 +69,7 @@ export function inZone({ x, z }: Cell, level: AltarLevel) {
   return x >= -h && x < h && z >= -h && z < h;
 }
 
-/** The altar itself takes the four cells around the centre, which can't be painted. */
+/** The altar itself takes the four cells around the center, which can't be painted. */
 export const isAltar = ({ x, z }: Cell) => (x === -1 || x === 0) && (z === -1 || z === 0);
 
 /** Every cell of the rectangle with corners `a` and `b`. */
@@ -213,16 +213,16 @@ export const paintedCells = ({ cells, level }: BuildPlan) =>
   Object.values(tally(cells, level).counts).reduce((n, c) => n + c, 0);
 
 /**
- * The SVG transform that draws the map, in map cells (`scale` metres each, `size` a side, row 0 in the north), on the
- * board around an altar at `pos`. The board counts cells of `CELL_METRES` from the altar, with y growing southwards.
+ * The SVG transform that draws the map, in map cells (`scale` meters each, `size` a side, row 0 in the north), on the
+ * board around an altar at `pos`. The board counts cells of `CELL_METERS` from the altar, with y growing southwards.
  */
 export function mapTransform(pos: [number, number], scale: number, size: number) {
-  const unit = scale / CELL_METRES;
-  return { x: -pos[0] / CELL_METRES, y: (pos[1] - size * scale) / CELL_METRES, unit };
+  const unit = scale / CELL_METERS;
+  return { x: -pos[0] / CELL_METERS, y: (pos[1] - size * scale) / CELL_METERS, unit };
 }
 
-/** A point in metres on the board around an altar at `origin`. */
+/** A point in meters on the board around an altar at `origin`. */
 export const boardPoint = (pos: [number, number], origin: [number, number]) => ({
-  x: (pos[0] - origin[0]) / CELL_METRES,
-  y: -(pos[1] - origin[1]) / CELL_METRES,
+  x: (pos[0] - origin[0]) / CELL_METERS,
+  y: -(pos[1] - origin[1]) / CELL_METERS,
 });

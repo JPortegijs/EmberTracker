@@ -127,7 +127,7 @@ describe("altarLevel", () => {
 });
 
 describe("placing the map", () => {
-  it("puts the altar's position at the board's centre", () => {
+  it("puts the altar's position at the board's center", () => {
     // A 1280-cell map at 8 m a cell, with an altar 3718.5 m east and 4608 m north.
     const pos: [number, number] = [3718.5, 4608];
     const t = mapTransform(pos, 8, 1280);

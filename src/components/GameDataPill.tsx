@@ -7,7 +7,7 @@ const STEPS: Record<GameDataStep, string> = {
   downloadingTools: "downloading tools",
   readingGameFiles: "reading game files",
   exportingIcons: "exporting names and icons",
-  buildingCatalogue: "building the item list",
+  buildingCatalog: "building the item list",
   saving: "saving",
 };
 

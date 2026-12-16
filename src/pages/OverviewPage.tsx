@@ -137,7 +137,7 @@ export function OverviewPage() {
       <section className={cx("panel flame-banner", hasRoad && "flame-banner--road")}>
         <Contours />
         <div className="flame-banner__dial">
-          <EmberDial percent={overall} biomes={report?.biomes ?? []} label={report ? "VERIFIED" : "NOT ANALYSED"} />
+          <EmberDial percent={overall} biomes={report?.biomes ?? []} label={report ? "VERIFIED" : "NOT ANALYZED"} />
         </div>
         <div className="flame-banner__body">
           <div className="flame-banner__top">

@@ -9,7 +9,7 @@ pub const REVEALED: u8 = 0x80;
 
 /// The map row by row from the north: each cell is its biome number (1-based in [`BIOMES`]
 /// order, 0 outside every biome), with [`REVEALED`] set when the character has uncovered it.
-/// Empty when the catalogue has no biome map, or when `fog` doesn't match its size.
+/// Empty when the catalog has no biome map, or when `fog` doesn't match its size.
 pub fn north_up(fog: Option<&[u8]>) -> Vec<u8> {
     let cat = catalog();
     let (grid, n) = (cat.biome_grid(), cat.map.size);
@@ -31,7 +31,7 @@ pub fn north_up(fog: Option<&[u8]>) -> Vec<u8> {
 }
 
 /// The share of each biome's land the character has revealed, in [`BIOMES`] order. Sea cells
-/// count only when the catalogue has no height map. None when the fog grid doesn't match the
+/// count only when the catalog has no height map. None when the fog grid doesn't match the
 /// biome map.
 pub fn revealed_by_biome(fog: &[u8]) -> Option<[f64; BIOMES.len()]> {
     let cells = north_up(Some(fog));

@@ -46,7 +46,7 @@
   }
 }
 
-/* Tile colours, shared by the board and the palette */
+/* Tile colors, shared by the board and the palette */
 .build-tile--home {
   --tile: #d9707e;
 }

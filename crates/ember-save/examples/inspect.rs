@@ -32,7 +32,7 @@ fn main() {
         );
     }
     let world = args.get(1).map(|p| std::fs::read(p).expect("read world save"));
-    match ember_save::analyse(&bytes, world.as_deref()) {
+    match ember_save::analyze(&bytes, world.as_deref()) {
         Ok(report) => println!("{}", serde_json::to_string_pretty(&report).unwrap()),
         Err(e) => println!("(no progress report: {e})"),
     }

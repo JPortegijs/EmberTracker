@@ -105,7 +105,7 @@ pub struct Category {
     pub found: Option<u32>,
     pub total: Option<u32>,
     pub percent: Option<f64>,
-    /// False when the total comes from a catalogue that may include unobtainable entries.
+    /// False when the total comes from a catalog that may include unobtainable entries.
     pub exact_total: bool,
     pub counts_toward_overall: bool,
     pub note: String,
@@ -147,11 +147,11 @@ pub struct Overall {
     pub included: Vec<&'static str>,
 }
 
-/// (category id, catalogue category, title)
+/// (category id, catalog category, title)
 pub(crate) const ITEM_CATEGORIES: [(&str, &str, &str); 13] = [
     ("collectibles", "Collectibles", "Collectibles"),
     ("weapons", "Weapons", "Weapons"),
-    ("equipment", "Equipment", "Armour & equipment"),
+    ("equipment", "Equipment", "Armor & equipment"),
     ("gems", "WeaponGem", "Weapon gems"),
     ("tools", "Tools", "Tools"),
     ("instruments", "Instrument", "Instruments"),

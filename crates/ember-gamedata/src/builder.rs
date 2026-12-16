@@ -1,4 +1,4 @@
-//! Builds the catalogue JSON (see `ember_save::catalog`) from the game's resources and text table.
+//! Builds the catalog JSON (see `ember_save::catalog`) from the game's resources and text table.
 //!
 //! Where things live:
 //! - `GameKnowledgeResource`: every knowledge flag and the skill-point flags of roots and wells.
@@ -6,7 +6,7 @@
 //!   they unlock and their `TemplateResource`, whose `name` says what the object is.
 //! - `SceneEntityChunkResource` (main scene): every other placed object, as its template and a
 //!   16.16 fixed-point position. Pickups and chests name a `DefaultInventoryResource` with their contents.
-//! - `BiomeMapResource` (main scene): a grid of biome names; positions are fixed-point at 2^32 per metre.
+//! - `BiomeMapResource` (main scene): a grid of biome names; positions are fixed-point at 2^32 per meter.
 //! - `ItemInfo`, `ItemKnowledgeResource` and `RecipeRegistryResource`: items and recipes.
 //! - `NpcCollection`: survivors and their rescue flag. `JournalRegistryResource`: quests, lore
 //!   entries (`collections`) and the journal's item sets (`itemSetCategories`).
@@ -233,7 +233,7 @@ struct BiomeMap {
     biome_map: Vec<String>,
 }
 
-/// The resources the catalogue needs, kept small: large resources are reduced as they arrive.
+/// The resources the catalog needs, kept small: large resources are reduced as they arrive.
 #[derive(Default)]
 pub struct Resources {
     items: Vec<ItemInfo>,
@@ -425,7 +425,7 @@ fn list<'a>(v: &'a Value, path: &[&str]) -> &'a [Value] {
 
 // ---- Output ---------------------------------------------------------------------------------
 
-/// A position in whole metres; `[x, z]`, with x growing eastwards and z northwards.
+/// A position in whole meters; `[x, z]`, with x growing eastwards and z northwards.
 type Pos = [i32; 2];
 
 fn pos(x: f64, z: f64) -> Pos {
@@ -538,14 +538,14 @@ struct CatalogOut {
     map: MapOut,
 }
 
-/// The finished catalogue.
+/// The finished catalog.
 pub struct Built {
     pub json: String,
-    /// Icon keys the catalogue refers to.
+    /// Icon keys the catalog refers to.
     pub used_icons: Vec<String>,
     /// Rewards and markers per kind and biome, for checking a build by eye.
     pub counts: BTreeMap<String, BTreeMap<String, usize>>,
-    /// Every id in the catalogue, for comparing builds.
+    /// Every id in the catalog, for comparing builds.
     pub ids: HashSet<u32>,
 }
 
@@ -935,22 +935,22 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
     // landmark: a location whose name is unique.
     let map_label = Regex::new(r"(?i)^8kMapLabel_").unwrap();
     let not_a_location = Regex::new(r"(?i)FlameShrine|FlameTemple|ancient_obelisk|FogWellPlant|ElixirWell|noUI|placeholder").unwrap();
-    let labelled: Vec<(&Entity, &str)> = entities
+    let labeled: Vec<(&Entity, &str)> = entities
         .iter()
         .filter(|e| map_label.is_match(&e.template) && !e.flags.is_empty() && !not_a_location.is_match(&e.template))
         .filter_map(|e| Some((e, e.label.as_deref()?)))
         .collect();
     let mut uses: HashMap<&str, usize> = HashMap::new();
-    for (_, name) in &labelled {
+    for (_, name) in &labeled {
         *uses.entry(name).or_default() += 1;
     }
-    let landmarks: Vec<Landmark> = labelled
+    let landmarks: Vec<Landmark> = labeled
         .iter()
         .filter(|(_, name)| uses[name] == 1)
         .map(|(e, name)| Landmark { name: name.to_string(), biome: e.biome.clone(), x: e.x, z: e.z })
         .collect();
     let locations: Vec<Candidate> = disambiguated(
-        labelled
+        labeled
             .iter()
             .map(|(e, name)| {
                 let name = match nearest(&landmarks, &e.biome, e.x, e.z) {
@@ -1201,7 +1201,7 @@ pub fn build(res: &Resources, texts: &Texts, icons: &HashSet<String>, game_build
     }
     let ids = knowledge.iter().map(|k| k.0).chain(rewards.iter().map(|r| r.id)).chain(markers.iter().map(|m| m.id)).collect();
 
-    // Details of every item the catalogue refers to. An item's biome is where it's placed in the
+    // Details of every item the catalog refers to. An item's biome is where it's placed in the
     // world, when that's one biome, or else the biome of the journal set that holds it.
     let mut item_ids: Vec<u32> = knowledge.iter().map(|k| k.2).chain(markers.iter().map(|m| m.item)).filter(|&id| id != 0).collect();
     item_ids.sort_unstable();

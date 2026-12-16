@@ -17,14 +17,14 @@ import { cx } from "../lib/cx";
 import {
   countChests,
   fillPlan,
-  GROUP_COLOURS,
+  GROUP_COLORS,
   GROUP_ICONS,
   STORED_SOURCES,
   storableItems,
   type Chest,
   type ChestGroup,
   type FilledChest,
-  type GroupColour,
+  type GroupColor,
   type StoragePlan,
   type StoredItem,
 } from "../lib/storagePlan";
@@ -40,10 +40,10 @@ type Notice = { ok: boolean; text: string };
 type Open = { gi: number; ci: number };
 
 const ICON_OPTIONS: Option[] = Object.entries(GROUP_ICONS).map(([value, { label }]) => ({ value, label }));
-const COLOUR_OPTIONS: Option[] = GROUP_COLOURS.map(c => ({ value: c.id, label: c.label }));
+const COLOR_OPTIONS: Option[] = GROUP_COLORS.map(c => ({ value: c.id, label: c.label }));
 
 const newChest = (): Chest => ({ name: "New chest", note: "", sections: [{}] });
-const newGroup = (): ChestGroup => ({ title: "New row", icon: "package", colour: "gold", chests: [newChest()] });
+const newGroup = (): ChestGroup => ({ title: "New row", icon: "package", color: "gold", chests: [newChest()] });
 
 /** Edits a copy of the plan; nothing is kept until it's saved. */
 export function StoragePlanEditor({
@@ -237,7 +237,7 @@ function GroupEditor({
   const Icon = (GROUP_ICONS[group.icon] ?? GROUP_ICONS.package).icon;
   const filled = lookup.filled.groups.flatMap(g => g.chests);
   return (
-    <section className={cx("panel", "storage-category", `storage--${group.colour}`)}>
+    <section className={cx("panel", "storage-category", `storage--${group.color}`)}>
       <div className="storage-editor__row-head">
         <div className="storage-category__badge">
           <Icon size={22} />
@@ -250,10 +250,10 @@ function GroupEditor({
         />
         <Select label="Icon" value={group.icon} options={ICON_OPTIONS} onChange={v => set(g => (g.icon = v))} />
         <Select
-          label="Colour"
-          value={group.colour}
-          options={COLOUR_OPTIONS}
-          onChange={v => set(g => (g.colour = v as GroupColour))}
+          label="Color"
+          value={group.color}
+          options={COLOR_OPTIONS}
+          onChange={v => set(g => (g.color = v as GroupColor))}
         />
         <div className="storage-editor__tools">
           <IconButton

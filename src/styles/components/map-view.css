@@ -25,7 +25,7 @@
   max-height: 360px;
 }
 
-/* Takes the container's shape; the map is centred in it when it doesn't fill it. */
+/* Takes the container's shape; the map is centered in it when it doesn't fill it. */
 .map-view--fill {
   height: 100%;
   max-height: none;
@@ -49,7 +49,7 @@
 .map-view__image {
   image-rendering: pixelated;
 }
-/* Terrain shading reads better smoothed; flat biome colours stay crisp. */
+/* Terrain shading reads better smoothed; flat biome colors stay crisp. */
 .map-view__image--smooth {
   image-rendering: auto;
 }
@@ -60,7 +60,7 @@
   mask-type: alpha;
 }
 
-/* Land still in the fog: tinted in the missing markers' colour, solid along the edge of the fog. Rings, drawn in screen
+/* Land still in the fog: tinted in the missing markers' color, solid along the edge of the fog. Rings, drawn in screen
    pixels, mark the stretches too small to see; selecting one zooms in on it. */
 .map-view__gaps {
   pointer-events: none;
@@ -171,7 +171,7 @@
   fill: var(--yellow);
 }
 
-/* Markers: diamonds like the logo's, a light outline around the found or missing colour on a dark rim that keeps
+/* Markers: diamonds like the logo's, a light outline around the found or missing color on a dark rim that keeps
    them visible on any terrain. The diamond and its name are one target. */
 .map-view__marker--link {
   cursor: pointer;
@@ -199,7 +199,7 @@
   transition: fill 0.2s;
 }
 
-/* A white diamond outlined in its own colour; yellow would vanish on the light biomes. */
+/* A white diamond outlined in its own color; yellow would vanish on the light biomes. */
 .map-view__marker--link:hover .map-view__marker-shape {
   fill: var(--white);
   stroke: var(--marker-missing);

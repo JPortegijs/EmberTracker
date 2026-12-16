@@ -36,7 +36,7 @@ impl fmt::Display for SaveError {
             SaveError::NotASave => write!(f, "This isn't an Enshrouded 1.0 save (no SV2C header)."),
             SaveError::LegacyFormat => write!(f, "This is a pre-1.0 (early access) save, which EmberTracker doesn't read."),
             SaveError::WrongKind(m) => write!(f, "{m}"),
-            SaveError::Layout(m) => write!(f, "Unrecognised save layout: {m}."),
+            SaveError::Layout(m) => write!(f, "Unrecognized save layout: {m}."),
             SaveError::Decompress(m) => write!(f, "Couldn't decompress section {m}."),
             SaveError::Io(e) => write!(f, "Couldn't read the file: {e}."),
         }
@@ -97,7 +97,7 @@ pub struct CharacterSummary {
     pub xp: Option<u32>,
     pub skill_nodes: Option<u32>,
     pub skill_ranks: Option<u32>,
-    /// Learned skills the catalogue knows, by name; nodes sharing a name are added together.
+    /// Learned skills the catalog knows, by name; nodes sharing a name are added together.
     pub skills: Vec<SkillRank>,
     pub knowledge_entries: Option<u32>,
     pub revision: u32,
@@ -152,11 +152,11 @@ pub struct WorldSummary {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct CatalogueInfo {
+pub struct CatalogInfo {
     pub source: String,
     pub game_data: String,
     pub entries: u32,
-    /// Metres per map cell (see [`map::north_up`]); 0 when the catalogue has no map.
+    /// Meters per map cell (see [`map::north_up`]); 0 when the catalog has no map.
     pub map_scale: f64,
 }
 
@@ -169,7 +169,7 @@ pub struct Report {
     pub biomes: Vec<Biome>,
     pub overall: Overall,
     pub warnings: Vec<String>,
-    pub catalogue: CatalogueInfo,
+    pub catalog: CatalogInfo,
 }
 
 fn checksum_warnings(c: &Container, label: &str, warnings: &mut Vec<String>) {
@@ -218,11 +218,11 @@ pub struct Analysis {
     pub flags: Flags,
 }
 
-pub fn analyse(character_bytes: &[u8], world_bytes: Option<&[u8]>) -> Result<Report, SaveError> {
-    analyse_with_flags(character_bytes, world_bytes).map(|a| a.report)
+pub fn analyze(character_bytes: &[u8], world_bytes: Option<&[u8]>) -> Result<Report, SaveError> {
+    analyze_with_flags(character_bytes, world_bytes).map(|a| a.report)
 }
 
-pub fn analyse_with_flags(character_bytes: &[u8], world_bytes: Option<&[u8]>) -> Result<Analysis, SaveError> {
+pub fn analyze_with_flags(character_bytes: &[u8], world_bytes: Option<&[u8]>) -> Result<Analysis, SaveError> {
     let c = Container::parse(character_bytes)?;
     if kind_from_names(&c.sections.iter().map(|s| s.name.as_str()).collect::<Vec<_>>()) != SaveKind::Character {
         return Err(SaveError::WrongKind("The selected character file isn't a character save.".into()));
@@ -347,7 +347,7 @@ pub fn analyse_with_flags(character_bytes: &[u8], world_bytes: Option<&[u8]>) ->
         categories,
         biomes: progress::biomes(knowledge.as_ref(), world_knowledge.as_ref(), fog_cells.as_deref()),
         warnings,
-        catalogue: CatalogueInfo {
+        catalog: CatalogInfo {
             source: cat.source.clone(),
             game_data: cat.game_data.clone(),
             entries: cat.knowledge.len() as u32,
@@ -380,7 +380,7 @@ mod tests {
     }
 
     #[test]
-    fn analyses_a_character_and_world_pair() {
+    fn analyzes_a_character_and_world_pair() {
         let cat = catalog::catalog();
         let survivor = cat.markers.iter().find(|m| m.kind == catalog::MarkerKind::Survivor).unwrap();
         let world = build_sv2c(&[
@@ -391,7 +391,7 @@ mod tests {
             ("entity_chunk00", &world::testutil::altar_entities(&[([2; 16], 4, 99), ([1; 16], 1, 0)]), true),
             ("world_knowledge", &ct::knowledge(&[(survivor.id, 1)]), true),
         ]);
-        let r = analyse(&character_save(), Some(&world)).unwrap();
+        let r = analyze(&character_save(), Some(&world)).unwrap();
         assert_eq!(r.categories.iter().find(|c| c.id == "survivors").unwrap().found, Some(1));
         assert_eq!(r.character.name.as_deref(), Some("Ashwalker"));
         assert_eq!(r.character.level, Some(31));
@@ -415,7 +415,7 @@ mod tests {
     #[test]
     fn rejects_world_as_character_and_identifies_kinds() {
         let world = build_sv2c(&[("island_header", b"h", false)]);
-        assert!(matches!(analyse(&world, None), Err(SaveError::WrongKind(_))));
+        assert!(matches!(analyze(&world, None), Err(SaveError::WrongKind(_))));
         let global = build_sv2c(&[("user_data", b"u", false)]);
         let id = |b: &[u8]| identify(&mut std::io::Cursor::new(b.to_vec()));
         assert_eq!(id(&character_save()), SaveKind::Character);

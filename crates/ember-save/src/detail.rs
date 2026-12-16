@@ -1,4 +1,4 @@
-//! Everything the catalogue and the saves say about one checklist entry.
+//! Everything the catalog and the saves say about one checklist entry.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 

@@ -1,4 +1,4 @@
-//! Keeps the catalogue and item icons in step with the installed game: on start and every so often,
+//! Keeps the catalog and item icons in step with the installed game: on start and every so often,
 //! compares the game's Steam build with the stored data and rebuilds it in the background when
 //! they differ, waiting while Enshrouded is running.
 
@@ -36,9 +36,9 @@ pub struct Status {
     state: State,
     /// Where the item icons are; none until the game data has been extracted once.
     icon_dir: Option<String>,
-    /// The Steam build the catalogue in use was extracted from.
+    /// The Steam build the catalog in use was extracted from.
     catalog_build: String,
-    /// Goes up whenever a new catalogue is installed, so the interface knows to re-analyse.
+    /// Goes up whenever a new catalog is installed, so the interface knows to re-analyze.
     generation: u32,
     /// Whether [`GameData::terrain`] has a height map to give.
     has_terrain: bool,
@@ -57,7 +57,7 @@ pub struct GameData {
 }
 
 impl GameData {
-    /// Installs the stored catalogue, if any, so the first analysis already uses it.
+    /// Installs the stored catalog, if any, so the first analysis already uses it.
     pub fn load(data_dir: PathBuf) -> Arc<Self> {
         let stored = ember_gamedata::stored(&data_dir);
         let mut status = Status {
@@ -76,7 +76,7 @@ impl GameData {
         Arc::new(GameData { data_dir, status: Mutex::new(status), wake: (Mutex::new(false), Condvar::new()) })
     }
 
-    /// Makes the stored catalogue the one analyses use, and returns how to record it in the status. Reads the height
+    /// Makes the stored catalog the one analyses use, and returns how to record it in the status. Reads the height
     /// map, so call it without holding the status lock.
     fn install(stored: Stored) -> impl FnOnce(&mut Status) {
         let heights = stored.terrain.as_deref().and_then(|p| std::fs::read(p).ok()).unwrap_or_default();

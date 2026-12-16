@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 
-export type GameDataStep = "downloadingTools" | "readingGameFiles" | "exportingIcons" | "buildingCatalogue" | "saving";
+export type GameDataStep = "downloadingTools" | "readingGameFiles" | "exportingIcons" | "buildingCatalog" | "saving";
 
 export type GameDataState =
   | { state: "checking" | "noGame" | "waitingForGame" | "ready" }
@@ -10,9 +10,9 @@ export type GameDataState =
 export type GameDataStatus = GameDataState & {
   /** Where the item icons are; null until the game data has been extracted once. */
   iconDir: string | null;
-  /** The Steam build the catalogue in use was extracted from. */
+  /** The Steam build the catalog in use was extracted from. */
   catalogBuild: string;
-  /** Goes up whenever a new catalogue is installed. */
+  /** Goes up whenever a new catalog is installed. */
   generation: number;
   /** Whether the game data includes the map's height map. */
   hasTerrain: boolean;

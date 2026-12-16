@@ -1,8 +1,8 @@
-# EmberTracker — Windows 11 (v0.17.2)
+# EmberTracker — Windows 11 (v0.17.3)
 
 A local-first, read-only Enshrouded progress companion. It finds your saves, reads them without ever writing to them, and shows only the progress your saves can prove. Anything the save format doesn't expose is shown as **Unknown**, never as 0%.
 
-## What v0.17.2 reads
+## What v0.17.3 reads
 
 Enshrouded 1.0 saves (`character0.ksd`, `world0.ksd`, …) use an **SV2C** container: a table of named sections, each with an `S2BH` block header, optional zstd compression and an XXH3 checksum. (Pre-1.0 saves used a different `KSC1` container; those are detected and reported as unsupported.)
 

@@ -732,7 +732,7 @@ checksum = "4ef6b89e5b37196644d8796de5268852ff179b44e96276cf4290264843743bb7"
 
 [[package]]
 name = "ember-gamedata"
-version = "0.17.2"
+version = "0.17.3"
 dependencies = [
  "ember-save",
  "regex",
@@ -745,7 +745,7 @@ dependencies = [
 
 [[package]]
 name = "ember-save"
-version = "0.17.2"
+version = "0.17.3"
 dependencies = [
  "ruzstd",
  "serde",
@@ -755,7 +755,7 @@ dependencies = [
 
 [[package]]
 name = "embertracker"
-version = "0.17.2"
+version = "0.17.3"
 dependencies = [
  "ember-gamedata",
  "ember-save",

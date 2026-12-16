@@ -30,15 +30,18 @@ jobs:
 
       - run: npm ci
 
-      - name: Formatting
-        run: |
-          npm run format:check
-          cargo fmt --all --check
+      # One command per step: on Windows the shell is PowerShell, which only fails a step on its last command.
+      - name: Interface formatting
+        run: npm run format:check
 
-      - name: Lint
-        run: |
-          npm run lint
-          cargo clippy --workspace --all-targets -- -D warnings
+      - name: Rust formatting
+        run: cargo fmt --all --check
+
+      - name: Interface lint
+        run: npm run lint
+
+      - name: Rust lint
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Type check and build the interface
         run: npm run build

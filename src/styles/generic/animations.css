@@ -23,14 +23,15 @@
   }
 }
 
+/* Moved rather than repositioned, so the compositor runs them without repainting what's over them. */
 @keyframes embers {
   to {
-    background-position: 60px -520px;
+    transform: translate(60px, -520px);
   }
 }
 
 @keyframes embers-slow {
   to {
-    background-position: -90px -780px;
+    transform: translate(-90px, -780px);
   }
 }

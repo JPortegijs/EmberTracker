@@ -67,8 +67,7 @@ export function Tooltip() {
       }, delay);
     };
 
-    const anchorOf = (target: EventTarget | null) =>
-      target instanceof Element ? target.closest(SELECTOR) : null;
+    const anchorOf = (target: EventTarget | null) => (target instanceof Element ? target.closest(SELECTOR) : null);
 
     const onOver = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;

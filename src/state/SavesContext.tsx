@@ -26,7 +26,8 @@ const SavesContext = createContext<SavesState | null>(null);
 
 export function SavesProvider({ children }: { children: ReactNode }) {
   const [scan, setScan] = useState<ScanResult | null>(null);
-  const [scanning, setScanning] = useState(false);
+  // The first scan starts on mount, so pages wait for it instead of rendering as if there were no save.
+  const [scanning, setScanning] = useState(true);
   const [characterPath, setCharacterPath] = useState("");
   const [worldPath, setWorldPath] = useState("");
   const [report, setReport] = useState<Report | null>(null);

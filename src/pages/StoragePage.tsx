@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useDeferredValue, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Download, FilePlus2, Pencil, Search, Upload, Warehouse } from "lucide-react";
 import { EmptyState } from "../components/EmptyState";
@@ -143,7 +143,8 @@ function PlanView({
 }) {
   const [query, setQuery] = useState("");
   const filled = useMemo(() => fillPlan(plan, report.categories), [plan, report]);
-  const needle = query.trim().toLowerCase();
+  // Filtering re-renders thousands of items, so the input updates first and the list follows.
+  const needle = useDeferredValue(query).trim().toLowerCase();
 
   // A chest or section whose name matches shows whole; otherwise only the items that match.
   const shown = useMemo(() => {
@@ -167,7 +168,10 @@ function PlanView({
       }))
       .filter(g => g.chests.length > 0);
   }, [filled, needle]);
-  const unsorted = needle ? filled.unsorted.filter(i => matches(i.entry.name, needle)) : filled.unsorted;
+  const unsorted = useMemo(
+    () => (needle ? filled.unsorted.filter(i => matches(i.entry.name, needle)) : filled.unsorted),
+    [filled, needle],
+  );
 
   const chests = filled.groups.flatMap(g => g.chests);
   const items = [...chests.flatMap(c => c.sections.flatMap(s => s.items)), ...filled.unsorted];
@@ -266,7 +270,7 @@ function Stat({ value, label }: { value: number; label: string }) {
   );
 }
 
-function GroupSection({ g }: { g: FilledGroup }) {
+const GroupSection = memo(function GroupSection({ g }: { g: FilledGroup }) {
   const Icon = (GROUP_ICONS[g.icon] ?? GROUP_ICONS.package).icon;
   if (g.chests.length === 0) return null;
   const first = g.chests[0].number;
@@ -294,10 +298,10 @@ function GroupSection({ g }: { g: FilledGroup }) {
       </div>
     </section>
   );
-}
+});
 
 /** Items no chest takes, when the plan has no catch-all chest. */
-function Unsorted({ items, empty }: { items: StoredItem[]; empty: boolean }) {
+const Unsorted = memo(function Unsorted({ items, empty }: { items: StoredItem[]; empty: boolean }) {
   return (
     <section className="panel storage-category storage--gray">
       <div className="panel__head panel__head--center">
@@ -318,7 +322,7 @@ function Unsorted({ items, empty }: { items: StoredItem[]; empty: boolean }) {
       </ul>
     </section>
   );
-}
+});
 
 function ChestCard({ chest }: { chest: FilledChest }) {
   const items = chest.sections.flatMap(s => s.items);

@@ -844,7 +844,9 @@ function Board({
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const c = cellAt(e);
     if (!c) return;
-    setHover(inZone(c, level) ? c : null);
+    const over = inZone(c, level) ? c : null;
+    // Most moves stay within a cell; a new object each time would re-render the whole planner.
+    if (over?.x !== hover?.x || over?.z !== hover?.z) setHover(over);
     if (last.current && (c.x !== last.current.x || c.z !== last.current.z)) {
       dispatch({ type: "paint", cells: lineCells(last.current, c), tile: strokeTile.current });
       last.current = c;

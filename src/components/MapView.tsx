@@ -4,6 +4,7 @@ import { Minus, Plus, RotateCcw } from "lucide-react";
 import { cx } from "../lib/cx";
 import { Contours } from "./Contours";
 import { LOCATION_PX, MAJOR_LANDMARKS, type Landmark } from "../lib/landmarks";
+import { loadLabelFont, placeLabels, textWidth } from "../lib/mapLabels";
 import { HIDDEN_SEA, type MapDetail, type MapGap, type MapImage, type MapLayers } from "../lib/mapImage";
 import { useGameData } from "../state/GameDataContext";
 import type { Pos } from "../types/report";
@@ -36,10 +37,27 @@ const DETAIL_FROM_PX = 4;
 const ZOOM_STEP = 1.5;
 /** Pointer movement, in pixels, after which a press is a drag rather than a click. */
 const DRAG_THRESHOLD = 4;
+/**
+ * While dragging, the drawn map slides along and is redrawn at the new view at most this often: redrawing a map full
+ * of markers takes longer than a frame.
+ */
+const PAN_REDRAW_MS = 100;
 /** On-screen sizes, in pixels. */
 const MARKER_PX = 4;
 const NAME_PX = 14;
 const REGION_PX = 20;
+/** Smaller on a small map: at most this share of the map's width on screen, down to `REGION_MIN_PX`. */
+const REGION_SHARE = 1 / 38;
+const REGION_MIN_PX = 12;
+/**
+ * Biome names as `.map-view__region` draws them, to measure them. Sizes are in em: the height is the capitals' with the
+ * outline (0.35em wide, half of it outside the letters), which the room kept between two side by side includes too.
+ */
+const REGION_FONT = '"Cormorant Garamond", Georgia, serif';
+const REGION_SPACING = 0.12;
+const REGION_HEIGHT = 1;
+const REGION_GAP_X = 0.8;
+const REGION_GAP_Y = 0.2;
 const LOCATION_NAME_PX = 14;
 /** Half the cap height of the body font (Alegreya), in em: the baseline offset that centers a name on its marker. */
 const CAP_MIDDLE = 0.637 / 2;
@@ -199,6 +217,21 @@ export function MapView({
   const [wanted, setWanted] = useState<Wanted | null>(null);
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
   const [dragging, setDragging] = useState(false);
+  /** Where the drag has moved the view, which may be ahead of the view drawn; null when not dragging. */
+  const pan = useRef<View | null>(null);
+  const redrawnAt = useRef(0);
+  /** Biome names are placed by their measured widths, so they're placed again once their font is in. */
+  const [, setLabelFont] = useState(false);
+  useEffect(() => {
+    let live = true;
+    loadLabelFont(REGION_FONT).then(
+      () => live && setLabelFont(true),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
   const fogId = `map-fog-${useId().replace(/:/g, "")}`;
 
   const focusKey = JSON.stringify(focus ?? []);
@@ -241,7 +274,9 @@ export function MapView({
   // React's wheel listener is passive, so it can't stop the page from scrolling. The listener stays for the element's
   // life and reads the current view through this ref.
   const onWheel = useRef<(e: WheelEvent) => void>(() => undefined);
-  onWheel.current = (e: WheelEvent) => zoom(e.deltaY > 0 ? ZOOM_STEP : 1 / ZOOM_STEP, toMap(e.clientX, e.clientY));
+  onWheel.current = (e: WheelEvent) => {
+    if (!pan.current) zoom(e.deltaY > 0 ? ZOOM_STEP : 1 / ZOOM_STEP, toMap(e.clientX, e.clientY));
+  };
   useEffect(() => {
     const el = svg.current;
     if (!el) return;
@@ -252,6 +287,13 @@ export function MapView({
     el.addEventListener("wheel", listener, { passive: false });
     return () => el.removeEventListener("wheel", listener);
   }, []);
+
+  /** Slides the drawn map from the view it was drawn at to where the drag has got to, ahead of the next redraw. */
+  const slide = () => {
+    const p = pan.current;
+    svg.current!.style.transform = p ? `translate(${(view.x - p.x) / perPixel}px, ${(view.y - p.y) / perPixel}px)` : "";
+  };
+  useLayoutEffect(slide);
 
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     drag.current = { x: e.clientX, y: e.clientY, view, moved: false };
@@ -267,9 +309,15 @@ export function MapView({
     }
     d.moved = true;
     const start = centerOf(d.view);
-    setWanted({ ...start, cx: start.cx - dx * perPixel, cy: start.cy - dy * perPixel });
+    pan.current = show({ ...start, cx: start.cx - dx * perPixel, cy: start.cy - dy * perPixel }, size, ratio);
+    const now = performance.now();
+    if (now - redrawnAt.current < PAN_REDRAW_MS) return slide();
+    redrawnAt.current = now;
+    setWanted(centerOf(pan.current));
   };
   const onPointerUp = () => {
+    if (pan.current) setWanted(centerOf(pan.current));
+    pan.current = null;
     setDragging(false);
     // Clear after the click event that follows, so a drag doesn't open a marker.
     setTimeout(() => {
@@ -296,7 +344,18 @@ export function MapView({
   const namedKeys = new Set(showNames ? named.map(m => m.key) : []);
   // Named markers last, so other markers don't cover their names.
   const ordered = namedKeys.size ? [...markers.filter(m => !namedKeys.has(m.key)), ...named] : markers;
-  const showRegions = biomes && shown >= REGIONS_FROM_ZOOM;
+  const namedRegions = biomes && shown >= REGIONS_FROM_ZOOM ? image.regions.filter(g => biomes[g.biome]) : [];
+  const regionPx = Math.min(REGION_PX, Math.max(REGION_MIN_PX, (size / perPixel) * REGION_SHARE));
+  const regionPlaces = placeLabels(
+    namedRegions.map(g => ({
+      x: g.x / perPixel,
+      y: g.y / perPixel,
+      width: textWidth(biomes![g.biome], regionPx, REGION_FONT, REGION_SPACING),
+      height: regionPx * REGION_HEIGHT,
+    })),
+    regionPx * REGION_GAP_X,
+    regionPx * REGION_GAP_Y,
+  );
   const inViewLocations =
     shown <= LOCATIONS_FROM_ZOOM ? landmarks.filter(l => l.kind === "location" && inView(at(l))) : [];
   const locations = inViewLocations.length <= MAX_LOCATIONS ? inViewLocations : [];
@@ -399,15 +458,6 @@ export function MapView({
             <circle r={Math.max(GAP_RING_MIN_PX, gapRadius(g) / perPixel + 3)} className="map-view__gap-ring" />
           </g>
         ))}
-        {showRegions &&
-          image.regions.map(
-            g =>
-              biomes[g.biome] && (
-                <text key={g.biome} x={g.x} y={g.y} fontSize={REGION_PX * perPixel} className="map-view__region">
-                  {biomes[g.biome]}
-                </text>
-              ),
-          )}
         {locations.map(l => (
           <g
             key={l.key}
@@ -470,6 +520,22 @@ export function MapView({
                 </text>
               )}
             </g>
+          );
+        })}
+        {namedRegions.map((g, i) => {
+          const place = regionPlaces[i];
+          return (
+            place && (
+              <text
+                key={g.biome}
+                x={g.x}
+                y={g.y + place.dy * perPixel}
+                fontSize={regionPx * place.scale * perPixel}
+                className="map-view__region"
+              >
+                {biomes![g.biome]}
+              </text>
+            )
           );
         })}
       </svg>

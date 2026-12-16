@@ -400,7 +400,10 @@ const ARMOR: Section[] = [
   { title: "Gloves", rules: [{ source: "equipment", match: "^_*Armor_.*_Arms" }] },
   { title: "Trousers", rules: [{ source: "equipment", match: "^_*Armor_.*_Legs" }] },
   { title: "Boots", rules: [{ source: "equipment", match: "^_*Armor_.*_Boots" }] },
-  { title: "Rings and backpacks", rules: [{ source: "equipment", match: "^_*(Ring|Backpack)_" }] },
+];
+const ACCESSORIES: Section[] = [
+  { title: "Rings", rules: [{ source: "equipment", match: "^_*Ring_" }] },
+  { title: "Backpacks", rules: [{ source: "equipment", match: "^_*Backpack_" }] },
 ];
 const TOOLS: Section = {
   title: "Tools",
@@ -602,7 +605,8 @@ export const TEMPLATE_PLAN: StoragePlan = {
       color: "gray",
       chests: [
         { name: "Weapons", note: "Far more than fit; keep only what you use", sections: WEAPONS },
-        { name: "Armor & Rings", note: "Far more than fit; keep only what you use", sections: ARMOR },
+        { name: "Armor", note: "Far more than fit; keep only what you use", sections: ARMOR },
+        { name: "Accessories", note: "Rings and backpacks", sections: ACCESSORIES },
         {
           name: "Furniture & Decor",
           note: "Far more than fit; keep only what you build with",

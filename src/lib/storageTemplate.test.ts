@@ -98,6 +98,16 @@ describe("ready-made plans", () => {
     expect(new Set(chestOf(/_bard_song_/))).toEqual(new Set(["Music & Instruments"]));
   });
 
+  it("keeps rings and backpacks apart from the armor", () => {
+    const where = new Map<string, string>();
+    for (const c of chests(fillPlan(TEMPLATE_PLAN, categories).groups))
+      for (const s of c.sections) for (const i of s.items) where.set(i.entry.code ?? "", c.name);
+    const chestOf = (pattern: RegExp) => [...where].filter(([code]) => pattern.test(code)).map(([, chest]) => chest);
+
+    expect(new Set(chestOf(/^_*(Ring|Backpack)_/))).toEqual(new Set(["Accessories"]));
+    expect(new Set(chestOf(/^_*Armor_/))).toEqual(new Set(["Armor"]));
+  });
+
   it("names only the material when a potted plant or building piece shares its name", () => {
     const where = new Map<string, string>();
     for (const c of chests(fillPlan(TEMPLATE_PLAN, categories).groups))
